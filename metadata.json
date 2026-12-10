@@ -1,0 +1,6 @@
+{
+  "name": "Visão Web",
+  "description": "Painel administrativo e gestão de sites de clientes com Supabase, RLS e controle de suspensão.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
