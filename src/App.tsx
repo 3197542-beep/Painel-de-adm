@@ -5,6 +5,7 @@ import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './contexts/AuthContext';
 import { ClientesProvider, useClientes } from './contexts/ClientesContext';
+import { SitesProvider } from './contexts/SitesContext';
 import { AssinaturasPage } from './pages/AssinaturasPage';
 import { ClientSiteGatePage } from './pages/ClientSiteGatePage';
 import { ClientesPage } from './pages/ClientesPage';
@@ -14,9 +15,16 @@ import { FinanceiroPage } from './pages/FinanceiroPage';
 import { LoginPage } from './pages/LoginPage';
 import { MeusAppsPage } from './pages/MeusAppsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { PublicSitePage } from './pages/PublicSitePage';
 import { RelatoriosPage } from './pages/RelatoriosPage';
 import { SitesPage } from './pages/SitesPage';
 import { SuportePage } from './pages/SuportePage';
+import { GeradorAgendaPage } from './pages/gerador/GeradorAgendaPage';
+import { GeradorCriarSitePage } from './pages/gerador/GeradorCriarSitePage';
+import { GeradorEmBrevePage } from './pages/gerador/GeradorEmBrevePage';
+import { GeradorInicioPage } from './pages/gerador/GeradorInicioPage';
+import { GeradorMeusSitesPage } from './pages/gerador/GeradorMeusSitesPage';
+import { GeradorTemplatesPage } from './pages/gerador/GeradorTemplatesPage';
 import type { Cliente, ClienteInput } from './types/cliente';
 
 function AdminWorkspace() {
@@ -70,6 +78,24 @@ function AdminWorkspace() {
         <Route path="/meus-apps" element={<MeusAppsPage />} />
         <Route path="/suporte" element={<SuportePage />} />
         <Route path="/configuracoes" element={<ConfiguracoesPage />} />
+
+        {/* Módulo Gerador de Sites */}
+        <Route path="/gerador" element={<GeradorInicioPage />} />
+        <Route path="/gerador/meus-sites" element={<GeradorMeusSitesPage />} />
+        <Route path="/gerador/agenda" element={<GeradorAgendaPage />} />
+        <Route path="/gerador/agenda/:siteId" element={<GeradorAgendaPage />} />
+        <Route path="/gerador/templates" element={<GeradorTemplatesPage />} />
+        <Route
+          path="/gerador/criar"
+          element={<GeradorCriarSitePage onAddCliente={openNewCliente} />}
+        />
+        <Route
+          path="/gerador/editar/:id"
+          element={<GeradorCriarSitePage onAddCliente={openNewCliente} />}
+        />
+        <Route path="/gerador/dominios" element={<GeradorEmBrevePage tipo="dominios" />} />
+        <Route path="/gerador/analytics" element={<GeradorEmBrevePage tipo="analytics" />} />
+
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
 
@@ -87,20 +113,23 @@ export default function App() {
   return (
     <AuthProvider>
       <ClientesProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/site" element={<ClientSiteGatePage />} />
-            <Route
-              path="/*"
-              element={
-                <ProtectedRoute>
-                  <AdminWorkspace />
-                </ProtectedRoute>
-              }
-            />
-          </Routes>
-        </BrowserRouter>
+        <SitesProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/site" element={<ClientSiteGatePage />} />
+              <Route path="/s/:slug" element={<PublicSitePage />} />
+              <Route
+                path="/*"
+                element={
+                  <ProtectedRoute>
+                    <AdminWorkspace />
+                  </ProtectedRoute>
+                }
+              />
+            </Routes>
+          </BrowserRouter>
+        </SitesProvider>
       </ClientesProvider>
     </AuthProvider>
   );

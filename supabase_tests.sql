@@ -15,10 +15,25 @@ declare
 
   v_cli_a_id uuid;
   v_cli_b_id uuid;
+  v_site_a_id uuid;
+  v_site_b_id uuid;
+  v_site_clinica_id uuid;
   v_count integer;
   v_status text;
+  v_cfg jsonb;
   v_suspended_at timestamptz;
   v_blocked boolean;
+  v_site_ag_id uuid;
+  v_data_util date;
+  v_ini_0800 timestamptz;
+  v_ini_0820 timestamptz;
+  v_ini_0830 timestamptz;
+  v_ini_1000 timestamptz;
+  v_ini_1040 timestamptz;
+  v_ini_1120 timestamptz;
+  v_ini_1400 timestamptz;
+  v_ag_res jsonb;
+  v_codigo_ag text;
 begin
   -- ---------------------------------------------------------------------------
   -- SETUP DE FIXTURES (como owner/postgres antes de trocar de role)
@@ -55,6 +70,20 @@ begin
   values
     (v_cli_a_id, 'João', '11988887777', now() + interval '1 day', 'Corte'),
     (v_cli_b_id, 'Maria', '11977776666', now() + interval '1 day', 'Escova');
+
+  insert into public.sites_gerados (cliente_id, user_id, slug, template_id, template_version, config, publicado)
+  values
+    (v_cli_a_id, v_admin_id, 'alfa-barbearia', 'barbearia', 1, '{"nomeNegocio":"Barbearia Alfa","corPrincipal":"#1e3a5f"}'::jsonb, true)
+  returning id into v_site_a_id;
+
+  insert into public.sites_gerados (cliente_id, user_id, slug, template_id, template_version, config, publicado)
+  values
+    (v_cli_b_id, v_admin_id, 'beta-studio', 'academia', 1, '{"nomeNegocio":"Studio Beta","corPrincipal":"#0f172a"}'::jsonb, true)
+  returning id into v_site_b_id;
+
+  insert into public.sites_gerados (cliente_id, user_id, slug, template_id, template_version, config, publicado)
+  values
+    (v_cli_a_id, v_admin_id, 'alfa-rascunho', 'loja-virtual', 1, '{"nomeNegocio":"Alfa Rascunho"}'::jsonb, false);
 
   -- ---------------------------------------------------------------------------
   -- (a) TESTE ANON: nenhum acesso direto às tabelas; Gate retorna só status
@@ -277,6 +306,393 @@ begin
   end if;
 
   raise notice 'PASSOU (g): usuário autenticado sem papel não vê e não altera nada.';
+
+  -- ---------------------------------------------------------------------------
+  -- (h) TESTE ANON EM sites_gerados E RPC get_site_publico (ativo, suspenso, rascunho)
+  -- ---------------------------------------------------------------------------
+  set local role anon;
+  perform set_config('request.jwt.claims', '{}', true);
+
+  v_blocked := false;
+  begin
+    perform count(*) from public.sites_gerados;
+  exception when insufficient_privilege then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (h): anon conseguiu consultar public.sites_gerados';
+  end if;
+
+  select cliente_status, config into v_status, v_cfg
+  from public.get_site_publico('alfa-barbearia');
+  if v_status is distinct from 'ativo' or v_cfg is null then
+    raise exception 'FALHA (h): get_site_publico deveria retornar config para site ativo';
+  end if;
+
+  -- Cliente suspenso: NÃO pode vazar config!
+  select cliente_status, config into v_status, v_cfg
+  from public.get_site_publico('beta-studio');
+  if v_status is distinct from 'suspenso' or v_cfg is not null then
+    raise exception 'FALHA (h): get_site_publico vazou config para cliente suspenso ou não retornou suspenso';
+  end if;
+
+  -- Rascunho e inexistente devem retornar 0 linhas (idênticos)
+  select count(*) into v_count from public.get_site_publico('alfa-rascunho');
+  if v_count <> 0 then
+    raise exception 'FALHA (h): rascunho apareceu em get_site_publico';
+  end if;
+
+  select count(*) into v_count from public.get_site_publico('slug-inexistente-999');
+  if v_count <> 0 then
+    raise exception 'FALHA (h): slug inexistente retornou linha em get_site_publico';
+  end if;
+  raise notice 'PASSOU (h): sites_gerados bloqueado para anon e get_site_publico protege suspensos/rascunhos.';
+
+  -- ---------------------------------------------------------------------------
+  -- (i) TESTE ISOLAMENTO EM sites_gerados (Cliente A x B e sem papel)
+  -- ---------------------------------------------------------------------------
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_client_a_id, 'role', 'authenticated')::text, true);
+
+  select count(*) into v_count from public.sites_gerados where id = v_site_b_id;
+  if v_count <> 0 then
+    raise exception 'FALHA (i): Cliente A leu site do Cliente B em sites_gerados';
+  end if;
+
+  v_blocked := false;
+  begin
+    insert into public.sites_gerados (cliente_id, slug, template_id, config)
+    values (v_cli_a_id, 'site-cliente-api', 'barbearia', '{}'::jsonb);
+  exception when insufficient_privilege then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (i): cliente não-admin conseguiu inserir em sites_gerados';
+  end if;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', v_no_role_id, 'role', 'authenticated')::text, true);
+  select count(*) into v_count from public.sites_gerados;
+  if v_count <> 0 then
+    raise exception 'FALHA (i): usuário sem papel enxergou sites_gerados';
+  end if;
+  raise notice 'PASSOU (i): isolamento horizontal e escrita restrita a admin em sites_gerados.';
+
+  -- ---------------------------------------------------------------------------
+  -- (j) TESTE CONSTRAINTS DE sites_gerados (slug reservado, formato, template, duplicado)
+  -- ---------------------------------------------------------------------------
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
+
+  v_blocked := false;
+  begin
+    insert into public.sites_gerados (cliente_id, slug, template_id, config)
+    values (v_cli_a_id, 'admin', 'barbearia', '{}'::jsonb);
+  exception when check_violation then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (j): aceitou slug reservado admin';
+  end if;
+
+  v_blocked := false;
+  begin
+    insert into public.sites_gerados (cliente_id, slug, template_id, config)
+    values (v_cli_a_id, 'slug-ok', 'template-fake', '{}'::jsonb);
+  exception when check_violation then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (j): aceitou template_id inválido';
+  end if;
+
+  v_blocked := false;
+  begin
+    insert into public.sites_gerados (cliente_id, slug, template_id, config)
+    values (v_cli_b_id, 'alfa-barbearia', 'barbearia', '{}'::jsonb);
+  exception when unique_violation then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (j): aceitou slug duplicado';
+  end if;
+
+  -- (k) Edição isolada no site A não altera site B
+  update public.sites_gerados
+  set config = '{"nomeNegocio":"Barbearia Alfa Atualizada"}'::jsonb
+  where id = v_site_a_id;
+
+  select config into v_cfg from public.sites_gerados where id = v_site_b_id;
+  if v_cfg->>'nomeNegocio' is distinct from 'Studio Beta' then
+    raise exception 'FALHA (k): atualização no site A afetou site B';
+  end if;
+  raise notice 'PASSOU (j)+(k): constraints de sites_gerados e isolamento entre registros validados.';
+
+  -- ---------------------------------------------------------------------------
+  -- (l) TESTE TRIGGER servicos_site + TRAVA GIST DE INTERVALOS [inicio, fim)
+  -- ---------------------------------------------------------------------------
+  v_cfg := jsonb_build_object(
+    'nomeNegocio', 'Barbearia Agenda Teste',
+    'servicos', jsonb_build_array(
+      jsonb_build_object('id', 'corte', 'nome', 'Corte', 'duracao_min', 40, 'intervalo_min', 0, 'preco', 55),
+      jsonb_build_object('id', 'barba', 'nome', 'Barba', 'duracao_min', 20, 'intervalo_min', 0, 'preco', 35),
+      jsonb_build_object('id', 'rapido', 'nome', 'Sobrancelha', 'duracao_min', 30, 'intervalo_min', 0, 'preco', 25)
+    ),
+    'horarios', jsonb_build_array(
+      jsonb_build_object('dia', 'Segunda', 'aberto', true, 'abre', '08:00', 'fecha', '18:00'),
+      jsonb_build_object('dia', 'Terça', 'aberto', true, 'abre', '08:00', 'fecha', '18:00'),
+      jsonb_build_object('dia', 'Quarta', 'aberto', true, 'abre', '08:00', 'fecha', '18:00'),
+      jsonb_build_object('dia', 'Quinta', 'aberto', true, 'abre', '08:00', 'fecha', '18:00'),
+      jsonb_build_object('dia', 'Sexta', 'aberto', true, 'abre', '08:00', 'fecha', '18:00'),
+      jsonb_build_object('dia', 'Sábado', 'aberto', true, 'abre', '08:00', 'fecha', '18:00'),
+      jsonb_build_object('dia', 'Domingo', 'aberto', false, 'abre', '', 'fecha', '')
+    ),
+    'agenda', jsonb_build_object(
+      'ativa', true,
+      'passo_min', 10,
+      'intervalo_entre_min', 0,
+      'antecedencia_min', 0,
+      'limite_dias', 30,
+      'pausas', jsonb_build_array(jsonb_build_object('inicio', '12:00', 'fim', '13:00')),
+      'dias_bloqueados', '[]'::jsonb,
+      'profissionais', jsonb_build_array(jsonb_build_object('id', 'prof-1', 'nome', 'Carlos'))
+    )
+  );
+
+  insert into public.sites_gerados (cliente_id, user_id, slug, template_id, template_version, config, publicado)
+  values (v_cli_a_id, v_admin_id, 'barbearia-agenda-teste', 'barbearia', 1, v_cfg, true)
+  returning id into v_site_ag_id;
+
+  select count(*) into v_count from public.servicos_site where site_id = v_site_ag_id;
+  if v_count <> 3 then
+    raise exception 'FALHA (l): servicos_site deveria ter 3 serviços sincronizados, encontrou %', v_count;
+  end if;
+
+  -- Próxima segunda-feira (sempre dia útil aberto) em America/Sao_Paulo
+  v_data_util := ((now() at time zone 'America/Sao_Paulo')::date) + 1;
+  while extract(dow from v_data_util) = 0 loop
+    v_data_util := v_data_util + 1;
+  end loop;
+
+  v_ini_0800 := ((v_data_util::text || ' 08:00:00')::timestamp at time zone 'America/Sao_Paulo');
+  v_ini_0820 := ((v_data_util::text || ' 08:20:00')::timestamp at time zone 'America/Sao_Paulo');
+  v_ini_0830 := ((v_data_util::text || ' 08:30:00')::timestamp at time zone 'America/Sao_Paulo');
+  v_ini_1000 := ((v_data_util::text || ' 10:00:00')::timestamp at time zone 'America/Sao_Paulo');
+  v_ini_1040 := ((v_data_util::text || ' 10:40:00')::timestamp at time zone 'America/Sao_Paulo');
+  v_ini_1120 := ((v_data_util::text || ' 11:20:00')::timestamp at time zone 'America/Sao_Paulo');
+  v_ini_1400 := ((v_data_util::text || ' 14:00:00')::timestamp at time zone 'America/Sao_Paulo');
+
+  -- Inserção direta ocupando [08:00, 08:30)
+  insert into public.agendamentos (
+    site_id, cliente_id, profissional_id, nome_cliente, nome_contato, telefone,
+    duracao_total_min, preco_total, inicio, fim, data_hora, status
+  )
+  values (
+    v_site_ag_id, v_cli_a_id, 'prof-1', 'Cliente 1', 'Cliente 1', '11999990001',
+    30, 25, v_ini_0800, v_ini_0830, v_ini_0800, 'confirmado'
+  );
+
+  -- Sobreposição às 08:20..08:50 deve falhar pela trava GIST
+  v_blocked := false;
+  begin
+    insert into public.agendamentos (
+      site_id, cliente_id, profissional_id, nome_cliente, nome_contato, telefone,
+      duracao_total_min, preco_total, inicio, fim, data_hora, status
+    )
+    values (
+      v_site_ag_id, v_cli_a_id, 'prof-1', 'Invasor', 'Invasor', '11999990002',
+      30, 25, v_ini_0820, v_ini_0820 + interval '30 minutes', v_ini_0820, 'confirmado'
+    );
+  exception when exclusion_violation then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (l): GIST permitiu sobreposição [08:00,08:30) com [08:20,08:50)';
+  end if;
+
+  -- Fronteira exata às 08:30 deve ser ACEITA ([08:00, 08:30) não colide com [08:30, 09:10))
+  insert into public.agendamentos (
+    site_id, cliente_id, profissional_id, nome_cliente, nome_contato, telefone,
+    duracao_total_min, preco_total, inicio, fim, data_hora, status
+  )
+  values (
+    v_site_ag_id, v_cli_a_id, 'prof-1', 'Cliente 2', 'Cliente 2', '11999990003',
+    40, 55, v_ini_0830, v_ini_0830 + interval '40 minutes', v_ini_0830, 'confirmado'
+  );
+  raise notice 'PASSOU (l): servicos_site sincronizado e trava GIST bloqueia sobreposição mas libera 08:30 exato.';
+
+  -- ---------------------------------------------------------------------------
+  -- (m) TESTE get_horarios_livres (anon, bloqueado se suspenso, ignora ocupados)
+  -- ---------------------------------------------------------------------------
+  set local role anon;
+  perform set_config('request.jwt.claims', '{}', true);
+
+  select count(*) into v_count
+    from public.get_horarios_livres('barbearia-agenda-teste', v_data_util, array['corte'], 'prof-1')
+    where hora in ('08:00', '08:10', '08:20', '08:30', '09:00', '11:40');
+  if v_count <> 0 then
+    raise exception 'FALHA (m): get_horarios_livres ofereceu horário ocupado ou invadindo pausa de almoço';
+  end if;
+
+  select count(*) into v_count
+    from public.get_horarios_livres('barbearia-agenda-teste', v_data_util, array['corte'], 'prof-1')
+    where hora = '09:10';
+  if v_count <> 1 then
+    raise exception 'FALHA (m): get_horarios_livres deveria liberar 09:10 após corte [08:30, 09:10)';
+  end if;
+
+  select count(*) into v_count
+    from public.get_horarios_livres('beta-studio', v_data_util, array['corte'], null);
+  if v_count <> 0 then
+    raise exception 'FALHA (m): site de cliente suspenso retornou horários livres';
+  end if;
+  raise notice 'PASSOU (m): get_horarios_livres calcula intervalos livres, respeita pausa e protege suspensos.';
+
+  -- ---------------------------------------------------------------------------
+  -- (n) TESTE criar_agendamento_publico (combo 60 min no banco + limite 3 ativos)
+  -- ---------------------------------------------------------------------------
+  select agendamento, codigo_cancelamento
+    into v_ag_res, v_codigo_ag
+    from public.criar_agendamento_publico(
+      'barbearia-agenda-teste',
+      array['corte', 'barba'],
+      v_ini_1000,
+      'Cliente Combo',
+      '11988881111',
+      'prof-1',
+      'Sem navalha'
+    );
+
+  if (v_ag_res->>'duracao_total_min')::integer <> 60 or (v_ag_res->>'preco_total')::numeric <> 90 then
+    raise exception 'FALHA (n): combo corte+barba deveria calcular 60 min e R$ 90 no banco, veio %', v_ag_res;
+  end if;
+
+  -- Conflito dentro de [10:00, 11:00) às 10:40 deve falhar com 23P01
+  v_blocked := false;
+  begin
+    perform * from public.criar_agendamento_publico(
+      'barbearia-agenda-teste',
+      array['rapido'],
+      v_ini_1040,
+      'Conflito',
+      '11988882222',
+      'prof-1',
+      ''
+    );
+  exception when sqlstate '23P01' then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (n): criar_agendamento_publico não bloqueou colisão às 10:40 com código 23P01';
+  end if;
+
+  -- Mais 2 agendamentos para o mesmo telefone (total 3 ativos)
+  perform * from public.criar_agendamento_publico(
+    'barbearia-agenda-teste', array['rapido'], v_ini_1120, 'Cliente Combo', '11988881111', 'prof-1', ''
+  );
+  perform * from public.criar_agendamento_publico(
+    'barbearia-agenda-teste', array['rapido'], v_ini_1400, 'Cliente Combo', '11988881111', 'prof-1', ''
+  );
+
+  -- 4º agendamento futuro ativo para o mesmo telefone deve ser barrado
+  v_blocked := false;
+  begin
+    perform * from public.criar_agendamento_publico(
+      'barbearia-agenda-teste',
+      array['rapido'],
+      v_ini_1400 + interval '1 hour',
+      'Cliente Combo',
+      '11988881111',
+      'prof-1',
+      ''
+    );
+  exception when raise_exception then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (n): permitiu 4º agendamento futuro ativo para o mesmo telefone';
+  end if;
+  raise notice 'PASSOU (n): duração autoritativa, erro 23P01 e limite anti-abuso de 3 agendamentos validados.';
+
+  -- ---------------------------------------------------------------------------
+  -- (o) TESTE cancelar_agendamento_publico LIBERA O INTERVALO IMMEDIATAMENTE
+  -- ---------------------------------------------------------------------------
+  v_ag_res := public.cancelar_agendamento_publico('barbearia-agenda-teste', v_codigo_ag);
+  if (v_ag_res->>'status') is distinct from 'cancelado' then
+    raise exception 'FALHA (o): cancelar_agendamento_publico não alterou status para cancelado';
+  end if;
+
+  select count(*) into v_count
+    from public.get_horarios_livres('barbearia-agenda-teste', v_data_util, array['corte'], 'prof-1')
+    where hora = '10:00';
+  if v_count <> 1 then
+    raise exception 'FALHA (o): horário 10:00 não foi liberado após cancelamento';
+  end if;
+  raise notice 'PASSOU (o): cancelamento por código libera imediatamente o intervalo [10:00, 11:00).';
+
+  -- ---------------------------------------------------------------------------
+  -- (p) TESTE TEMPLATE CLINICA E POLÍTICAS RLS DO BUCKET site-imagens
+  -- ---------------------------------------------------------------------------
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
+
+  insert into public.sites_gerados (cliente_id, user_id, slug, template_id, template_version, config, publicado)
+  values (
+    v_cli_a_id,
+    v_admin_id,
+    'odontoprime-teste',
+    'clinica',
+    1,
+    jsonb_build_object('nomeNegocio', 'OdontoPrime Teste', 'servicos', '[]'::jsonb, 'horarios', '[]'::jsonb),
+    true
+  )
+  returning id into v_site_clinica_id;
+
+  -- Anon não pode enviar arquivo para o Storage
+  set local role anon;
+  perform set_config('request.jwt.claims', '{}', true);
+  v_blocked := false;
+  begin
+    insert into storage.objects (bucket_id, name)
+    values ('site-imagens', v_site_clinica_id::text || '/anon_invalido.webp');
+  exception when insufficient_privilege then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (p): anon conseguiu inserir em storage.objects';
+  end if;
+
+  -- Cliente comum não pode enviar arquivo para o Storage
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_client_a_id, 'role', 'authenticated')::text, true);
+  v_blocked := false;
+  begin
+    insert into storage.objects (bucket_id, name)
+    values ('site-imagens', v_site_clinica_id::text || '/cliente_invalido.webp');
+  exception when insufficient_privilege then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (p): cliente conseguiu inserir em storage.objects';
+  end if;
+
+  -- Admin não pode inserir fora da pasta UUID de um site existente
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
+  v_blocked := false;
+  begin
+    insert into storage.objects (bucket_id, name)
+    values ('site-imagens', 'pasta-inexistente/foto_invalida.webp');
+  exception when insufficient_privilege then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (p): admin conseguiu inserir em pasta inexistente no Storage';
+  end if;
+
+  -- Admin consegue inserir na pasta UUID de um site existente com extensão permitida
+  insert into storage.objects (bucket_id, name)
+  values ('site-imagens', v_site_clinica_id::text || '/foto_teste_01.webp');
+
+  raise notice 'PASSOU (p): template clinica e isolamento RLS do bucket site-imagens validados.';
 end
 $$;
 

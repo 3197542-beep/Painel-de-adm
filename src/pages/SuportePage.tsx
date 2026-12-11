@@ -20,8 +20,8 @@ export function SuportePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-white">Suporte &amp; Diagnóstico</h2>
-        <p className="text-xs text-slate-400">
+        <h2 className="text-xl font-bold text-slate-900 dark:text-white">Suporte &amp; Diagnóstico</h2>
+        <p className="text-xs text-slate-600 dark:text-slate-400">
           Consulte rapidamente a situação de um domínio e confira as regras do painel.
         </p>
       </div>

@@ -21,6 +21,8 @@ import type {
   SiteStatusLookup,
 } from '../types/cliente';
 
+import { removerSitesDoClienteLocal } from './sitesRepo';
+
 const STORAGE_CLIENTES_KEY = 'visaoweb:clientes';
 const STORAGE_ASSINATURAS_KEY = 'visaoweb:assinaturas';
 
@@ -338,6 +340,8 @@ export async function excluirCliente(id: string): Promise<void> {
       STORAGE_ASSINATURAS_KEY,
       assinaturas.filter((a) => a.cliente_id !== id),
     );
+
+    removerSitesDoClienteLocal(id);
     return;
   }
 
@@ -494,6 +498,7 @@ export function limparDadosLocais(): void {
   try {
     localStorage.removeItem(STORAGE_CLIENTES_KEY);
     localStorage.removeItem(STORAGE_ASSINATURAS_KEY);
+    localStorage.removeItem('visaoweb:sites');
   } catch (err) {
     throw new Error(
       obterMensagemErroSegura(err, 'Não foi possível limpar os dados locais.'),

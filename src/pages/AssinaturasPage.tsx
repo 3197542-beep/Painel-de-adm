@@ -42,8 +42,8 @@ export function AssinaturasPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-white">Assinaturas — {mesFormatado}</h2>
-        <p className="text-xs text-slate-400">
+        <h2 className="text-xl font-bold text-slate-900 dark:text-white">Assinaturas — {mesFormatado}</h2>
+        <p className="text-xs text-slate-600 dark:text-slate-400">
           Marque o recebimento do mês atual para cada cliente. Os totais atualizam na hora.
         </p>
       </div>

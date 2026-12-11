@@ -25,8 +25,8 @@ export function SitesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-white">Sites dos Clientes</h2>
-        <p className="text-xs text-slate-400">
+        <h2 className="text-xl font-bold text-slate-900 dark:text-white">Sites dos Clientes</h2>
+        <p className="text-xs text-slate-600 dark:text-slate-400">
           Alterne entre Ativo e Suspenso com efeito imediato no Gate do Site e nos cálculos financeiros.
         </p>
       </div>

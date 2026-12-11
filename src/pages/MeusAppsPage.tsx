@@ -9,10 +9,26 @@ export function MeusAppsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-white">Meus Apps</h2>
-        <p className="text-xs text-slate-400">
+        <h2 className="text-xl font-bold text-slate-900 dark:text-white">Meus Apps</h2>
+        <p className="text-xs text-slate-600 dark:text-slate-400">
           Visão rápida dos sites e contatos vinculados aos seus clientes cadastrados.
         </p>
+      </div>
+
+      <div className="vw-glass-card flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5">
+        <div>
+          <h3 className="text-sm font-bold text-white">Modelo Reutilizável de Site</h3>
+          <p className="mt-1 text-xs text-slate-400">
+            Página única responsiva configurável via <code className="text-sky-300">CONFIG</code> (exemplo: Barbearia Navalha Real).
+          </p>
+        </div>
+        <a
+          href="/modelo-cliente/index.html"
+          className="vw-btn-primary inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold text-white"
+        >
+          <ExternalLink className="h-3.5 w-3.5" />
+          <span>Visualizar modelo</span>
+        </a>
       </div>
 
       {clientes.length === 0 ? (

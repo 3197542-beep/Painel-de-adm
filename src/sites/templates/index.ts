@@ -1,0 +1,216 @@
+import type React from 'react';
+import type { z } from 'zod';
+import { SiteConfigSchema, clonarConfig } from '../schema';
+import type { SiteConfig, TemplateId } from '../types';
+import { ACADEMIA_DEFAULT_CONFIG, AcademiaTemplate, AcademiaThumbnail } from './academia';
+import { BARBEARIA_DEFAULT_CONFIG, BarbeariaTemplate, BarbeariaThumbnail } from './barbearia';
+import { CLINICA_DEFAULT_CONFIG, ClinicaTemplate, ClinicaThumbnail } from './clinica';
+import { IMOBILIARIA_DEFAULT_CONFIG, ImobiliariaTemplate, ImobiliariaThumbnail } from './imobiliaria';
+import { LOJA_DEFAULT_CONFIG, LojaVirtualTemplate, LojaVirtualThumbnail } from './lojaVirtual';
+import { RESTAURANTE_DEFAULT_CONFIG, RestauranteTemplate, RestauranteThumbnail } from './restaurante';
+import type { SiteTemplateProps } from './shared';
+
+export interface TemplateRegistro {
+  id: TemplateId;
+  version: number;
+  nome: string;
+  categoria:
+    | 'Beleza e Cuidados'
+    | 'Esporte e Saúde'
+    | 'Saúde'
+    | 'Comércio'
+    | 'Gastronomia'
+    | 'Imóveis';
+  descricao: string;
+  labelItens: string;
+  palavrasChave: string[];
+  schema: z.ZodType<SiteConfig>;
+  defaultConfig: SiteConfig;
+  Component: React.ComponentType<SiteTemplateProps>;
+  Thumbnail: React.ComponentType;
+}
+
+export const TEMPLATES_LISTA: TemplateRegistro[] = [
+  {
+    id: 'barbearia',
+    version: 2,
+    nome: 'Barbearia',
+    categoria: 'Beleza e Cuidados',
+    descricao:
+      'Visual preto e dourado com agendamento por intervalo, serviços com fotos, galeria e diferenciais.',
+    labelItens: 'Serviços e preços',
+    palavrasChave: ['barbearia', 'barba', 'corte', 'cabelo', 'salão', 'salao', 'barbeiro'],
+    schema: SiteConfigSchema,
+    defaultConfig: BARBEARIA_DEFAULT_CONFIG,
+    Component: BarbeariaTemplate,
+    Thumbnail: BarbeariaThumbnail,
+  },
+  {
+    id: 'restaurante',
+    version: 2,
+    nome: 'Restaurante',
+    categoria: 'Gastronomia',
+    descricao:
+      'Cardápio por categorias com fotos, carrinho de pedido calculado na hora e reserva de mesa no WhatsApp.',
+    labelItens: 'Pratos do cardápio',
+    palavrasChave: [
+      'restaurante',
+      'bistrô',
+      'bistro',
+      'cardápio',
+      'cardapio',
+      'pizza',
+      'pizzaria',
+      'lanchonete',
+      'hamburgueria',
+      'café',
+      'cafe',
+      'comida',
+      'grill',
+      'churrascaria',
+    ],
+    schema: SiteConfigSchema,
+    defaultConfig: RESTAURANTE_DEFAULT_CONFIG,
+    Component: RestauranteTemplate,
+    Thumbnail: RestauranteThumbnail,
+  },
+  {
+    id: 'clinica',
+    version: 1,
+    nome: 'Clínica Odontológica',
+    categoria: 'Saúde',
+    descricao:
+      'Azul marinho em vidro fosco com especialidades, equipe de dentistas e agendamento por profissional.',
+    labelItens: 'Serviços e consultas',
+    palavrasChave: [
+      'clínica',
+      'clinica',
+      'odonto',
+      'odontologia',
+      'dentista',
+      'consultório',
+      'consultorio',
+      'saúde',
+      'saude',
+      'médico',
+      'medico',
+      'estética',
+      'estetica',
+    ],
+    schema: SiteConfigSchema,
+    defaultConfig: CLINICA_DEFAULT_CONFIG,
+    Component: ClinicaTemplate,
+    Thumbnail: ClinicaThumbnail,
+  },
+  {
+    id: 'academia',
+    version: 1,
+    nome: 'Academia',
+    categoria: 'Esporte e Saúde',
+    descricao:
+      'Ideal para academias, estúdios de treino, pilates e personal trainers com foco em planos.',
+    labelItens: 'Planos e modalidades',
+    palavrasChave: [
+      'academia',
+      'treino',
+      'musculação',
+      'musculacao',
+      'crossfit',
+      'pilates',
+      'fitness',
+      'personal',
+    ],
+    schema: SiteConfigSchema,
+    defaultConfig: ACADEMIA_DEFAULT_CONFIG,
+    Component: AcademiaTemplate,
+    Thumbnail: AcademiaThumbnail,
+  },
+  {
+    id: 'loja-virtual',
+    version: 1,
+    nome: 'Loja Virtual',
+    categoria: 'Comércio',
+    descricao:
+      'Vitrine clara para comércios locais exibirem produtos em destaque e receberem pedidos no WhatsApp.',
+    labelItens: 'Produtos do catálogo',
+    palavrasChave: [
+      'loja',
+      'produto',
+      'produtos',
+      'vitrine',
+      'catálogo',
+      'catalogo',
+      'comércio',
+      'comercio',
+      'roupa',
+      'eletrônico',
+    ],
+    schema: SiteConfigSchema,
+    defaultConfig: LOJA_DEFAULT_CONFIG,
+    Component: LojaVirtualTemplate,
+    Thumbnail: LojaVirtualThumbnail,
+  },
+  {
+    id: 'imobiliaria',
+    version: 1,
+    nome: 'Imobiliária',
+    categoria: 'Imóveis',
+    descricao:
+      'Portfólio limpo para imobiliárias e corretores apresentarem imóveis e agendarem visitas.',
+    labelItens: 'Imóveis e consultoria',
+    palavrasChave: [
+      'imobiliária',
+      'imobiliaria',
+      'imóvel',
+      'imovel',
+      'imóveis',
+      'imoveis',
+      'casa',
+      'apartamento',
+      'corretor',
+      'aluguel',
+    ],
+    schema: SiteConfigSchema,
+    defaultConfig: IMOBILIARIA_DEFAULT_CONFIG,
+    Component: ImobiliariaTemplate,
+    Thumbnail: ImobiliariaThumbnail,
+  },
+];
+
+export const TEMPLATES_POR_ID: Record<TemplateId, TemplateRegistro> = {
+  barbearia: TEMPLATES_LISTA[0],
+  restaurante: TEMPLATES_LISTA[1],
+  clinica: TEMPLATES_LISTA[2],
+  academia: TEMPLATES_LISTA[3],
+  'loja-virtual': TEMPLATES_LISTA[4],
+  imobiliaria: TEMPLATES_LISTA[5],
+};
+
+export function obterTemplate(id: TemplateId): TemplateRegistro {
+  return TEMPLATES_POR_ID[id] ?? TEMPLATES_POR_ID.barbearia;
+}
+
+export function clonarDefaultConfig(id: TemplateId): SiteConfig {
+  return clonarConfig(obterTemplate(id).defaultConfig);
+}
+
+export function detectarTemplatePorIdeia(texto: string): TemplateId | null {
+  const limpo = String(texto || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  if (!limpo) return null;
+
+  for (const tpl of TEMPLATES_LISTA) {
+    const match = tpl.palavrasChave.some((kw) => {
+      const kwNorm = kw
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+      return limpo.includes(kwNorm);
+    });
+    if (match) return tpl.id;
+  }
+  return null;
+}

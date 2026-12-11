@@ -43,8 +43,8 @@ export function ConfiguracoesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-white">Configurações</h2>
-        <p className="text-xs text-slate-400">
+        <h2 className="text-xl font-bold text-slate-900 dark:text-white">Configurações</h2>
+        <p className="text-xs text-slate-600 dark:text-slate-400">
           Modo atual de persistência, sessão e instruções para conectar o Supabase.
         </p>
       </div>

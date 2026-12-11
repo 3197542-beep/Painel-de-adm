@@ -24,9 +24,9 @@ export function RelatoriosPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-white">Relatórios</h2>
-          <p className="text-xs text-slate-400">
-            Crescimento dos últimos 12 meses calculado a partir de <code className="text-sky-300">created_at</code>.
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">Relatórios</h2>
+          <p className="text-xs text-slate-600 dark:text-slate-400">
+            Crescimento dos últimos 12 meses calculado a partir de <code className="text-sky-600 dark:text-sky-300">created_at</code>.
           </p>
         </div>
 
