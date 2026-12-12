@@ -3,6 +3,7 @@ import type { Cliente } from '../types/cliente';
 export const MAX_NOME_LEN = 120;
 export const MAX_SITE_LEN = 255;
 export const MAX_ENDERECO_LEN = 255;
+export const MAX_CIDADE_LEN = 120;
 export const MAX_BUSCA_LEN = 120;
 export const MAX_VALOR_MENSAL = 1_000_000;
 
@@ -308,7 +309,7 @@ export function sanitizarCelulaCsv(valor: string): string {
 }
 
 export function gerarCsvClientes(clientes: Cliente[]): string {
-  const cabecalho = ['nome', 'site', 'whatsapp', 'endereco', 'valor', 'status', 'data'].map(
+  const cabecalho = ['nome', 'site', 'whatsapp', 'endereco', 'cidade', 'uf', 'valor', 'status', 'data'].map(
     (col) => sanitizarCelulaCsv(col),
   );
 
@@ -317,6 +318,8 @@ export function gerarCsvClientes(clientes: Cliente[]): string {
     sanitizarCelulaCsv(c.site_url),
     sanitizarCelulaCsv(c.whatsapp),
     sanitizarCelulaCsv(c.endereco || ''),
+    sanitizarCelulaCsv(c.cidade || ''),
+    sanitizarCelulaCsv(c.uf || ''),
     sanitizarCelulaCsv(Number(c.valor_mensal || 0).toFixed(2)),
     sanitizarCelulaCsv(c.status),
     sanitizarCelulaCsv(formatarDataBR(c.created_at)),

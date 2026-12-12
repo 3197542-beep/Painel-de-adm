@@ -8,6 +8,7 @@ import {
   obterExpedienteParaData,
   obterPartesSaoPaulo,
   parseHoraParaMinutos,
+  somarDiasIso,
   spParaUtcDate,
   temConflito,
 } from '../lib/agenda';
@@ -265,37 +266,68 @@ function validarJanelaExpedienteEPausas(params: {
     }
   }
 
-  if (agendaCfg.dias_bloqueados.includes(spIni.dataIso)) {
-    throw new Error('Não há atendimento nesta data (dia bloqueado).');
+  const resolverJanelaDia = (dataBaseIso: string) => {
+    if (agendaCfg.dias_bloqueados.includes(dataBaseIso)) return null;
+    const exp = obterExpedienteParaData(site.config.horarios, dataBaseIso);
+    if (!exp || !exp.aberto) return null;
+    const aMin = parseHoraParaMinutos(exp.abre);
+    const fMin = parseHoraParaMinutos(exp.fecha);
+    if (aMin === null || fMin === null || fMin === aMin) return null;
+    const ehVirada = fMin < aMin;
+    const dataFim = ehVirada ? somarDiasIso(dataBaseIso, 1) : dataBaseIso;
+    return {
+      dataBaseIso,
+      abreMin: aMin,
+      ehVirada,
+      expInicio: spParaUtcDate(dataBaseIso, exp.abre),
+      expFim: spParaUtcDate(dataFim, exp.fecha),
+    };
+  };
+
+  const janelaHoje = resolverJanelaDia(spIni.dataIso);
+  let janelaAtiva =
+    janelaHoje &&
+    inicio.getTime() >= janelaHoje.expInicio.getTime() &&
+    fim.getTime() <= janelaHoje.expFim.getTime()
+      ? janelaHoje
+      : null;
+
+  if (!janelaAtiva) {
+    const ontemIso = somarDiasIso(spIni.dataIso, -1);
+    const janelaOntem = resolverJanelaDia(ontemIso);
+    if (
+      janelaOntem &&
+      janelaOntem.ehVirada &&
+      inicio.getTime() >= janelaOntem.expInicio.getTime() &&
+      fim.getTime() <= janelaOntem.expFim.getTime()
+    ) {
+      janelaAtiva = janelaOntem;
+    }
   }
 
-  const expediente = obterExpedienteParaData(site.config.horarios, spIni.dataIso);
-  if (!expediente || !expediente.aberto) {
-    throw new Error('O estabelecimento está fechado neste dia da semana.');
-  }
-
-  const abreMin = parseHoraParaMinutos(expediente.abre);
-  const fechaMin = parseHoraParaMinutos(expediente.fecha);
-  if (abreMin === null || fechaMin === null || fechaMin <= abreMin) {
-    throw new Error('Horário de expediente inválido para esta data.');
-  }
-
-  const expInicio = spParaUtcDate(spIni.dataIso, expediente.abre);
-  const expFim = spParaUtcDate(spIni.dataIso, expediente.fecha);
-  if (
-    spIni.dataIso !== spFim.dataIso ||
-    inicio.getTime() < expInicio.getTime() ||
-    fim.getTime() > expFim.getTime()
-  ) {
+  if (!janelaAtiva) {
+    if (agendaCfg.dias_bloqueados.includes(spIni.dataIso)) {
+      throw new Error('Não há atendimento nesta data (dia bloqueado).');
+    }
+    const exp = obterExpedienteParaData(site.config.horarios, spIni.dataIso);
+    if (!exp || !exp.aberto) {
+      throw new Error('O estabelecimento está fechado neste dia da semana.');
+    }
     throw new Error('O serviço selecionado ultrapassa o horário de funcionamento.');
   }
 
   for (const p of agendaCfg.pausas) {
     const pIniMin = parseHoraParaMinutos(p.inicio);
     const pFimMin = parseHoraParaMinutos(p.fim);
-    if (pIniMin !== null && pFimMin !== null && pFimMin > pIniMin) {
-      const pIniUtc = spParaUtcDate(spIni.dataIso, p.inicio);
-      const pFimUtc = spParaUtcDate(spIni.dataIso, p.fim);
+    if (pIniMin !== null && pFimMin !== null && pFimMin !== pIniMin) {
+      const dataIniPausa =
+        janelaAtiva.ehVirada && pIniMin < janelaAtiva.abreMin
+          ? somarDiasIso(janelaAtiva.dataBaseIso, 1)
+          : janelaAtiva.dataBaseIso;
+      const dataFimPausa =
+        pFimMin < pIniMin ? somarDiasIso(dataIniPausa, 1) : dataIniPausa;
+      const pIniUtc = spParaUtcDate(dataIniPausa, p.inicio);
+      const pFimUtc = spParaUtcDate(dataFimPausa, p.fim);
       if (temConflito({ inicio, fim }, { inicio: pIniUtc, fim: pFimUtc })) {
         throw new Error('O horário selecionado invade o intervalo de pausa do estabelecimento.');
       }

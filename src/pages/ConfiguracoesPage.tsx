@@ -1,8 +1,14 @@
-import { useState } from 'react';
-import { CheckCircle2, Copy, Database, HardDrive, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Building2, CheckCircle2, Copy, Database, HardDrive, Trash2 } from 'lucide-react';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
 import { useAuth } from '../contexts/AuthContext';
 import { useClientes } from '../contexts/ClientesContext';
+import { UFS_BRASIL, listarMunicipiosPorUf } from '../data/municipiosBr';
+import {
+  SEDE_PADRAO,
+  carregarSedeEmpresaLocal,
+  salvarSedeEmpresaLocal,
+} from '../lib/mapaClientes';
 
 export function ConfiguracoesPage() {
   const { mode, user, role, refreshAuth, signOut } = useAuth();
@@ -10,6 +16,17 @@ export function ConfiguracoesPage() {
   const [copiedUuid, setCopiedUuid] = useState(false);
   const [copiedSql, setCopiedSql] = useState(false);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+
+  const sedeAtual = useMemo(() => carregarSedeEmpresaLocal(), []);
+  const [empresaNome, setEmpresaNome] = useState(sedeAtual.nomeEmpresa);
+  const [empresaUf, setEmpresaUf] = useState(sedeAtual.uf);
+  const [empresaCidade, setEmpresaCidade] = useState(sedeAtual.cidade);
+  const [empresaSalvaMsg, setEmpresaSalvaMsg] = useState<string | null>(null);
+
+  const cidadesEmpresa = useMemo(
+    () => listarMunicipiosPorUf(empresaUf),
+    [empresaUf],
+  );
 
   const uuidDisplay = user?.id ?? 'COLE-MEU-UUID';
   const sqlAdmin = `insert into public.user_roles (user_id, role) values ('${uuidDisplay}', 'admin');`;
@@ -38,6 +55,28 @@ export function ConfiguracoesPage() {
   const handleConfirmClear = async () => {
     await limparDadosLocais();
     setConfirmClearOpen(false);
+  };
+
+  const handleSalvarMinhaEmpresa = (e: React.FormEvent) => {
+    e.preventDefault();
+    const salva = salvarSedeEmpresaLocal(empresaCidade, empresaUf, empresaNome);
+    setEmpresaNome(salva.nomeEmpresa);
+    setEmpresaUf(salva.uf);
+    setEmpresaCidade(salva.cidade);
+    setEmpresaSalvaMsg(`Sede atualizada para ${salva.cidade} - ${salva.uf}.`);
+    setTimeout(() => setEmpresaSalvaMsg(null), 3500);
+  };
+
+  const handleRestaurarJequeri = () => {
+    const salva = salvarSedeEmpresaLocal(
+      SEDE_PADRAO.cidade,
+      SEDE_PADRAO.uf,
+      empresaNome || SEDE_PADRAO.nomeEmpresa,
+    );
+    setEmpresaUf(salva.uf);
+    setEmpresaCidade(salva.cidade);
+    setEmpresaSalvaMsg(`Sede restaurada para o padrão (${salva.cidade} - ${salva.uf}).`);
+    setTimeout(() => setEmpresaSalvaMsg(null), 3500);
   };
 
   return (
@@ -176,6 +215,99 @@ export function ConfiguracoesPage() {
             <code className="text-sky-300">VITE_SUPABASE_ANON_KEY</code> (somente chave pública <code className="text-sky-300">anon</code>) no{' '}
             <code className="text-sky-300">.env</code> local ou na Vercel. A troca de modo acontece automaticamente.
           </p>
+        </div>
+        {/* Minha empresa (Sede no Mapa de Clientes) */}
+        <div className="vw-glass-card space-y-4 rounded-2xl p-5 sm:p-6 lg:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Building2 className="h-4 w-4 text-amber-400" />
+              <h3 className="text-base font-bold text-white">Minha empresa</h3>
+            </div>
+            <span className="text-xs text-slate-400">
+              Ponto central de origem das conexões no Mapa de Clientes
+            </span>
+          </div>
+
+          <form
+            onSubmit={handleSalvarMinhaEmpresa}
+            className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end"
+          >
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                Nome da empresa
+              </label>
+              <input
+                type="text"
+                maxLength={80}
+                value={empresaNome}
+                onChange={(e) => setEmpresaNome(e.target.value)}
+                placeholder="Minha Empresa"
+                className="w-full rounded-xl border border-sky-400/20 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                Estado (UF)
+              </label>
+              <select
+                value={empresaUf}
+                onChange={(e) => {
+                  const novaUf = e.target.value;
+                  setEmpresaUf(novaUf);
+                  const primeira = listarMunicipiosPorUf(novaUf)[0];
+                  setEmpresaCidade(primeira?.cidade ?? '');
+                }}
+                aria-label="Estado da empresa"
+                className="w-full rounded-xl border border-sky-400/20 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none"
+              >
+                {UFS_BRASIL.map((u) => (
+                  <option key={u.uf} value={u.uf}>
+                    {u.uf} — {u.nome}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                Cidade da empresa
+              </label>
+              <select
+                value={empresaCidade}
+                onChange={(e) => setEmpresaCidade(e.target.value)}
+                aria-label="Cidade da empresa"
+                className="w-full rounded-xl border border-sky-400/20 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none"
+              >
+                {cidadesEmpresa.map((m) => (
+                  <option key={`${m.cidade}-${m.uf}`} value={m.cidade}>
+                    {m.cidade}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
+              <button
+                type="submit"
+                className="vw-btn-primary min-h-[38px] rounded-xl px-4 py-2 text-xs font-semibold text-white"
+              >
+                Salvar minha empresa
+              </button>
+              <button
+                type="button"
+                onClick={handleRestaurarJequeri}
+                className="min-h-[38px] rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-white/10"
+              >
+                Restaurar padrão (Jequeri - MG)
+              </button>
+              {empresaSalvaMsg && (
+                <span className="text-xs font-medium text-emerald-300">
+                  {empresaSalvaMsg}
+                </span>
+              )}
+            </div>
+          </form>
         </div>
       </div>
 

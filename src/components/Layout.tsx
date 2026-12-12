@@ -16,6 +16,7 @@ import {
   Layers,
   LineChart,
   LogOut,
+  MapPin,
   Menu,
   Moon,
   Plus,
@@ -50,6 +51,7 @@ const NAV_GERADOR = [
 const NAV_PAINEL = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, exact: true },
   { to: '/clientes', label: 'Clientes', icon: Users, exact: false },
+  { to: '/mapa-clientes', label: 'Mapa de Clientes', icon: MapPin, exact: false },
   { to: '/sites', label: 'Sites', icon: Globe, exact: false },
   { to: '/financeiro', label: 'Financeiro', icon: Wallet, exact: false },
   { to: '/relatorios', label: 'Relatórios', icon: BarChart3, exact: false },
@@ -164,7 +166,10 @@ export function Layout({ children, onAddCliente }: LayoutProps) {
               Gestão de Clientes
             </p>
             <div className="space-y-1">
-              {NAV_PAINEL.map((item) => renderNavLink(item, 'azul'))}
+              {NAV_PAINEL.filter(
+                (item) =>
+                  item.to !== '/mapa-clientes' || mode === 'local' || role === 'admin',
+              ).map((item) => renderNavLink(item, 'azul'))}
             </div>
           </div>
 

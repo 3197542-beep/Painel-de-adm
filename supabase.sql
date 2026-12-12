@@ -61,6 +61,10 @@ create table if not exists public.clientes (
   site_url text not null,
   whatsapp text not null,
   endereco text not null default '',
+  cidade text,
+  uf text,
+  latitude double precision,
+  longitude double precision,
   valor_mensal numeric(10,2) not null default 0,
   status text not null default 'ativo',
   suspended_at timestamptz,
@@ -73,6 +77,14 @@ create table if not exists public.clientes (
 alter table public.clientes add column if not exists owner_id uuid references auth.users(id) on delete set null;
 alter table public.clientes add column if not exists suspended_at timestamptz;
 alter table public.clientes add column if not exists suspension_reason text;
+alter table public.clientes add column if not exists cidade text;
+alter table public.clientes add column if not exists uf text;
+alter table public.clientes add column if not exists latitude double precision;
+alter table public.clientes add column if not exists longitude double precision;
+alter table public.clientes alter column cidade drop not null;
+alter table public.clientes alter column cidade set default null;
+alter table public.clientes alter column uf drop not null;
+alter table public.clientes alter column uf set default null;
 
 -- Constraints de integridade e tamanho no banco (Camada 3)
 alter table public.clientes drop constraint if exists clientes_status_check;
@@ -107,6 +119,33 @@ alter table public.clientes drop constraint if exists clientes_endereco_len_chec
 alter table public.clientes
   add constraint clientes_endereco_len_check
   check (char_length(coalesce(endereco, '')) <= 255);
+
+alter table public.clientes drop constraint if exists clientes_cidade_len_check;
+alter table public.clientes
+  add constraint clientes_cidade_len_check
+  check (cidade is null or char_length(trim(cidade)) <= 120);
+
+alter table public.clientes drop constraint if exists clientes_uf_check;
+alter table public.clientes
+  add constraint clientes_uf_check
+  check (
+    uf is null
+    or uf = ''
+    or uf in (
+      'AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG',
+      'PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'
+    )
+  );
+
+alter table public.clientes drop constraint if exists clientes_latitude_range_check;
+alter table public.clientes
+  add constraint clientes_latitude_range_check
+  check (latitude is null or (latitude >= -35 and latitude <= 6));
+
+alter table public.clientes drop constraint if exists clientes_longitude_range_check;
+alter table public.clientes
+  add constraint clientes_longitude_range_check
+  check (longitude is null or (longitude >= -75 and longitude <= -33));
 
 alter table public.clientes drop constraint if exists clientes_suspension_reason_len_check;
 alter table public.clientes
@@ -195,6 +234,10 @@ begin
       or new.nome is distinct from old.nome
       or new.site_url is distinct from old.site_url
       or new.valor_mensal is distinct from old.valor_mensal
+      or new.cidade is distinct from old.cidade
+      or new.uf is distinct from old.uf
+      or new.latitude is distinct from old.latitude
+      or new.longitude is distinct from old.longitude
       or new.status is distinct from old.status
       or new.suspended_at is distinct from old.suspended_at
       or new.suspension_reason is distinct from old.suspension_reason
@@ -311,7 +354,7 @@ alter table public.sites_gerados
   check (
     slug not in (
       'admin', 'login', 'painel', 'api', 's', 'site', 'sites', 'assets',
-      'gerador', 'clientes', 'financeiro', 'relatorios', 'assinaturas',
+      'gerador', 'clientes', 'mapa-clientes', 'financeiro', 'relatorios', 'assinaturas',
       'meus-apps', 'suporte', 'configuracoes', 'templates', 'dominios',
       'analytics', 'modelo-cliente', 'public', 'static', 'root', 'auth',
       'oauth', 'webhook'
@@ -417,6 +460,11 @@ create table if not exists public.servicos_site (
 );
 
 create index if not exists idx_servicos_site_site_id on public.servicos_site (site_id);
+
+alter table public.servicos_site drop constraint if exists servicos_site_intervalo_min_check;
+alter table public.servicos_site
+  add constraint servicos_site_intervalo_min_check
+  check (intervalo_min between 0 and 30);
 
 create table if not exists public.profissionais_site (
   id text not null,
@@ -614,6 +662,9 @@ declare
   _dur integer := 0;
   _preco numeric := 0;
   _qtd integer := 0;
+  _dur_srv integer;
+  _intervalo_srv integer;
+  _extra integer := greatest(0, least(30, coalesce(_intervalo_entre, 0)));
 begin
   if _servico_ids is null or array_length(_servico_ids, 1) is null then
     raise exception 'Selecione pelo menos um serviço.';
@@ -634,14 +685,16 @@ begin
     end if;
 
     _qtd := _qtd + 1;
-    _dur := _dur + _row.duracao_min + coalesce(_row.intervalo_min, 0);
+    _dur_srv := greatest(5, least(480, coalesce(_row.duracao_min, 30)));
+    _intervalo_srv := greatest(0, least(30, coalesce(_row.intervalo_min, 0)));
+    _dur := _dur + _dur_srv + _intervalo_srv;
     _preco := _preco + coalesce(_row.preco, 0);
     _snaps := _snaps || jsonb_build_array(
       jsonb_build_object(
         'id', _row.codigo_item,
         'nome', _row.nome,
-        'duracao_min', _row.duracao_min,
-        'intervalo_min', coalesce(_row.intervalo_min, 0),
+        'duracao_min', _dur_srv,
+        'intervalo_min', _intervalo_srv,
         'preco', _row.preco
       )
     );
@@ -651,8 +704,8 @@ begin
     raise exception 'Selecione pelo menos um serviço.';
   end if;
 
-  if _intervalo_entre > 0 then
-    _dur := _dur + _intervalo_entre;
+  if _extra > 0 then
+    _dur := _dur + _extra;
   end if;
 
   return query select _snaps, _dur, round(_preco, 2);

@@ -13,6 +13,10 @@ export interface Cliente {
   site_url: string;
   whatsapp: string;
   endereco: string;
+  cidade?: string | null;
+  uf?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   valor_mensal: number;
   status: ClienteStatus;
   created_at: string;
@@ -24,6 +28,10 @@ export interface ClienteInput {
   site_url: string;
   whatsapp: string;
   endereco?: string;
+  cidade?: string | null;
+  uf?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   valor_mensal: number;
   status: ClienteStatus;
 }

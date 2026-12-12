@@ -1,6 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import {
+  UFS_BRASIL,
+  buscarMunicipioLocal,
+  listarMunicipiosPorUf,
+  normalizarUf,
+  validarUf,
+} from '../data/municipiosBr';
+import {
+  MAX_CIDADE_LEN,
   MAX_ENDERECO_LEN,
   MAX_NOME_LEN,
   MAX_SITE_LEN,
@@ -33,10 +41,16 @@ export function ClienteModal({
   const [siteUrl, setSiteUrl] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
   const [endereco, setEndereco] = useState('');
+  const [cidade, setCidade] = useState('');
+  const [uf, setUf] = useState('');
+  const [latitude, setLatitude] = useState<number | null>(null);
+  const [longitude, setLongitude] = useState<number | null>(null);
   const [valorInput, setValorInput] = useState('');
   const [status, setStatus] = useState<ClienteStatus>('ativo');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const municipiosSugestoes = useMemo(() => listarMunicipiosPorUf(uf), [uf]);
 
   useEffect(() => {
     if (!open) return;
@@ -45,6 +59,10 @@ export function ClienteModal({
       setSiteUrl(initialData.site_url);
       setWhatsapp(aplicarMascaraWhatsApp(initialData.whatsapp));
       setEndereco(initialData.endereco ?? '');
+      setCidade(initialData.cidade ?? '');
+      setUf(normalizarUf(initialData.uf));
+      setLatitude(initialData.latitude ?? null);
+      setLongitude(initialData.longitude ?? null);
       setValorInput(formatarValorParaInput(initialData.valor_mensal));
       setStatus(initialData.status);
     } else {
@@ -52,6 +70,10 @@ export function ClienteModal({
       setSiteUrl('');
       setWhatsapp('');
       setEndereco('');
+      setCidade('');
+      setUf('');
+      setLatitude(null);
+      setLongitude(null);
       setValorInput('');
       setStatus('ativo');
     }
@@ -70,6 +92,31 @@ export function ClienteModal({
     const parsed = parseMoedaInput(valorInput);
     if (parsed > 0) {
       setValorInput(parsed.toFixed(2).replace('.', ','));
+    }
+  };
+
+  const handleUfChange = (novaUf: string) => {
+    setUf(novaUf);
+    setCidade('');
+    setLatitude(null);
+    setLongitude(null);
+  };
+
+  const handleCidadeChange = (valor: string) => {
+    setCidade(valor);
+    if (!valor.trim()) {
+      setLatitude(null);
+      setLongitude(null);
+      return;
+    }
+    const match = buscarMunicipioLocal(valor, uf);
+    if (match) {
+      setUf(match.uf);
+      setLatitude(match.lat);
+      setLongitude(match.lon);
+    } else {
+      setLatitude(null);
+      setLongitude(null);
     }
   };
 
@@ -99,11 +146,27 @@ export function ClienteModal({
       return;
     }
 
+    const cidadeTrim = cidade.trim();
+    if (cidadeTrim.length > MAX_CIDADE_LEN) {
+      setError(`A cidade deve ter no máximo ${MAX_CIDADE_LEN} caracteres.`);
+      return;
+    }
+
+    const ufLimpa = normalizarUf(uf);
+    if (!validarUf(uf)) {
+      setError('Selecione uma UF válida.');
+      return;
+    }
+
     const valorMensal = parseMoedaInput(valorInput);
     if (!validarValorMensal(valorMensal) || valorMensal <= 0 || valorMensal > MAX_VALOR_MENSAL) {
       setError('Informe um valor mensal entre R$ 0,01 e R$ 1.000.000,00 (máximo 2 casas).');
       return;
     }
+
+    const matchFinal = cidadeTrim ? buscarMunicipioLocal(cidadeTrim, ufLimpa) : null;
+    const latFinal = latitude ?? matchFinal?.lat ?? null;
+    const lonFinal = longitude ?? matchFinal?.lon ?? null;
 
     setSaving(true);
     try {
@@ -112,6 +175,10 @@ export function ClienteModal({
         site_url: normalizarSiteUrl(siteUrl),
         whatsapp: whatsapp.trim(),
         endereco: enderecoTrim,
+        cidade: cidadeTrim || null,
+        uf: ufLimpa || null,
+        latitude: latFinal,
+        longitude: lonFinal,
         valor_mensal: valorMensal,
         status,
       });
@@ -216,6 +283,57 @@ export function ClienteModal({
             </div>
           </div>
 
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                Estado (UF)
+              </label>
+              <select
+                value={uf}
+                onChange={(e) => handleUfChange(e.target.value)}
+                aria-label="Estado do cliente"
+                className="w-full rounded-xl border border-sky-400/20 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none"
+              >
+                <option value="">Selecione...</option>
+                {UFS_BRASIL.map((item) => (
+                  <option key={item.uf} value={item.uf}>
+                    {item.uf} — {item.nome}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                Cidade
+              </label>
+              <select
+                value={cidade}
+                onChange={(e) => handleCidadeChange(e.target.value)}
+                aria-label="Cidade do cliente"
+                className="w-full rounded-xl border border-sky-400/20 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none"
+              >
+                <option value="">
+                  {uf ? 'Selecione a cidade...' : 'Selecione o estado ou escolha a cidade...'}
+                </option>
+                {cidade &&
+                  !municipiosSugestoes.some(
+                    (m) => m.cidade.toLowerCase() === cidade.toLowerCase(),
+                  ) && <option value={cidade}>{cidade}</option>}
+                {municipiosSugestoes.map((m) => (
+                  <option key={`${m.cidade}-${m.uf}`} value={m.cidade}>
+                    {m.cidade} ({m.uf})
+                  </option>
+                ))}
+              </select>
+              {latitude !== null && longitude !== null && (
+                <p className="font-mono-tabular mt-1 text-[11px] text-sky-300/80">
+                  Coordenadas da cidade: {latitude.toFixed(4)}, {longitude.toFixed(4)}
+                </p>
+              )}
+            </div>
+          </div>
+
           <div>
             <label className="mb-1.5 block text-xs font-medium text-slate-300">
               Endereço (opcional)
@@ -225,7 +343,7 @@ export function ClienteModal({
               maxLength={MAX_ENDERECO_LEN}
               value={endereco}
               onChange={(e) => setEndereco(e.target.value)}
-              placeholder="Rua, número, bairro, cidade"
+              placeholder="Rua, número, bairro"
               className="w-full rounded-xl border border-sky-400/20 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
             />
           </div>

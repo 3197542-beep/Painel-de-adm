@@ -788,4 +788,146 @@ describe('Módulo de Agendamento por Intervalos [inicio, fim) — T1 a T15', () 
     // Expediente auxiliar no DOM do teste
     expect(obterExpedienteParaData(site.config.horarios, DATA_BASE)?.aberto).toBe(true);
   });
+
+  it('T16: gerarHorariosLivres aceita expediente que passa da meia-noite (18:00–02:00) e respeita conflitos e pausas no dia seguinte', () => {
+    const agora1700 = spParaUtcDate(DATA_BASE, '17:00');
+    const diaSeguinte = '2026-12-17';
+
+    // Conflito no dia seguinte: 00:30 até 01:10 (40 min)
+    const ocupados = [
+      {
+        inicio: spParaUtcDate(diaSeguinte, '00:30').toISOString(),
+        fim: spParaUtcDate(diaSeguinte, '01:10').toISOString(),
+        status: 'confirmado' as const,
+      },
+    ];
+
+    const livres = gerarHorariosLivres({
+      data: DATA_BASE,
+      duracaoTotal: 30,
+      expediente: { aberto: true, abre: '18:00', fecha: '02:00' },
+      pausas: [{ inicio: '23:30', fim: '00:00' }],
+      agendamentos: ocupados,
+      passo: 30,
+      antecedencia: 0,
+      limiteDias: 30,
+      agora: agora1700,
+    });
+
+    const horas = livres.map((s) => s.hora);
+    expect(horas).toContain('18:00');
+    expect(horas).toContain('23:00');
+    // Pausa 23:30–00:00 bloqueia 23:30
+    expect(horas).not.toContain('23:30');
+    // 00:00..00:30 não colide com [00:30, 01:10)
+    expect(horas).toContain('00:00');
+    // [00:30, 01:00) e [01:00, 01:30) colidem com [00:30, 01:10)
+    expect(horas).not.toContain('00:30');
+    expect(horas).not.toContain('01:00');
+    // 01:30..02:00 é livre e encaixa exato até 02:00
+    expect(horas).toContain('01:30');
+    expect(horas).not.toContain('02:00');
+
+    const slot0000 = livres.find((s) => s.hora === '00:00')!;
+    expect(obterPartesSaoPaulo(slot0000.inicioIso).dataIso).toBe(diaSeguinte);
+    expect(obterPartesSaoPaulo(slot0000.fimIso).horaMinuto).toBe('00:30');
+
+    const slot0130 = livres.find((s) => s.hora === '01:30')!;
+    expect(obterPartesSaoPaulo(slot0130.inicioIso).dataIso).toBe(diaSeguinte);
+    expect(obterPartesSaoPaulo(slot0130.fimIso).dataIso).toBe(diaSeguinte);
+    expect(obterPartesSaoPaulo(slot0130.fimIso).horaMinuto).toBe('02:00');
+
+    // Pausa totalmente após a meia-noite (01:30–02:00) também bloqueia o último horário
+    const livresComPausaMadrugada = gerarHorariosLivres({
+      data: DATA_BASE,
+      duracaoTotal: 30,
+      expediente: { aberto: true, abre: '18:00', fecha: '02:00' },
+      pausas: [{ inicio: '01:30', fim: '02:00' }],
+      agendamentos: ocupados,
+      passo: 30,
+      antecedencia: 0,
+      limiteDias: 30,
+      agora: agora1700,
+    });
+    expect(livresComPausaMadrugada.map((s) => s.hora)).not.toContain('01:30');
+  });
+
+  it('T17: agendamento público completo em turno noturno (18:00–02:00) bloqueia colisão após meia-noite', async () => {
+    const cli = await criarCliente({
+      nome: 'Barbearia Noturna',
+      site_url: 'https://noturna.com.br',
+      whatsapp: '11999998888',
+      endereco: 'Rua da Noite, 10',
+      valor_mensal: 150,
+      status: 'ativo',
+    });
+
+    const cfg = clonarDefaultConfig('barbearia');
+    cfg.servicos = [
+      { id: 'corte', nome: 'Corte', descricao: 'Corte', preco: 50, duracao_min: 40, intervalo_min: 0 },
+      { id: 'rapido', nome: 'Acabamento', descricao: 'Rápido', preco: 25, duracao_min: 30, intervalo_min: 0 },
+    ];
+    cfg.horarios = cfg.horarios.map((h) => ({ ...h, aberto: true, abre: '18:00', fecha: '02:00' }));
+    cfg.agenda = {
+      ativa: true,
+      passo_min: 10,
+      intervalo_entre_min: 0,
+      antecedencia_min: 0,
+      limite_dias: 30,
+      pausas: [],
+      dias_bloqueados: [],
+      profissionais: [],
+    };
+
+    const site = await criarSite({
+      cliente_id: cli.id,
+      slug: 'barbearia-noturna',
+      template_id: 'barbearia',
+      template_version: 2,
+      config: cfg,
+      publicado: true,
+    });
+
+    const agora1700 = spParaUtcDate(DATA_BASE, '17:00');
+    const diaSeguinte = '2026-12-17';
+
+    // Marca Corte (40 min) às 23:40 -> termina às 00:20 do dia seguinte
+    const criado = await criarAgendamentoPublico({
+      slug: site.slug,
+      servicoIds: ['corte'],
+      inicioIso: spParaUtcDate(DATA_BASE, '23:40').toISOString(),
+      nomeCliente: 'Cliente Coruja',
+      telefone: '11988887777',
+      agora: agora1700,
+    });
+    expect(obterPartesSaoPaulo(criado.agendamento.fim).dataIso).toBe(diaSeguinte);
+    expect(obterPartesSaoPaulo(criado.agendamento.fim).horaMinuto).toBe('00:20');
+
+    // Conflito às 00:00 do dia seguinte deve falhar
+    await expect(
+      criarAgendamentoPublico({
+        slug: site.slug,
+        servicoIds: ['rapido'],
+        inicioIso: spParaUtcDate(diaSeguinte, '00:00').toISOString(),
+        nomeCliente: 'Invasor Madrugada',
+        telefone: '11988886666',
+        agora: agora1700,
+      }),
+    ).rejects.toThrow('Esse horário acabou de ser ocupado');
+
+    const livres = await listarHorariosLivresPublico({
+      slug: site.slug,
+      data: DATA_BASE,
+      servicoIds: ['rapido'],
+      agora: agora1700,
+    });
+    const horas = livres.map((s) => s.hora);
+    expect(horas).not.toContain('23:20');
+    expect(horas).not.toContain('23:40');
+    expect(horas).not.toContain('00:00');
+    expect(horas).not.toContain('00:10');
+    expect(horas).toContain('00:20');
+    expect(horas).toContain('01:30');
+    expect(horas).not.toContain('01:40');
+  });
 });

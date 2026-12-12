@@ -1,5 +1,12 @@
 import { z } from 'zod';
 import {
+  normalizarUf,
+  validarLatitudeBrasil,
+  validarLongitudeBrasil,
+  validarUf,
+} from '../data/municipiosBr';
+import {
+  MAX_CIDADE_LEN,
   MAX_ENDERECO_LEN,
   MAX_NOME_LEN,
   MAX_SITE_LEN,
@@ -41,6 +48,29 @@ const ClienteInputSchema = z.object({
     .max(20)
     .refine((v) => validarWhatsApp(v), 'WhatsApp inválido'),
   endereco: z.string().trim().max(MAX_ENDERECO_LEN).optional().default(''),
+  cidade: z.string().trim().max(MAX_CIDADE_LEN).nullable().optional().default(null),
+  uf: z
+    .string()
+    .trim()
+    .max(2)
+    .refine((v) => validarUf(v), 'UF inválida')
+    .nullable()
+    .optional()
+    .default(null),
+  latitude: z
+    .number()
+    .finite()
+    .refine((v) => validarLatitudeBrasil(v), 'Latitude fora do Brasil')
+    .nullable()
+    .optional()
+    .default(null),
+  longitude: z
+    .number()
+    .finite()
+    .refine((v) => validarLongitudeBrasil(v), 'Longitude fora do Brasil')
+    .nullable()
+    .optional()
+    .default(null),
   valor_mensal: z
     .number()
     .finite()
@@ -67,6 +97,10 @@ const ClienteArmazenadoSchema = z.object({
     .max(20)
     .refine((v) => validarWhatsApp(v)),
   endereco: z.string().max(MAX_ENDERECO_LEN).optional().default(''),
+  cidade: z.string().max(MAX_CIDADE_LEN).nullable().optional().default(null),
+  uf: z.string().max(2).nullable().optional().default(null),
+  latitude: z.coerce.number().finite().nullable().optional().default(null),
+  longitude: z.coerce.number().finite().nullable().optional().default(null),
   valor_mensal: z.coerce.number().finite().min(0).max(MAX_VALOR_MENSAL),
   status: z.enum(['ativo', 'suspenso']),
   created_at: z.string().min(1),
@@ -123,12 +157,41 @@ function salvarJsonLocal<T>(chave: string, dados: T[]): void {
   }
 }
 
+function normalizarCoordenada(val: unknown): number | null {
+  if (val === null || val === undefined || val === '') return null;
+  const num = Number(val);
+  return Number.isFinite(num) ? num : null;
+}
+
+function normalizarCampoTextoOpcional(val: string | null | undefined): string | null {
+  const limpo = (val ?? '').trim();
+  return limpo ? limpo : null;
+}
+
 function validarDadosEntrada(dados: ClienteInput): ClienteInput {
+  const ufRaw = (dados.uf ?? '').trim().toUpperCase();
+  if (ufRaw && !validarUf(ufRaw)) {
+    throw new Error('UF inválida. Selecione uma sigla de estado brasileiro.');
+  }
+
+  const lat = normalizarCoordenada(dados.latitude);
+  const lng = normalizarCoordenada(dados.longitude);
+  if (lat !== null && !validarLatitudeBrasil(lat)) {
+    throw new Error('Latitude fora da faixa permitida para o Brasil (-35 a 6).');
+  }
+  if (lng !== null && !validarLongitudeBrasil(lng)) {
+    throw new Error('Longitude fora da faixa permitida para o Brasil (-75 a -33).');
+  }
+
   const normalizado: ClienteInput = {
     nome: dados.nome.trim(),
     site_url: normalizarSiteUrl(dados.site_url),
     whatsapp: dados.whatsapp.trim(),
     endereco: (dados.endereco ?? '').trim(),
+    cidade: normalizarCampoTextoOpcional(dados.cidade),
+    uf: normalizarUf(ufRaw) || null,
+    latitude: lat,
+    longitude: lng,
     valor_mensal: Math.round((Number(dados.valor_mensal) || 0) * 100) / 100,
     status: dados.status === 'suspenso' ? 'suspenso' : 'ativo',
   };
@@ -146,6 +209,10 @@ export async function listarClientes(): Promise<Cliente[]> {
     const lista = lerListaValidadaLocal(STORAGE_CLIENTES_KEY, ClienteArmazenadoSchema).map(
       (item) => ({
         ...item,
+        cidade: normalizarCampoTextoOpcional(item.cidade),
+        uf: normalizarUf(item.uf) || null,
+        latitude: normalizarCoordenada(item.latitude),
+        longitude: normalizarCoordenada(item.longitude),
         site_url: normalizarSiteUrl(item.site_url),
       }),
     );
@@ -160,7 +227,7 @@ export async function listarClientes(): Promise<Cliente[]> {
 
   const { data, error } = await supabase
     .from('clientes')
-    .select('id, user_id, nome, site_url, whatsapp, endereco, valor_mensal, status, created_at, updated_at')
+    .select('id, user_id, nome, site_url, whatsapp, endereco, cidade, uf, latitude, longitude, valor_mensal, status, created_at, updated_at')
     .order('created_at', { ascending: false });
 
   if (error) {
@@ -175,6 +242,10 @@ export async function listarClientes(): Promise<Cliente[]> {
     if (parsed.success) {
       validos.push({
         ...parsed.data,
+        cidade: normalizarCampoTextoOpcional(parsed.data.cidade),
+        uf: normalizarUf(parsed.data.uf) || null,
+        latitude: normalizarCoordenada(parsed.data.latitude),
+        longitude: normalizarCoordenada(parsed.data.longitude),
         site_url: normalizarSiteUrl(parsed.data.site_url),
       });
     }
@@ -195,6 +266,10 @@ export async function criarCliente(dados: ClienteInput): Promise<Cliente> {
       site_url: limpo.site_url,
       whatsapp: limpo.whatsapp,
       endereco: limpo.endereco ?? '',
+      cidade: normalizarCampoTextoOpcional(limpo.cidade),
+      uf: normalizarUf(limpo.uf) || null,
+      latitude: normalizarCoordenada(limpo.latitude),
+      longitude: normalizarCoordenada(limpo.longitude),
       valor_mensal: limpo.valor_mensal,
       status: limpo.status,
       created_at: agora,
@@ -221,10 +296,14 @@ export async function criarCliente(dados: ClienteInput): Promise<Cliente> {
       site_url: limpo.site_url,
       whatsapp: limpo.whatsapp,
       endereco: limpo.endereco ?? '',
+      cidade: normalizarCampoTextoOpcional(limpo.cidade),
+      uf: normalizarUf(limpo.uf) || null,
+      latitude: normalizarCoordenada(limpo.latitude),
+      longitude: normalizarCoordenada(limpo.longitude),
       valor_mensal: limpo.valor_mensal,
       status: limpo.status,
     })
-    .select('id, user_id, nome, site_url, whatsapp, endereco, valor_mensal, status, created_at, updated_at')
+    .select('id, user_id, nome, site_url, whatsapp, endereco, cidade, uf, latitude, longitude, valor_mensal, status, created_at, updated_at')
     .single();
 
   if (error || !data) {
@@ -234,7 +313,14 @@ export async function criarCliente(dados: ClienteInput): Promise<Cliente> {
   }
 
   const parsed = ClienteArmazenadoSchema.parse(data);
-  return { ...parsed, site_url: normalizarSiteUrl(parsed.site_url) };
+  return {
+    ...parsed,
+    cidade: normalizarCampoTextoOpcional(parsed.cidade),
+    uf: normalizarUf(parsed.uf) || null,
+    latitude: normalizarCoordenada(parsed.latitude),
+    longitude: normalizarCoordenada(parsed.longitude),
+    site_url: normalizarSiteUrl(parsed.site_url),
+  };
 }
 
 export async function editarCliente(
@@ -271,6 +357,34 @@ export async function editarCliente(
     }
     atualizacoes.endereco = endereco;
   }
+  if (dados.cidade !== undefined) {
+    const cidade = normalizarCampoTextoOpcional(dados.cidade);
+    if (cidade && cidade.length > MAX_CIDADE_LEN) {
+      throw new Error(`Cidade deve ter no máximo ${MAX_CIDADE_LEN} caracteres.`);
+    }
+    atualizacoes.cidade = cidade;
+  }
+  if (dados.uf !== undefined) {
+    const ufRaw = (dados.uf ?? '').trim().toUpperCase();
+    if (!validarUf(ufRaw)) {
+      throw new Error('UF inválida.');
+    }
+    atualizacoes.uf = normalizarUf(ufRaw) || null;
+  }
+  if (dados.latitude !== undefined) {
+    const lat = normalizarCoordenada(dados.latitude);
+    if (lat !== null && !validarLatitudeBrasil(lat)) {
+      throw new Error('Latitude fora da faixa permitida para o Brasil (-35 a 6).');
+    }
+    atualizacoes.latitude = lat;
+  }
+  if (dados.longitude !== undefined) {
+    const lng = normalizarCoordenada(dados.longitude);
+    if (lng !== null && !validarLongitudeBrasil(lng)) {
+      throw new Error('Longitude fora da faixa permitida para o Brasil (-75 a -33).');
+    }
+    atualizacoes.longitude = lng;
+  }
   if (dados.valor_mensal !== undefined) {
     const valor = Math.round(Number(dados.valor_mensal) * 100) / 100;
     if (!validarValorMensal(valor)) {
@@ -291,9 +405,26 @@ export async function editarCliente(
     if (indice === -1) {
       throw new Error('Cliente não encontrado.');
     }
-    const atualizado: Cliente = {
-      ...atuais[indice],
+    const atual = atuais[indice];
+    const atualizado = {
+      ...atual,
       ...(atualizacoes as Partial<Cliente>),
+      cidade:
+        atualizacoes.cidade !== undefined
+          ? normalizarCampoTextoOpcional(atualizacoes.cidade as string | null)
+          : normalizarCampoTextoOpcional(atual.cidade),
+      uf:
+        atualizacoes.uf !== undefined
+          ? normalizarUf(atualizacoes.uf as string | null) || null
+          : normalizarUf(atual.uf) || null,
+      latitude:
+        atualizacoes.latitude !== undefined
+          ? normalizarCoordenada(atualizacoes.latitude)
+          : normalizarCoordenada(atual.latitude),
+      longitude:
+        atualizacoes.longitude !== undefined
+          ? normalizarCoordenada(atualizacoes.longitude)
+          : normalizarCoordenada(atual.longitude),
       updated_at: new Date().toISOString(),
     };
     const proximos = [...atuais];
@@ -310,7 +441,7 @@ export async function editarCliente(
     .from('clientes')
     .update(atualizacoes)
     .eq('id', id)
-    .select('id, user_id, nome, site_url, whatsapp, endereco, valor_mensal, status, created_at, updated_at')
+    .select('id, user_id, nome, site_url, whatsapp, endereco, cidade, uf, latitude, longitude, valor_mensal, status, created_at, updated_at')
     .single();
 
   if (error || !data) {
@@ -320,7 +451,14 @@ export async function editarCliente(
   }
 
   const parsed = ClienteArmazenadoSchema.parse(data);
-  return { ...parsed, site_url: normalizarSiteUrl(parsed.site_url) };
+  return {
+    ...parsed,
+    cidade: normalizarCampoTextoOpcional(parsed.cidade),
+    uf: normalizarUf(parsed.uf) || null,
+    latitude: normalizarCoordenada(parsed.latitude),
+    longitude: normalizarCoordenada(parsed.longitude),
+    site_url: normalizarSiteUrl(parsed.site_url),
+  };
 }
 
 export async function alterarStatus(id: string, status: ClienteStatus): Promise<Cliente> {

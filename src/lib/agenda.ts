@@ -163,6 +163,23 @@ export function spParaUtcDate(dataIso: string, horaMinuto: string): Date {
   return candidato;
 }
 
+export function somarDiasIso(dataIso: string, dias: number): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dataIso ?? '').trim());
+  if (!m) {
+    throw new Error('Data inválida.');
+  }
+  const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + dias));
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}-${pad(dt.getUTCDate())}`;
+}
+
+function spParaUtcComOffsetMinutos(dataBaseIso: string, minutosDesdeMeiaNoite: number): Date {
+  const diasExtras = Math.floor(minutosDesdeMeiaNoite / 1440);
+  const minDia = ((minutosDesdeMeiaNoite % 1440) + 1440) % 1440;
+  const dataAlvo = diasExtras === 0 ? dataBaseIso : somarDiasIso(dataBaseIso, diasExtras);
+  return spParaUtcDate(dataAlvo, minutosParaHora(minDia));
+}
+
 export function formatarHoraSP(valor: Date | string): string {
   return obterPartesSaoPaulo(valor).horaMinuto;
 }
@@ -326,9 +343,12 @@ export function gerarHorariosLivres(params: GerarHorariosLivresParams): HorarioL
 
   const abreMin = parseHoraParaMinutos(expediente.abre);
   const fechaMin = parseHoraParaMinutos(expediente.fecha);
-  if (abreMin === null || fechaMin === null || fechaMin <= abreMin) {
+  if (abreMin === null || fechaMin === null || fechaMin === abreMin) {
     return [];
   }
+
+  const ehVirada = fechaMin < abreMin;
+  const fechaEfetivaMin = ehVirada ? fechaMin + 1440 : fechaMin;
 
   if (Array.isArray(params.bloqueios) && params.bloqueios.includes(params.data)) {
     return [];
@@ -349,15 +369,22 @@ export function gerarHorariosLivres(params: GerarHorariosLivresParams): HorarioL
   const antecedencia = Math.max(0, Math.trunc(Number(params.antecedencia ?? 0)));
   const inicioMinimoMs = agora.getTime() + antecedencia * 60_000;
 
-  // Converte pausas válidas em intervalos UTC daquele dia
+  // Converte pausas válidas em intervalos UTC (incluindo pausas após a meia-noite em turnos de virada)
   const pausasUtc: IntervaloTempo[] = [];
   for (const p of params.pausas ?? []) {
-    const pIni = parseHoraParaMinutos(p.inicio);
-    const pFim = parseHoraParaMinutos(p.fim);
-    if (pIni !== null && pFim !== null && pFim > pIni) {
+    let pIni = parseHoraParaMinutos(p.inicio);
+    let pFim = parseHoraParaMinutos(p.fim);
+    if (pIni !== null && pFim !== null && pFim !== pIni) {
+      if (ehVirada && pIni < abreMin) {
+        pIni += 1440;
+        pFim += 1440;
+      }
+      if (pFim < pIni) {
+        pFim += 1440;
+      }
       pausasUtc.push({
-        inicio: spParaUtcDate(params.data, minutosParaHora(pIni)),
-        fim: spParaUtcDate(params.data, minutosParaHora(pFim)),
+        inicio: spParaUtcComOffsetMinutos(params.data, pIni),
+        fim: spParaUtcComOffsetMinutos(params.data, pFim),
       });
     }
   }
@@ -375,9 +402,9 @@ export function gerarHorariosLivres(params: GerarHorariosLivresParams): HorarioL
 
   const livres: HorarioLivreSlot[] = [];
 
-  for (let m = abreMin; m + duracaoTotal <= fechaMin; m += passo) {
+  for (let m = abreMin; m + duracaoTotal <= fechaEfetivaMin; m += passo) {
     const horaStr = minutosParaHora(m);
-    const slotInicio = spParaUtcDate(params.data, horaStr);
+    const slotInicio = spParaUtcComOffsetMinutos(params.data, m);
     const slotFim = new Date(slotInicio.getTime() + duracaoTotal * 60_000);
 
     // Respeita antecedência mínima (e garante que "hoje" só mostra horários futuros)

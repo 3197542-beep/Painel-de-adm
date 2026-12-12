@@ -13,6 +13,7 @@ import { ConfiguracoesPage } from './pages/ConfiguracoesPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { FinanceiroPage } from './pages/FinanceiroPage';
 import { LoginPage } from './pages/LoginPage';
+import { MapaClientesPage } from './pages/MapaClientesPage';
 import { MeusAppsPage } from './pages/MeusAppsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PublicSitePage } from './pages/PublicSitePage';
@@ -66,6 +67,15 @@ function AdminWorkspace() {
           path="/clientes"
           element={
             <ClientesPage
+              onAddCliente={openNewCliente}
+              onEditCliente={openEditCliente}
+            />
+          }
+        />
+        <Route
+          path="/mapa-clientes"
+          element={
+            <MapaClientesPage
               onAddCliente={openNewCliente}
               onEditCliente={openEditCliente}
             />

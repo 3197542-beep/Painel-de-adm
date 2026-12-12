@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
   ExternalLink,
@@ -28,12 +28,20 @@ interface ClientesPageProps {
 
 export function ClientesPage({ onAddCliente, onEditCliente }: ClientesPageProps) {
   const { clientes, metricas, loading, alterarStatus, excluirCliente } = useClientes();
-  const [search, setSearch] = useState('');
+  const [searchParams] = useSearchParams();
+  const buscaUrl = searchParams.get('busca') ?? '';
+  const [search, setSearch] = useState(buscaUrl);
   const [statusFilter, setStatusFilter] = useState<'todos' | 'ativo' | 'suspenso'>('todos');
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Cliente | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (buscaUrl) {
+      setSearch(buscaUrl);
+    }
+  }, [buscaUrl]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase().slice(0, MAX_BUSCA_LEN);
@@ -43,7 +51,9 @@ export function ClientesPage({ onAddCliente, onEditCliente }: ClientesPageProps)
       return (
         c.nome.toLowerCase().includes(q) ||
         c.site_url.toLowerCase().includes(q) ||
-        c.whatsapp.toLowerCase().includes(q)
+        c.whatsapp.toLowerCase().includes(q) ||
+        (c.cidade ?? '').toLowerCase().includes(q) ||
+        (c.uf ?? '').toLowerCase().includes(q)
       );
     });
   }, [clientes, search, statusFilter]);

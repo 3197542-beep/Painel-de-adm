@@ -1,7 +1,8 @@
 import React from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { AlertTriangle, Copy, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { NotFoundPage } from '../pages/NotFoundPage';
 
 /**
  * AVISO DE SEGURANÇA (Camada 2):
@@ -11,8 +12,15 @@ import { useAuth } from '../contexts/AuthContext';
  * (Camada 3): qualquer requisição direta forjada à API do Supabase sem papel
  * 'admin' em public.user_roles falhará no banco de dados.
  */
-export function ProtectedRoute({ children }: { children: React.ReactNode }) {
+export function ProtectedRoute({
+  children,
+  notFoundOnNonAdmin = false,
+}: {
+  children: React.ReactNode;
+  notFoundOnNonAdmin?: boolean;
+}) {
   const { mode, user, role, loading, authError, signOut, refreshAuth } = useAuth();
+  const location = useLocation();
   const [copiedUuid, setCopiedUuid] = React.useState(false);
 
   if (mode === 'local') {
@@ -62,10 +70,16 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   }
 
   if (!user) {
+    if (notFoundOnNonAdmin || location.pathname.startsWith('/mapa-clientes')) {
+      return <NotFoundPage />;
+    }
     return <Navigate to="/login" replace />;
   }
 
   if (role !== 'admin') {
+    if (notFoundOnNonAdmin || location.pathname.startsWith('/mapa-clientes')) {
+      return <NotFoundPage />;
+    }
     const handleCopy = async () => {
       try {
         await navigator.clipboard.writeText(user.id);

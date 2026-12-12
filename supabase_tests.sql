@@ -693,6 +693,60 @@ begin
   values ('site-imagens', v_site_clinica_id::text || '/foto_teste_01.webp');
 
   raise notice 'PASSOU (p): template clinica e isolamento RLS do bucket site-imagens validados.';
+
+  -- ---------------------------------------------------------------------------
+  -- (q) TESTE COORDENADAS DO MAPA (nulos por padrão, faixa Brasil e isolamento)
+  -- ---------------------------------------------------------------------------
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
+
+  -- Valores nulos por padrão funcionam sem erro
+  update public.clientes
+    set cidade = null, uf = null, latitude = null, longitude = null
+    where id = v_cli_a_id;
+
+  -- Coordenada válida (Jequeri - MG) funciona
+  update public.clientes
+    set cidade = 'Jequeri', uf = 'MG', latitude = -20.4222, longitude = -42.4828
+    where id = v_cli_a_id;
+
+  -- Latitude fora da faixa do Brasil (-35..6) deve falhar
+  v_blocked := false;
+  begin
+    insert into public.clientes (nome, site_url, whatsapp, valor_mensal, cidade, uf, latitude, longitude)
+    values ('Fora Lat', 'https://foralat.com', '31999991111', 100, 'Jequeri', 'MG', 25.0, -42.48);
+  exception when check_violation then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (q): aceitou latitude fora da faixa do Brasil (-35 a 6)';
+  end if;
+
+  -- Longitude fora da faixa do Brasil (-75..-33) deve falhar
+  v_blocked := false;
+  begin
+    insert into public.clientes (nome, site_url, whatsapp, valor_mensal, cidade, uf, latitude, longitude)
+    values ('Fora Lng', 'https://foralng.com', '31999991111', 100, 'Jequeri', 'MG', -20.42, -10.0);
+  exception when check_violation then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (q): aceitou longitude fora da faixa do Brasil (-75 a -33)';
+  end if;
+
+  -- Cliente comum não consegue alterar sua própria localização/coordenadas
+  perform set_config('request.jwt.claims', json_build_object('sub', v_client_a_id, 'role', 'authenticated')::text, true);
+  v_blocked := false;
+  begin
+    update public.clientes set latitude = -23.5505, longitude = -46.6333 where id = v_cli_a_id;
+  exception when raise_exception then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (q): cliente não-admin conseguiu alterar latitude/longitude';
+  end if;
+
+  raise notice 'PASSOU (q): checks de faixa geográfica, nulos padrão e RLS de coordenadas validados.';
 end
 $$;
 
