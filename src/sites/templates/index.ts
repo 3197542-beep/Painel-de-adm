@@ -34,11 +34,11 @@ export interface TemplateRegistro {
 export const TEMPLATES_LISTA: TemplateRegistro[] = [
   {
     id: 'barbearia',
-    version: 2,
+    version: 3,
     nome: 'Barbearia',
     categoria: 'Beleza e Cuidados',
     descricao:
-      'Visual preto e dourado com agendamento por intervalo, serviços com fotos, galeria e diferenciais.',
+      'Premium preto e dourado: foto de capa, serviços com fotos e preços, equipe de barbeiros, galeria e agendamento online sem espera.',
     labelItens: 'Serviços e preços',
     palavrasChave: ['barbearia', 'barba', 'corte', 'cabelo', 'barbeiro'],
     schema: SiteConfigSchema,

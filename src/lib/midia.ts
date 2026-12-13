@@ -9,6 +9,8 @@ export const MAX_TOTAL_SITE_IMAGENS_BYTES = 2 * 1024 * 1024; // 2 MB por site
 export const DATA_IMAGE_SEGURA_REGEX = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/;
 export const STORAGE_PATH_SEGURO_REGEX =
   /^[a-zA-Z0-9_-]{4,80}\/[a-zA-Z0-9_-]{6,64}\.(webp|jpg|jpeg|png)$/;
+export const ASSET_PUBLICO_SEGURO_REGEX =
+  /^\/assets\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)+\.(webp|jpg|jpeg|png)$/;
 
 export type FormatoImagemPermitido = 'jpeg' | 'png' | 'webp';
 
@@ -60,6 +62,7 @@ export function identificarFormatoImagemPorBytes(
 export function validarUrlOuCaminhoImagem(valor: string): boolean {
   const texto = String(valor ?? '').trim();
   if (!texto) return true;
+  if (ASSET_PUBLICO_SEGURO_REGEX.test(texto)) return true;
   if (DATA_IMAGE_SEGURA_REGEX.test(texto)) {
     return estimarBytesDataUrl(texto) <= MAX_IMAGEM_COMPRIMIDA_BYTES + 32_768;
   }
@@ -152,6 +155,7 @@ export function validarLimiteTotalSiteImagens(
 export function resolverSrcImagemSite(valor: string | null | undefined): string | null {
   const texto = String(valor ?? '').trim();
   if (!texto) return null;
+  if (ASSET_PUBLICO_SEGURO_REGEX.test(texto)) return texto;
   if (DATA_IMAGE_SEGURA_REGEX.test(texto)) return texto;
   if (STORAGE_PATH_SEGURO_REGEX.test(texto)) {
     const base = (import.meta.env?.VITE_SUPABASE_URL as string | undefined)?.trim().replace(/\/+$/, '');

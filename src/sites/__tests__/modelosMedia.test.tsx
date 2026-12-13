@@ -405,7 +405,9 @@ describe('Suíte QA Sênior — Modelos Elite/Premium/Odonto, Mídia Segura, Car
     const bAtual = listaDepoisEdicao.find((s) => s.id === siteB.id)!;
     expect(bAtual.config.nomeNegocio).toBe('Barbearia Beta');
     expect(bAtual.config.corDestaque).toBe('#10B981');
-    expect(bAtual.config.heroFoto).toBeNull();
+    // Site B não definiu foto própria: mantém a foto de demonstração do
+    // template, sem ser afetado pela edição do site A (isolamento).
+    expect(bAtual.config.heroFoto).toEqual(clonarDefaultConfig('barbearia').heroFoto);
 
     const duplicado = await duplicarSite(siteA.id);
     expect(duplicado.id).not.toBe(siteA.id);
