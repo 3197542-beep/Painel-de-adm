@@ -84,11 +84,11 @@ describe('Suíte Salão de Beleza — Visual, Agenda, Qualquer Profissional, Seg
     vi.unstubAllGlobals();
   });
 
-  it('(a) renderiza o modelo Salão com lótus inline, slogan, 4 serviços (Exemplo), filtros de categoria, CTA e faixa rápida sem nomes proibidos nem mídia externa', () => {
+  it('(a) renderiza o modelo Salão com lótus inline, slogan, 7 serviços premium com foto, filtros de categoria, CTA e faixa rápida sem nomes proibidos nem mídia externa', () => {
     const cfg = clonarDefaultConfig('salao');
     expect(cfg.corPrincipal).toBe('#0E0709');
     expect(cfg.corDestaque).toBe('#FF6FA5');
-    expect(cfg.servicos).toHaveLength(4);
+    expect(cfg.servicos).toHaveLength(7);
     expect(cfg.servicos.every((s) => s.preco_a_partir === true)).toBe(true);
 
     const html = renderToStaticMarkup(
@@ -206,7 +206,11 @@ describe('Suíte Salão de Beleza — Visual, Agenda, Qualquer Profissional, Seg
     const agoraManha = spParaUtcDate(dataQuarta, '07:00');
     const inicio0800 = spParaUtcDate(dataQuarta, '08:00').toISOString();
 
-    // salao-2 (45 min) + salao-3 (40 min) = 85 min -> [08:00, 09:25)
+    // Soma exata das durações do padrão premium: salao-2 + salao-3 a partir das 08:00
+    const duracaoDe = (id: string) => cfg.servicos.find((s) => s.id === id)!.duracao_min!;
+    const totalMin = duracaoDe('salao-2') + duracaoDe('salao-3');
+    const horaDeMinutos = (min: number) =>
+      `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
     const res = await criarAgendamentoPublico({
       slug: site.slug,
       servicoIds: ['salao-2', 'salao-3'],
@@ -216,21 +220,23 @@ describe('Suíte Salão de Beleza — Visual, Agenda, Qualquer Profissional, Seg
       profissionalId: 'pro-unica',
       agora: agoraManha,
     });
-    expect(res.agendamento.duracao_total_min).toBe(85);
-    expect(res.agendamento.fim).toBe(spParaUtcDate(dataQuarta, '09:25').toISOString());
+    expect(res.agendamento.duracao_total_min).toBe(totalMin);
+    expect(res.agendamento.fim).toBe(
+      spParaUtcDate(dataQuarta, horaDeMinutos(480 + totalMin)).toISOString(),
+    );
 
     const livres = await listarHorariosLivresPublico({
       slug: site.slug,
       data: dataQuarta,
-      servicoIds: ['salao-3'], // 40 min
+      servicoIds: ['salao-3'],
       profissionalId: 'pro-unica',
       agora: agoraManha,
     });
     const horas = livres.map((s) => s.hora);
     expect(horas).not.toContain('08:00');
-    expect(horas).not.toContain('09:00');
-    expect(horas).not.toContain('09:15');
-    expect(horas).toContain('09:30'); // próximo slot da grade de 15 min após 09:25
+    expect(horas).not.toContain(horaDeMinutos(480 + totalMin - 15));
+    // próximo slot da grade de 15 min após o fim exato do intervalo ocupado
+    expect(horas).toContain(horaDeMinutos(Math.ceil((480 + totalMin) / 15) * 15));
   });
 
   it('(d) suporta "Qualquer profissional (primeiro disponível)" alocando livre e bloqueando quando todas estão ocupadas', async () => {
@@ -265,32 +271,29 @@ describe('Suíte Salão de Beleza — Visual, Agenda, Qualquer Profissional, Seg
     const agoraManha = spParaUtcDate(dataQuarta, '07:00');
     const inicio0800 = spParaUtcDate(dataQuarta, '08:00').toISOString();
 
-    // Duas reservas simultâneas com "qualquer" às 08:00 devem alocar as 2 profissionais distintas sem colidir
-    const [r1, r2] = await Promise.all([
-      criarAgendamentoPublico({
-        slug: site.slug,
-        servicoIds: ['salao-2'],
-        inicioIso: inicio0800,
-        nomeCliente: 'Cliente 1',
-        telefone: '31999990001',
-        profissionalId: 'qualquer',
-        agora: agoraManha,
-      }),
-      criarAgendamentoPublico({
-        slug: site.slug,
-        servicoIds: ['salao-2'],
-        inicioIso: inicio0800,
-        nomeCliente: 'Cliente 2',
-        telefone: '31999990002',
-        profissionalId: null,
-        agora: agoraManha,
-      }),
-    ]);
+    // Reservas simultâneas com "qualquer" às 08:00 devem alocar cada profissional
+    // do padrão (equipe premium) sem colidir; com todas ocupadas, 08:00 some.
+    const equipe = cfg.agenda!.profissionais;
+    const duracaoSalao2 = cfg.servicos.find((s) => s.id === 'salao-2')!.duracao_min!;
+    const horaDeMinutos = (min: number) =>
+      `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+    const reservas = await Promise.all(
+      equipe.map((_, i) =>
+        criarAgendamentoPublico({
+          slug: site.slug,
+          servicoIds: ['salao-2'],
+          inicioIso: inicio0800,
+          nomeCliente: `Cliente ${i + 1}`,
+          telefone: `3199999000${i + 1}`,
+          profissionalId: i === 1 ? null : 'qualquer',
+          agora: agoraManha,
+        }),
+      ),
+    );
+    expect(reservas.map((r) => r.agendamento.profissional_id)).toEqual(
+      equipe.map((p) => p.id),
+    );
 
-    expect(r1.agendamento.profissional_id).toBe('salao-prof-1');
-    expect(r2.agendamento.profissional_id).toBe('salao-prof-2');
-
-    // Com as 2 profissionais ocupadas em [08:00, 08:45), 08:00 deixa de existir para "Qualquer profissional"
     const livresDepois = await listarHorariosLivresPublico({
       slug: site.slug,
       data: dataQuarta,
@@ -299,16 +302,16 @@ describe('Suíte Salão de Beleza — Visual, Agenda, Qualquer Profissional, Seg
       agora: agoraManha,
     });
     expect(livresDepois.map((s) => s.hora)).not.toContain('08:00');
-    expect(livresDepois.map((s) => s.hora)).toContain('08:45');
+    expect(livresDepois.map((s) => s.hora)).toContain(horaDeMinutos(480 + duracaoSalao2));
 
-    // 3ª tentativa às 08:00 deve falhar
+    // Tentativa extra às 08:00 deve falhar
     await expect(
       criarAgendamentoPublico({
         slug: site.slug,
         servicoIds: ['salao-2'],
         inicioIso: inicio0800,
-        nomeCliente: 'Cliente 3',
-        telefone: '31999990003',
+        nomeCliente: 'Cliente Extra',
+        telefone: '31999990009',
         profissionalId: 'qualquer',
         agora: agoraManha,
       }),
@@ -317,8 +320,25 @@ describe('Suíte Salão de Beleza — Visual, Agenda, Qualquer Profissional, Seg
 
   it('(e) valida fallback de fotos, upload seguro (rejeita SVG disfarçado) e teto de 2 MB', async () => {
     const cfg = clonarDefaultConfig('salao');
+    // O padrão premium já vem com fotos; o fallback é testado removendo-as.
+    const cfgSemFoto: SiteConfig = {
+      ...cfg,
+      heroFoto: null,
+      galeria: [],
+      servicos: cfg.servicos.map((s) => ({ ...s, foto: undefined, fotoAlt: undefined })),
+      agenda: cfg.agenda
+        ? {
+            ...cfg.agenda,
+            profissionais: cfg.agenda.profissionais.map((p) => ({
+              ...p,
+              foto: undefined,
+              fotoAlt: undefined,
+            })),
+          }
+        : cfg.agenda,
+    };
     const htmlSemFoto = renderToStaticMarkup(
-      <SiteRenderer siteId="salao-sem-foto" templateId="salao" config={cfg} />,
+      <SiteRenderer siteId="salao-sem-foto" templateId="salao" config={cfgSemFoto} />,
     );
     expect(htmlSemFoto).toContain('vw-site-hero-fallback-salao');
     expect(htmlSemFoto).toContain('vw-site-srv-fallback');

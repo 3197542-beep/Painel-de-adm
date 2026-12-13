@@ -48,11 +48,11 @@ export const TEMPLATES_LISTA: TemplateRegistro[] = [
   },
   {
     id: 'salao',
-    version: 1,
+    version: 2,
     nome: 'Salão de Beleza',
     categoria: 'Beleza e Cuidados',
     descricao:
-      'Ameixa escuro com detalhes em rosa, flor de lótus, serviços com filtro e agendamento com escolha de profissional.',
+      'Premium ameixa e rosa: foto de capa, unhas, cílios e cabelo com fotos e preços, equipe de especialistas, galeria e agendamento online.',
     labelItens: 'Serviços e preços',
     palavrasChave: [
       'salão de beleza',
