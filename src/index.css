@@ -2000,7 +2000,7 @@ html.dark .vw-gen-card {
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  color: var(--site-destaque, #ff6fa5);
+  color: var(--site-destaque, #C96A8C);
   overflow: hidden;
 }
 
@@ -2015,7 +2015,7 @@ html.dark .vw-gen-card {
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--site-destaque-texto, #ff6fa5);
+  color: var(--site-destaque-texto, #C96A8C);
   opacity: 0.9;
 }
 
@@ -2036,7 +2036,7 @@ html.dark .vw-gen-card {
     rgba(var(--site-principal-rgb, 74, 53, 64), 0.95),
     rgba(var(--site-destaque-rgb, 201, 106, 140), 0.25)
   );
-  color: var(--site-destaque-texto, #ff6fa5);
+  color: var(--site-destaque-texto, #C96A8C);
 }
 
 .vw-site-root[data-site] .vw-site-team-lotus-stack {
