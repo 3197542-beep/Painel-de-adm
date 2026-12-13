@@ -12,12 +12,18 @@ import {
   SiteConfigSchema,
   SiteGeradoArmazenadoSchema,
   SiteGeradoInputSchema,
+  TEMPLATE_IDS,
   clonarConfig,
   normalizarSlug,
   validarSlug,
 } from '../sites/schema';
 import type { SiteConfig, SiteGerado, SiteGeradoInput, SitePublicoResultado, TemplateId } from '../sites/types';
 import { removerAgendamentosDoSiteLocal } from './agendamentosRepo';
+import {
+  garantirSeedLegadoLocal,
+  listarProfissionaisPublico,
+  removerProfissionaisDoSiteLocal,
+} from './profissionaisRepo';
 
 const STORAGE_SITES_KEY = 'visaoweb:sites';
 const STORAGE_CLIENTES_KEY = 'visaoweb:clientes';
@@ -198,6 +204,9 @@ export async function criarSite(dados: SiteGeradoInput): Promise<SiteGerado> {
     };
 
     salvarSitesLocais([novo, ...atuais]);
+    if ((novo.config.agenda?.profissionais?.length ?? 0) > 0) {
+      garantirSeedLegadoLocal(novo);
+    }
     return novo;
   }
 
@@ -233,7 +242,11 @@ export async function criarSite(dados: SiteGeradoInput): Promise<SiteGerado> {
     );
   }
 
-  return SiteGeradoArmazenadoSchema.parse(data);
+  const criado = SiteGeradoArmazenadoSchema.parse(data);
+  if ((criado.config.agenda?.profissionais?.length ?? 0) > 0 && supabase) {
+    // Migração inicial opcional no modo Supabase pode ser sincronizada via ProfissionaisPage
+  }
+  return criado;
 }
 
 export async function editarSite(
@@ -411,6 +424,7 @@ export async function excluirSite(id: string): Promise<void> {
     const atuais = lerSitesLocais();
     salvarSitesLocais(atuais.filter((s) => s.id !== id));
     removerAgendamentosDoSiteLocal(id);
+    removerProfissionaisDoSiteLocal(id);
     return;
   }
 
@@ -437,6 +451,7 @@ export function removerSitesDoClienteLocal(clienteId: string): void {
     salvarSitesLocais(filtrados);
     for (const site of removidos) {
       removerAgendamentosDoSiteLocal(site.id);
+      removerProfissionaisDoSiteLocal(site.id);
     }
   }
 }
@@ -463,6 +478,8 @@ export async function obterSitePublico(slugBruto: string): Promise<SitePublicoRe
       return { encontrado: false, suspenso: false };
     }
 
+    const profissionais = await listarProfissionaisPublico({ siteId: encontrado.id });
+
     return {
       encontrado: true,
       suspenso: false,
@@ -470,6 +487,7 @@ export async function obterSitePublico(slugBruto: string): Promise<SitePublicoRe
       template_id: encontrado.template_id,
       template_version: encontrado.template_version,
       config: cfgParsed.data,
+      profissionais,
     };
   }
 
@@ -505,7 +523,7 @@ export async function obterSitePublico(slugBruto: string): Promise<SitePublicoRe
   }
 
   const tplCheck = z
-    .enum(['barbearia', 'academia', 'loja-virtual', 'restaurante', 'imobiliaria', 'clinica'])
+    .enum(TEMPLATE_IDS as [TemplateId, ...TemplateId[]])
     .safeParse(row.template_id);
   const cfgCheck = SiteConfigSchema.safeParse(row.config);
 
@@ -514,12 +532,15 @@ export async function obterSitePublico(slugBruto: string): Promise<SitePublicoRe
     return { encontrado: false, suspenso: false };
   }
 
+  const profissionais = await listarProfissionaisPublico({ slug });
+
   return {
     encontrado: true,
     suspenso: false,
     site_id: typeof row.site_id === 'string' ? row.site_id : undefined,
-    template_id: tplCheck.data as TemplateId,
+    template_id: tplCheck.data,
     template_version: Number(row.template_version) || 1,
     config: cfgCheck.data,
+    profissionais,
   };
 }

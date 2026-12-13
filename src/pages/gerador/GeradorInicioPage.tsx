@@ -36,6 +36,8 @@ function IconeTemplate({ id }: { id: TemplateId }) {
   switch (id) {
     case 'barbearia':
       return <Scissors className="h-4 w-4 text-amber-400" />;
+    case 'salao':
+      return <Sparkles className="h-4 w-4 text-pink-400" />;
     case 'academia':
       return <Dumbbell className="h-4 w-4 text-rose-400" />;
     case 'loja-virtual':
@@ -226,7 +228,7 @@ export function GeradorInicioPage() {
           </Link>
         </div>
 
-        <div className="flex gap-4 overflow-x-auto pb-2 lg:grid lg:grid-cols-6 lg:overflow-visible lg:pb-0">
+        <div className="flex gap-4 overflow-x-auto pb-2 lg:grid lg:grid-cols-4 lg:overflow-visible lg:pb-0 xl:grid-cols-7">
           {TEMPLATES_LISTA.map((tpl) => {
             const Thumb = tpl.Thumbnail;
             const ehMaisUsado = templateMaisUsado === tpl.id;

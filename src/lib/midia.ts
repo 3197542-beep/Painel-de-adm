@@ -93,15 +93,31 @@ export function listarUrlsImagensConfig(config: SiteConfig): string[] {
 export function calcularBytesTotaisImagensSite(
   config: SiteConfig,
   tamanhosPorCaminho?: Record<string, number>,
+  fotosExtras: string[] = [],
 ): number {
   let total = 0;
-  for (const url of listarUrlsImagensConfig(config)) {
+  const somarUrl = (url: string) => {
     if (DATA_IMAGE_SEGURA_REGEX.test(url)) {
       total += estimarBytesDataUrl(url);
     } else if (STORAGE_PATH_SEGURO_REGEX.test(url)) {
       total += tamanhosPorCaminho?.[url] ?? 180_000;
     }
+  };
+
+  for (const url of listarUrlsImagensConfig(config)) {
+    somarUrl(url);
   }
+
+  const fotosJaNaProjecao = new Set(
+    (config.agenda?.profissionais ?? [])
+      .map((pr) => pr.foto)
+      .filter((u): u is string => Boolean(u)),
+  );
+  for (const url of fotosExtras) {
+    if (!url || fotosJaNaProjecao.has(url)) continue;
+    somarUrl(url);
+  }
+
   return total;
 }
 
@@ -110,8 +126,9 @@ export function validarLimiteTotalSiteImagens(
   novoTamanhoBytes: number,
   urlSubstituida?: string | null,
   tamanhosPorCaminho?: Record<string, number>,
+  fotosExtras: string[] = [],
 ): { valido: boolean; totalDepois: number; erro?: string } {
-  const atual = calcularBytesTotaisImagensSite(config, tamanhosPorCaminho);
+  const atual = calcularBytesTotaisImagensSite(config, tamanhosPorCaminho, fotosExtras);
   let descontar = 0;
   if (urlSubstituida) {
     if (DATA_IMAGE_SEGURA_REGEX.test(urlSubstituida)) {

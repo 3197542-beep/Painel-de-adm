@@ -8,6 +8,7 @@ import { CLINICA_DEFAULT_CONFIG, ClinicaTemplate, ClinicaThumbnail } from './cli
 import { IMOBILIARIA_DEFAULT_CONFIG, ImobiliariaTemplate, ImobiliariaThumbnail } from './imobiliaria';
 import { LOJA_DEFAULT_CONFIG, LojaVirtualTemplate, LojaVirtualThumbnail } from './lojaVirtual';
 import { RESTAURANTE_DEFAULT_CONFIG, RestauranteTemplate, RestauranteThumbnail } from './restaurante';
+import { SALAO_DEFAULT_CONFIG, SalaoTemplate, SalaoThumbnail } from './salao';
 import type { SiteTemplateProps } from './shared';
 
 export interface TemplateRegistro {
@@ -39,11 +40,40 @@ export const TEMPLATES_LISTA: TemplateRegistro[] = [
     descricao:
       'Visual preto e dourado com agendamento por intervalo, serviços com fotos, galeria e diferenciais.',
     labelItens: 'Serviços e preços',
-    palavrasChave: ['barbearia', 'barba', 'corte', 'cabelo', 'salão', 'salao', 'barbeiro'],
+    palavrasChave: ['barbearia', 'barba', 'corte', 'cabelo', 'barbeiro'],
     schema: SiteConfigSchema,
     defaultConfig: BARBEARIA_DEFAULT_CONFIG,
     Component: BarbeariaTemplate,
     Thumbnail: BarbeariaThumbnail,
+  },
+  {
+    id: 'salao',
+    version: 1,
+    nome: 'Salão de Beleza',
+    categoria: 'Beleza e Cuidados',
+    descricao:
+      'Ameixa escuro com detalhes em rosa, flor de lótus, serviços com filtro e agendamento com escolha de profissional.',
+    labelItens: 'Serviços e preços',
+    palavrasChave: [
+      'salão de beleza',
+      'salao de beleza',
+      'salão',
+      'salao',
+      'manicure',
+      'pedicure',
+      'unha',
+      'unhas',
+      'maquiagem',
+      'sobrancelha',
+      'sobrancelhas',
+      'beleza',
+      'escova',
+      'studio de beleza',
+    ],
+    schema: SiteConfigSchema,
+    defaultConfig: SALAO_DEFAULT_CONFIG,
+    Component: SalaoTemplate,
+    Thumbnail: SalaoThumbnail,
   },
   {
     id: 'restaurante',
@@ -179,11 +209,12 @@ export const TEMPLATES_LISTA: TemplateRegistro[] = [
 
 export const TEMPLATES_POR_ID: Record<TemplateId, TemplateRegistro> = {
   barbearia: TEMPLATES_LISTA[0],
-  restaurante: TEMPLATES_LISTA[1],
-  clinica: TEMPLATES_LISTA[2],
-  academia: TEMPLATES_LISTA[3],
-  'loja-virtual': TEMPLATES_LISTA[4],
-  imobiliaria: TEMPLATES_LISTA[5],
+  salao: TEMPLATES_LISTA[1],
+  restaurante: TEMPLATES_LISTA[2],
+  clinica: TEMPLATES_LISTA[3],
+  academia: TEMPLATES_LISTA[4],
+  'loja-virtual': TEMPLATES_LISTA[5],
+  imobiliaria: TEMPLATES_LISTA[6],
 };
 
 export function obterTemplate(id: TemplateId): TemplateRegistro {

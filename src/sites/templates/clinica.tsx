@@ -143,11 +143,16 @@ export function ClinicaTemplate({
   siteId,
   siteSlug,
   config,
+  profissionais,
   modoPreview = false,
 }: SiteTemplateProps) {
   const agendaAtiva = config.agenda?.ativa === true && config.secoes?.agendamento !== false;
+  const qtdEquipe =
+    profissionais !== undefined
+      ? profissionais.length
+      : config.agenda?.profissionais?.length ?? 0;
   const temEspecialistas =
-    (config.agenda?.profissionais?.length ?? 0) > 0 && config.secoes?.especialistas !== false;
+    qtdEquipe > 0 && config.secoes?.especialistas !== false;
   const temGaleria = (config.galeria?.length ?? 0) > 0 && config.secoes?.galeria !== false;
 
   const navLinks = [
@@ -206,6 +211,7 @@ export function ClinicaTemplate({
 
         <SiteEspecialistas
           config={config}
+          profissionais={profissionais}
           titulo="Nossos Especialistas"
           subtitulo="Escolha o profissional ideal para o seu atendimento."
         />
@@ -214,6 +220,7 @@ export function ClinicaTemplate({
           siteId={siteId}
           siteSlug={siteSlug}
           config={config}
+          profissionais={profissionais}
           modelo="clinica"
           titulo="Agende sua consulta"
           subtitulo="Selecione o especialista, o procedimento e o horário de sua preferência."

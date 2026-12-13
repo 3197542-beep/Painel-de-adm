@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Building2, CheckCircle2, Copy, Database, HardDrive, Trash2 } from 'lucide-react';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
+import { SeletorCidadePrefixo } from '../components/SeletorCidadePrefixo';
 import { useAuth } from '../contexts/AuthContext';
 import { useClientes } from '../contexts/ClientesContext';
-import { UFS_BRASIL, listarMunicipiosPorUf } from '../data/municipiosBr';
+import { UFS_BRASIL, carregarMunicipiosBrasil } from '../data/municipiosBr';
 import {
   SEDE_PADRAO,
   carregarSedeEmpresaLocal,
@@ -22,11 +23,6 @@ export function ConfiguracoesPage() {
   const [empresaUf, setEmpresaUf] = useState(sedeAtual.uf);
   const [empresaCidade, setEmpresaCidade] = useState(sedeAtual.cidade);
   const [empresaSalvaMsg, setEmpresaSalvaMsg] = useState<string | null>(null);
-
-  const cidadesEmpresa = useMemo(
-    () => listarMunicipiosPorUf(empresaUf),
-    [empresaUf],
-  );
 
   const uuidDisplay = user?.id ?? 'COLE-MEU-UUID';
   const sqlAdmin = `insert into public.user_roles (user_id, role) values ('${uuidDisplay}', 'admin');`;
@@ -57,8 +53,9 @@ export function ConfiguracoesPage() {
     setConfirmClearOpen(false);
   };
 
-  const handleSalvarMinhaEmpresa = (e: React.FormEvent) => {
+  const handleSalvarMinhaEmpresa = async (e: React.FormEvent) => {
     e.preventDefault();
+    await carregarMunicipiosBrasil();
     const salva = salvarSedeEmpresaLocal(empresaCidade, empresaUf, empresaNome);
     setEmpresaNome(salva.nomeEmpresa);
     setEmpresaUf(salva.uf);
@@ -253,10 +250,8 @@ export function ConfiguracoesPage() {
               <select
                 value={empresaUf}
                 onChange={(e) => {
-                  const novaUf = e.target.value;
-                  setEmpresaUf(novaUf);
-                  const primeira = listarMunicipiosPorUf(novaUf)[0];
-                  setEmpresaCidade(primeira?.cidade ?? '');
+                  setEmpresaUf(e.target.value);
+                  setEmpresaCidade('');
                 }}
                 aria-label="Estado da empresa"
                 className="w-full rounded-xl border border-sky-400/20 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none"
@@ -273,18 +268,17 @@ export function ConfiguracoesPage() {
               <label className="mb-1.5 block text-xs font-medium text-slate-300">
                 Cidade da empresa
               </label>
-              <select
+              <SeletorCidadePrefixo
                 value={empresaCidade}
-                onChange={(e) => setEmpresaCidade(e.target.value)}
-                aria-label="Cidade da empresa"
-                className="w-full rounded-xl border border-sky-400/20 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none"
-              >
-                {cidadesEmpresa.map((m) => (
-                  <option key={`${m.cidade}-${m.uf}`} value={m.cidade}>
-                    {m.cidade}
-                  </option>
-                ))}
-              </select>
+                uf={empresaUf}
+                ariaLabel="Cidade da empresa"
+                placeholder="Digite o início da cidade..."
+                onChangeTexto={setEmpresaCidade}
+                onSelectMunicipio={(m) => {
+                  setEmpresaUf(m.uf);
+                  setEmpresaCidade(m.cidade);
+                }}
+              />
             </div>
 
             <div className="flex flex-wrap items-center gap-2 sm:col-span-3">

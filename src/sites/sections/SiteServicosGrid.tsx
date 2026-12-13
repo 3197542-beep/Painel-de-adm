@@ -1,19 +1,36 @@
+import { useMemo, useState } from 'react';
 import { ArrowRight, Scissors, Sparkles, Stethoscope, UtensilsCrossed } from 'lucide-react';
 import { clampDuracaoMin } from '../../lib/agenda';
 import { resolverSrcImagemSite } from '../../lib/midia';
 import type { SiteConfig, SiteServicoItem } from '../types';
 import { formatarPrecoSite } from '../templates/shared';
+import { BrandEmblemSvg, type SiteModeloVisual } from './SiteHeader';
 
 function FallbackIconeServico({
   modelo,
 }: {
-  modelo: 'barbearia' | 'restaurante' | 'clinica' | 'padrao';
+  modelo: SiteModeloVisual;
 }) {
   const cls = 'vw-site-icon-lg vw-site-accent-icon';
   if (modelo === 'barbearia') return <Scissors className={cls} aria-hidden="true" />;
+  if (modelo === 'salao') {
+    return (
+      <span className="vw-site-accent-icon vw-site-srv-lotus-wrap">
+        <BrandEmblemSvg modelo="salao" iniciais="" />
+      </span>
+    );
+  }
   if (modelo === 'restaurante') return <UtensilsCrossed className={cls} aria-hidden="true" />;
   if (modelo === 'clinica') return <Stethoscope className={cls} aria-hidden="true" />;
   return <Sparkles className={cls} aria-hidden="true" />;
+}
+
+export function formatarPrecoServico(item: Pick<SiteServicoItem, 'preco' | 'preco_a_partir'>): string {
+  const base = formatarPrecoSite(item.preco);
+  if (item.preco_a_partir === true && typeof item.preco === 'number' && item.preco > 0) {
+    return `A partir de ${base}`;
+  }
+  return base;
 }
 
 export function SiteServicosGrid({
@@ -22,27 +39,58 @@ export function SiteServicosGrid({
   titulo,
   subtitulo,
   apenasDestaques = false,
+  mostrarFiltrosCategoria = false,
   acaoHref = '#agendamento',
   acaoLabel,
   sectionId = 'servicos',
 }: {
   config: SiteConfig;
-  modelo: 'barbearia' | 'restaurante' | 'clinica' | 'padrao';
+  modelo: SiteModeloVisual;
   titulo: string;
   subtitulo: string;
   apenasDestaques?: boolean;
+  mostrarFiltrosCategoria?: boolean;
   acaoHref?: string;
   acaoLabel?: string;
   sectionId?: string;
 }) {
+  const [categoriaAtiva, setCategoriaAtiva] = useState<string>('Todas');
+
+  const itensBase: SiteServicoItem[] = useMemo(() => {
+    if (apenasDestaques) {
+      const marcados = config.servicos.filter((s) => s.destaque && !s.esgotado);
+      return marcados.length > 0
+        ? marcados.slice(0, 4)
+        : config.servicos.filter((s) => !s.esgotado).slice(0, 4);
+    }
+    return config.servicos;
+  }, [apenasDestaques, config.servicos]);
+
+  const categoriasDisponiveis = useMemo(() => {
+    if (!mostrarFiltrosCategoria) return [];
+    const set = new Set<string>();
+    for (const item of itensBase) {
+      const cat = item.categoria?.trim();
+      if (cat) set.add(cat);
+    }
+    return Array.from(set);
+  }, [itensBase, mostrarFiltrosCategoria]);
+
+  const categoriaSelecionadaValida =
+    categoriaAtiva === 'Todas' || categoriasDisponiveis.includes(categoriaAtiva)
+      ? categoriaAtiva
+      : 'Todas';
+
+  const itens = useMemo(() => {
+    if (!mostrarFiltrosCategoria || categoriaSelecionadaValida === 'Todas') {
+      return itensBase;
+    }
+    return itensBase.filter((item) => item.categoria?.trim() === categoriaSelecionadaValida);
+  }, [categoriaSelecionadaValida, itensBase, mostrarFiltrosCategoria]);
+
   if (config.secoes?.servicos === false) return null;
 
   const agendaAtiva = config.agenda?.ativa === true;
-  let itens: SiteServicoItem[] = config.servicos;
-  if (apenasDestaques) {
-    const marcados = config.servicos.filter((s) => s.destaque && !s.esgotado);
-    itens = marcados.length > 0 ? marcados.slice(0, 4) : config.servicos.filter((s) => !s.esgotado).slice(0, 4);
-  }
 
   return (
     <section id={sectionId} className="vw-site-section">
@@ -59,6 +107,25 @@ export function SiteServicosGrid({
             </a>
           )}
         </div>
+
+        {mostrarFiltrosCategoria && categoriasDisponiveis.length > 0 && (
+          <div className="vw-site-cat-tabs" role="group" aria-label="Filtrar serviços por categoria">
+            {['Todas', ...categoriasDisponiveis].map((cat) => {
+              const ativo = categoriaSelecionadaValida === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  aria-pressed={ativo}
+                  onClick={() => setCategoriaAtiva(cat)}
+                  className={`vw-site-cat-tab ${ativo ? 'vw-site-cat-tab-active' : ''}`}
+                >
+                  {cat}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {itens.length === 0 ? (
           <div className="vw-site-card vw-site-empty-card">
@@ -106,7 +173,7 @@ export function SiteServicosGrid({
 
                   <div className="vw-site-product-footer">
                     <p className="vw-site-product-price vw-site-tabular">
-                      {formatarPrecoSite(item.preco)}
+                      {formatarPrecoServico(item)}
                       {agendaAtiva && modelo !== 'restaurante'
                         ? ` · ${clampDuracaoMin(item.duracao_min, 30)} min`
                         : ''}

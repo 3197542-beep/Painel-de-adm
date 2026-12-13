@@ -95,8 +95,8 @@ describe('Suíte QA Sênior — Modelos Elite/Premium/Odonto, Mídia Segura, Car
     vi.unstubAllGlobals();
   });
 
-  it('(a) renderiza os 6 templates sem erros, sem URL externa, sem números/depoimentos inventados por padrão', () => {
-    expect(TEMPLATES_LISTA).toHaveLength(6);
+  it('(a) renderiza os 7 templates sem erros, sem URL externa, sem números/depoimentos inventados por padrão', () => {
+    expect(TEMPLATES_LISTA).toHaveLength(7);
 
     for (const tpl of TEMPLATES_LISTA) {
       const cfg = clonarDefaultConfig(tpl.id);

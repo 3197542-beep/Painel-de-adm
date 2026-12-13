@@ -1,5 +1,6 @@
 export type TemplateId =
   | 'barbearia'
+  | 'salao'
   | 'academia'
   | 'loja-virtual'
   | 'restaurante'
@@ -72,6 +73,7 @@ export interface SiteServicoItem {
   nome: string;
   descricao: string;
   preco: number | null;
+  preco_a_partir?: boolean;
   duracao_min?: number;
   intervalo_min?: number;
   categoria?: string;
@@ -101,6 +103,78 @@ export interface SiteProfissionalAgenda {
   fotoAlt?: string;
 }
 
+export interface ProfissionalTurno {
+  inicio: string;
+  fim: string;
+}
+
+export interface ProfissionalHorarioDia {
+  dia: string;
+  aberto: boolean;
+  turnos: ProfissionalTurno[];
+}
+
+export interface ProfissionalHorariosConfig {
+  usar_horario_salao: boolean;
+  dias: ProfissionalHorarioDia[];
+  pausas: SitePausaAgenda[];
+  dias_bloqueados: string[];
+}
+
+export interface ProfissionalServicoVinculo {
+  servico_id: string;
+  duracao_min: number | null;
+  preco: number | null;
+  comissao_percent: number | null;
+}
+
+export interface Profissional {
+  id: string;
+  site_id: string;
+  codigo_publico: string;
+  nome: string;
+  especialidade: string;
+  foto_path: string;
+  foto_alt: string;
+  ativo: boolean;
+  ordem: number;
+  horarios: ProfissionalHorariosConfig;
+  comissao_percent: number;
+  servicos: ProfissionalServicoVinculo[];
+  excluido_em: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProfissionalInput {
+  site_id: string;
+  nome: string;
+  especialidade?: string;
+  foto_path?: string;
+  foto_alt?: string;
+  ativo?: boolean;
+  ordem?: number;
+  horarios?: ProfissionalHorariosConfig;
+  comissao_percent?: number;
+  servicos?: ProfissionalServicoVinculo[];
+}
+
+export interface ProfissionalPublicoServicoOverride {
+  duracao_min?: number | null;
+  preco?: number | null;
+}
+
+export interface ProfissionalPublico {
+  codigo: string;
+  nome: string;
+  especialidade: string;
+  foto?: string;
+  fotoAlt?: string;
+  ordem: number;
+  servicos_ids: string[];
+  servicos_override?: Record<string, ProfissionalPublicoServicoOverride>;
+}
+
 export interface SiteAgendaConfig {
   ativa: boolean;
   passo_min: PassoGradeMin;
@@ -114,6 +188,7 @@ export interface SiteAgendaConfig {
 
 export interface SiteConfig {
   nomeNegocio: string;
+  slogan?: string;
   fraseDestaque: string;
   heroSelo?: string;
   heroPalavraDestaque?: string;
@@ -169,6 +244,7 @@ export interface SitePublicoResultado {
   template_id?: TemplateId;
   template_version?: number;
   config?: SiteConfig;
+  profissionais?: ProfissionalPublico[];
 }
 
 export interface AgendamentoServicoSnapshot {
@@ -189,6 +265,10 @@ export interface Agendamento {
   servicos: AgendamentoServicoSnapshot[];
   duracao_total_min: number;
   preco_total: number;
+  valor_servico?: number | null;
+  comissao_percent?: number | null;
+  comissao_valor?: number | null;
+  comissao_paga?: boolean;
   inicio: string;
   fim: string;
   status: AgendamentoStatus;

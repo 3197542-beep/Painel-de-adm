@@ -91,6 +91,7 @@ export function ImobiliariaTemplate({
   siteId,
   siteSlug,
   config,
+  profissionais,
   modoPreview = false,
 }: SiteTemplateProps) {
   const iniciais = extrairIniciaisSite(config.nomeNegocio);
@@ -221,6 +222,7 @@ export function ImobiliariaTemplate({
           siteId={siteId}
           siteSlug={siteSlug}
           config={config}
+          profissionais={profissionais}
           modoPreview={modoPreview}
         />
         <SecaoHorarios horarios={config.horarios} />

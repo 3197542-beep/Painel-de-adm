@@ -25,6 +25,7 @@ import { GeradorCriarSitePage } from './pages/gerador/GeradorCriarSitePage';
 import { GeradorEmBrevePage } from './pages/gerador/GeradorEmBrevePage';
 import { GeradorInicioPage } from './pages/gerador/GeradorInicioPage';
 import { GeradorMeusSitesPage } from './pages/gerador/GeradorMeusSitesPage';
+import { GeradorProfissionaisPage } from './pages/gerador/GeradorProfissionaisPage';
 import { GeradorTemplatesPage } from './pages/gerador/GeradorTemplatesPage';
 import type { Cliente, ClienteInput } from './types/cliente';
 
@@ -94,6 +95,8 @@ function AdminWorkspace() {
         <Route path="/gerador/meus-sites" element={<GeradorMeusSitesPage />} />
         <Route path="/gerador/agenda" element={<GeradorAgendaPage />} />
         <Route path="/gerador/agenda/:siteId" element={<GeradorAgendaPage />} />
+        <Route path="/gerador/profissionais" element={<GeradorProfissionaisPage />} />
+        <Route path="/gerador/profissionais/:siteId" element={<GeradorProfissionaisPage />} />
         <Route path="/gerador/templates" element={<GeradorTemplatesPage />} />
         <Route
           path="/gerador/criar"

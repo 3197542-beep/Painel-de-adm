@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import {
+  buscarMunicipioLocal,
+  carregarMunicipiosBrasil,
   normalizarUf,
   validarLatitudeBrasil,
   validarLongitudeBrasil,
@@ -255,6 +257,15 @@ export async function listarClientes(): Promise<Cliente[]> {
 
 export async function criarCliente(dados: ClienteInput): Promise<Cliente> {
   const limpo = validarDadosEntrada(dados);
+  if (limpo.cidade && (limpo.latitude === null || limpo.longitude === null)) {
+    await carregarMunicipiosBrasil();
+    const match = buscarMunicipioLocal(limpo.cidade, limpo.uf);
+    if (match) {
+      limpo.latitude = match.lat;
+      limpo.longitude = match.lon;
+      if (!limpo.uf) limpo.uf = match.uf;
+    }
+  }
   const agora = new Date().toISOString();
 
   if (appMode === 'local') {
@@ -397,6 +408,21 @@ export async function editarCliente(
       throw new Error('Status inválido.');
     }
     atualizacoes.status = dados.status;
+  }
+
+  if (typeof atualizacoes.cidade === 'string' && atualizacoes.latitude === undefined) {
+    await carregarMunicipiosBrasil();
+    const match = buscarMunicipioLocal(
+      atualizacoes.cidade,
+      typeof atualizacoes.uf === 'string' ? atualizacoes.uf : undefined,
+    );
+    if (match) {
+      atualizacoes.latitude = match.lat;
+      atualizacoes.longitude = match.lon;
+      if (atualizacoes.uf === undefined) {
+        atualizacoes.uf = match.uf;
+      }
+    }
   }
 
   if (appMode === 'local') {

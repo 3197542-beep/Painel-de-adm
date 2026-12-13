@@ -1,11 +1,13 @@
 import { MAPA_VIEWBOX, projetarBrasil } from '../data/brasilGeo';
 import {
-  MUNICIPIOS_BRASIL,
+  JEQUERI_SEDE_COORD,
   UF_BY_SIGLA,
   buscarMunicipioLocal,
   buscarMunicipioPorTermo,
   normalizarTextoGeo,
   normalizarUf,
+  obterCapitaisCarregadas,
+  obterMunicipiosCarregados,
   resolverLocalizacaoCliente,
   type LocalizacaoResolvida,
 } from '../data/municipiosBr';
@@ -39,14 +41,12 @@ export interface SedeEmpresa {
   lon: number;
 }
 
-const JEQUERI_LOCAL = buscarMunicipioLocal('Jequeri', 'MG');
-
 export const SEDE_PADRAO: SedeEmpresa = {
   nomeEmpresa: 'Minha Empresa',
-  cidade: JEQUERI_LOCAL?.cidade ?? 'Jequeri',
-  uf: JEQUERI_LOCAL?.uf ?? 'MG',
-  lat: JEQUERI_LOCAL?.lat ?? -20.4222,
-  lon: JEQUERI_LOCAL?.lon ?? -42.4828,
+  cidade: JEQUERI_SEDE_COORD.cidade,
+  uf: JEQUERI_SEDE_COORD.uf,
+  lat: JEQUERI_SEDE_COORD.lat,
+  lon: JEQUERI_SEDE_COORD.lon,
 };
 
 export function carregarSedeEmpresaLocal(): SedeEmpresa {
@@ -658,21 +658,30 @@ export function selecionarRotulosCidadesVisiveis(params: {
     }
   }
 
-  // 3) Capitais (sempre elegíveis) e demais municípios (apenas zooms 3 e 4 dentro da tela)
-  for (const m of MUNICIPIOS_BRASIL) {
+  // 3) Capitais (sempre elegíveis) e demais municípios (apenas zooms 3 e 4 dentro da janela visível)
+  const fonteMunicipios =
+    nivelZoom <= 2 ? obterCapitaisCarregadas() : obterMunicipiosCarregados();
+
+  const innerW = MAPA_VIEWBOX.width - MAPA_VIEWBOX.padX * 2;
+  const innerH = MAPA_VIEWBOX.height - MAPA_VIEWBOX.padY * 2;
+  const minLonVis = -74.2 + ((viewport.x - MAPA_VIEWBOX.padX) / innerW) * ( -34.5 - (-74.2) );
+  const maxLonVis = -74.2 + ((viewport.x + viewport.width - MAPA_VIEWBOX.padX) / innerW) * ( -34.5 - (-74.2) );
+  const maxLatVis = 5.4 - ((viewport.y - MAPA_VIEWBOX.padY) / innerH) * (5.4 - (-33.9));
+  const minLatVis = 5.4 - ((viewport.y + viewport.height - MAPA_VIEWBOX.padY) / innerH) * (5.4 - (-33.9));
+
+  for (const m of fonteMunicipios) {
     const ehCapital = Boolean(m.capital);
     if (nivelZoom <= 2 && !ehCapital) continue;
-
-    const pt = projetarBrasil(m.lat, m.lon);
     if (
-      pt.x < viewport.x ||
-      pt.x > viewport.x + viewport.width ||
-      pt.y < viewport.y ||
-      pt.y > viewport.y + viewport.height
+      m.lat < minLatVis ||
+      m.lat > maxLatVis ||
+      m.lon < minLonVis ||
+      m.lon > maxLonVis
     ) {
       continue;
     }
 
+    const pt = projetarBrasil(m.lat, m.lon);
     const key = `${normalizarTextoGeo(m.cidade)}|${m.uf}`;
     if (!candidatos.has(key)) {
       candidatos.set(key, {

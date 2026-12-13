@@ -131,6 +131,7 @@ export function BarbeariaTemplate({
   siteId,
   siteSlug,
   config,
+  profissionais,
   modoPreview = false,
 }: SiteTemplateProps) {
   const agendaAtiva = config.agenda?.ativa === true && config.secoes?.agendamento !== false;
@@ -195,6 +196,7 @@ export function BarbeariaTemplate({
           siteId={siteId}
           siteSlug={siteSlug}
           config={config}
+          profissionais={profissionais}
           modelo="barbearia"
           titulo="Agende seu horário"
           subtitulo="Escolha o serviço, a data e o horário disponível."
@@ -203,6 +205,7 @@ export function BarbeariaTemplate({
 
         <SiteEspecialistas
           config={config}
+          profissionais={profissionais}
           titulo="Nossos Barbeiros"
           subtitulo="Escolha seu profissional de preferência ao agendar."
         />

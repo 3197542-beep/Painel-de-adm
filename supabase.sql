@@ -364,7 +364,7 @@ alter table public.sites_gerados
 alter table public.sites_gerados drop constraint if exists sites_gerados_template_id_check;
 alter table public.sites_gerados
   add constraint sites_gerados_template_id_check
-  check (template_id in ('barbearia', 'restaurante', 'clinica', 'academia', 'loja-virtual', 'imobiliaria'));
+  check (template_id in ('barbearia', 'salao', 'restaurante', 'clinica', 'academia', 'loja-virtual', 'imobiliaria'));
 
 alter table public.sites_gerados drop constraint if exists sites_gerados_template_version_check;
 alter table public.sites_gerados
@@ -476,7 +476,204 @@ create table if not exists public.profissionais_site (
   primary key (site_id, id)
 );
 
--- Sincroniza servicos_site e profissionais_site automaticamente a partir de sites_gerados.config
+-- Catálogo completo de profissionais por site (100% isolado por site_id)
+create table if not exists public.profissionais (
+  id uuid primary key default gen_random_uuid(),
+  site_id uuid not null references public.sites_gerados(id) on delete cascade,
+  codigo_publico text not null,
+  codigo_legado text,
+  nome text not null check (char_length(trim(nome)) between 1 and 80),
+  especialidade text not null default '' check (char_length(especialidade) <= 60),
+  foto_path text not null default '' check (char_length(foto_path) <= 420000),
+  foto_alt text not null default '' check (char_length(foto_alt) <= 140),
+  ativo boolean not null default true,
+  ordem integer not null default 0 check (ordem >= 0 and ordem <= 1000),
+  horarios jsonb not null default '{}'::jsonb,
+  comissao_percent numeric(5,2) not null default 0 check (comissao_percent >= 0 and comissao_percent <= 100),
+  excluido_em timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (site_id, codigo_publico),
+  unique (id, site_id)
+);
+
+alter table public.profissionais add column if not exists codigo_legado text;
+alter table public.profissionais add column if not exists foto_path text not null default '';
+alter table public.profissionais add column if not exists foto_alt text not null default '';
+alter table public.profissionais add column if not exists ativo boolean not null default true;
+alter table public.profissionais add column if not exists ordem integer not null default 0;
+alter table public.profissionais add column if not exists horarios jsonb not null default '{}'::jsonb;
+alter table public.profissionais add column if not exists comissao_percent numeric(5,2) not null default 0;
+alter table public.profissionais add column if not exists excluido_em timestamptz;
+alter table public.profissionais add column if not exists updated_at timestamptz not null default now();
+
+create index if not exists idx_profissionais_site_ordem
+  on public.profissionais (site_id, ativo, ordem)
+  where excluido_em is null;
+
+alter table public.profissionais drop constraint if exists profissionais_foto_alt_check;
+alter table public.profissionais
+  add constraint profissionais_foto_alt_check
+  check (coalesce(foto_path, '') = '' or char_length(trim(coalesce(foto_alt, ''))) between 1 and 140);
+
+alter table public.profissionais drop constraint if exists profissionais_comissao_check;
+alter table public.profissionais
+  add constraint profissionais_comissao_check
+  check (comissao_percent >= 0 and comissao_percent <= 100);
+
+create table if not exists public.profissional_servicos (
+  profissional_id uuid not null,
+  site_id uuid not null references public.sites_gerados(id) on delete cascade,
+  servico_id text not null check (char_length(trim(servico_id)) between 1 and 60),
+  duracao_min integer check (duracao_min is null or duracao_min between 5 and 480),
+  preco numeric(10,2) check (preco is null or preco >= 0),
+  comissao_percent numeric(5,2) check (comissao_percent is null or (comissao_percent >= 0 and comissao_percent <= 100)),
+  primary key (profissional_id, servico_id),
+  constraint profissional_servicos_prof_site_fk
+    foreign key (profissional_id, site_id)
+    references public.profissionais(id, site_id)
+    on delete cascade
+);
+
+create index if not exists idx_profissional_servicos_site_servico
+  on public.profissional_servicos (site_id, servico_id);
+
+-- Helper: gera escala padrão de 7 dias para profissional herdando do salão
+create or replace function public._agenda_default_horarios_profissional(_horarios_salao jsonb)
+returns jsonb
+language plpgsql
+immutable
+set search_path = public
+as $$
+declare
+  _dias_nomes text[] := array['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+  _dias_json jsonb := '[]'::jsonb;
+  _i integer;
+  _salao_dia jsonb;
+  _aberto boolean;
+  _abre text;
+  _fecha text;
+  _turnos jsonb;
+begin
+  for _i in 0..6 loop
+    _salao_dia := coalesce(_horarios_salao, '[]'::jsonb) -> _i;
+    _aberto := case
+      when _salao_dia is not null then coalesce((_salao_dia->>'aberto')::boolean, false)
+      else (_i < 6)
+    end;
+    _abre := coalesce(nullif(trim(_salao_dia->>'abre'), ''), '09:00');
+    _fecha := coalesce(nullif(trim(_salao_dia->>'fecha'), ''), '18:00');
+    if _abre !~ '^(?:[01]\d|2[0-3]):[0-5]\d$' then _abre := '09:00'; end if;
+    if _fecha !~ '^(?:[01]\d|2[0-3]):[0-5]\d$' then _fecha := '18:00'; end if;
+    if _fecha <= _abre then
+      _abre := '09:00';
+      _fecha := '18:00';
+    end if;
+
+    _turnos := case
+      when _aberto then jsonb_build_array(jsonb_build_object('inicio', _abre, 'fim', _fecha))
+      else '[]'::jsonb
+    end;
+
+    _dias_json := _dias_json || jsonb_build_array(
+      jsonb_build_object(
+        'dia', _dias_nomes[_i + 1],
+        'aberto', _aberto,
+        'turnos', _turnos
+      )
+    );
+  end loop;
+
+  return jsonb_build_object(
+    'usar_horario_salao', true,
+    'dias', _dias_json,
+    'pausas', '[]'::jsonb,
+    'dias_bloqueados', '[]'::jsonb
+  );
+end;
+$$;
+
+-- Trigger: impede vínculo cruzado entre profissional de um site e serviço de outro site
+create or replace function public.handle_profissional_servicos_same_site()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+declare
+  _prof_site uuid;
+begin
+  select p.site_id into _prof_site
+    from public.profissionais p
+    where p.id = new.profissional_id;
+
+  if _prof_site is null or _prof_site <> new.site_id then
+    raise exception 'Vínculo inválido: a profissional não pertence a este site.';
+  end if;
+
+  if not exists (
+    select 1
+    from public.servicos_site s
+    where s.site_id = new.site_id
+      and s.codigo_item = new.servico_id
+  ) then
+    raise exception 'Vínculo inválido: o serviço % não pertence a este site.', new.servico_id;
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_profissional_servicos_same_site on public.profissional_servicos;
+create trigger trg_profissional_servicos_same_site
+  before insert or update on public.profissional_servicos
+  for each row
+  execute function public.handle_profissional_servicos_same_site();
+
+-- Trigger: updated_at + bloqueio de exclusão física ou lógica com agendamentos futuros
+create or replace function public.handle_profissionais_protecao()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if tg_op = 'DELETE' then
+    -- Permite delete em cascata somente quando o site pai não existe mais
+    if exists (select 1 from public.sites_gerados s where s.id = old.site_id) then
+      raise exception 'Exclusão física de profissionais não é permitida; utilize exclusão lógica.';
+    end if;
+    return old;
+  end if;
+
+  if tg_op = 'UPDATE' then
+    new.updated_at := now();
+    if new.site_id is distinct from old.site_id then
+      raise exception 'Não é permitido mover uma profissional para outro site.';
+    end if;
+    if old.excluido_em is null and new.excluido_em is not null then
+      if exists (
+        select 1
+        from public.agendamentos a
+        where a.profissional_id = old.id
+          and a.status <> 'cancelado'
+          and a.fim > now()
+      ) then
+        raise exception 'Há agendamentos futuros; desative ou remarque antes';
+      end if;
+      new.ativo := false;
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_profissionais_protecao_exclusao on public.profissionais;
+create trigger trg_profissionais_protecao_exclusao
+  before update or delete on public.profissionais
+  for each row
+  execute function public.handle_profissionais_protecao();
+
+-- Sincroniza servicos_site sem apagar vínculos existentes e faz seed inicial de profissionais (1x por site)
 create or replace function public.handle_sites_gerados_sync_agenda()
 returns trigger
 language plpgsql
@@ -487,19 +684,26 @@ declare
   _srv jsonb;
   _prof jsonb;
   _idx integer := 0;
+  _p_idx integer := 0;
+  _codigos text[] := '{}'::text[];
+  _codigo text;
+  _new_prof_id uuid;
+  _cod_pub text;
 begin
-  delete from public.servicos_site where site_id = new.id;
   for _srv in
     select value from jsonb_array_elements(coalesce(new.config->'servicos', '[]'::jsonb))
   loop
     _idx := _idx + 1;
     if nullif(trim(coalesce(_srv->>'nome', '')), '') is not null then
+      _codigo := coalesce(nullif(trim(_srv->>'id'), ''), 'srv-' || _idx);
+      _codigos := array_append(_codigos, _codigo);
+
       insert into public.servicos_site (
         site_id, codigo_item, nome, descricao, preco, duracao_min, intervalo_min, ativo, ordem
       )
       values (
         new.id,
-        coalesce(nullif(trim(_srv->>'id'), ''), 'srv-' || _idx),
+        _codigo,
         left(trim(_srv->>'nome'), 100),
         left(coalesce(_srv->>'descricao', ''), 260),
         case
@@ -517,29 +721,61 @@ begin
             preco = excluded.preco,
             duracao_min = excluded.duracao_min,
             intervalo_min = excluded.intervalo_min,
+            ativo = true,
             ordem = excluded.ordem;
     end if;
   end loop;
 
-  delete from public.profissionais_site where site_id = new.id;
-  for _prof in
-    select value from jsonb_array_elements(coalesce(new.config->'agenda'->'profissionais', '[]'::jsonb))
-  loop
-    if nullif(trim(coalesce(_prof->>'id', '')), '') is not null
-       and nullif(trim(coalesce(_prof->>'nome', '')), '') is not null then
-      insert into public.profissionais_site (site_id, id, nome, especialidade, ativo)
-      values (
-        new.id,
-        left(trim(_prof->>'id'), 60),
-        left(trim(_prof->>'nome'), 60),
-        left(coalesce(_prof->>'especialidade', ''), 80),
-        true
-      )
-      on conflict (site_id, id) do update
-        set nome = excluded.nome,
-            especialidade = excluded.especialidade;
-    end if;
-  end loop;
+  delete from public.servicos_site
+   where site_id = new.id
+     and not (codigo_item = any(_codigos));
+
+  -- Seed inicial não destrutivo: só executa quando o site ainda não possui nenhuma profissional cadastrada
+  if not exists (select 1 from public.profissionais where site_id = new.id) then
+    for _prof in
+      select value from jsonb_array_elements(coalesce(new.config->'agenda'->'profissionais', '[]'::jsonb))
+    loop
+      if nullif(trim(coalesce(_prof->>'nome', '')), '') is not null then
+        _cod_pub := coalesce(
+          nullif(left(trim(coalesce(_prof->>'id', '')), 64), ''),
+          'eq-' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 12)
+        );
+        insert into public.profissionais (
+          site_id, codigo_publico, codigo_legado, nome, especialidade,
+          foto_path, foto_alt, ativo, ordem, horarios, comissao_percent
+        )
+        values (
+          new.id,
+          _cod_pub,
+          nullif(left(trim(coalesce(_prof->>'id', '')), 64), ''),
+          left(trim(_prof->>'nome'), 80),
+          left(coalesce(_prof->>'especialidade', ''), 60),
+          left(coalesce(_prof->>'foto', ''), 420000),
+          case
+            when coalesce(_prof->>'foto', '') <> '' then
+              left(coalesce(nullif(trim(_prof->>'fotoAlt'), ''), 'Foto de ' || trim(_prof->>'nome')), 140)
+            else ''
+          end,
+          true,
+          _p_idx,
+          public._agenda_default_horarios_profissional(new.config->'horarios'),
+          0
+        )
+        on conflict (site_id, codigo_publico) do nothing
+        returning id into _new_prof_id;
+
+        if _new_prof_id is not null then
+          insert into public.profissional_servicos (profissional_id, site_id, servico_id)
+          select _new_prof_id, new.id, ss.codigo_item
+            from public.servicos_site ss
+            where ss.site_id = new.id
+          on conflict do nothing;
+        end if;
+
+        _p_idx := _p_idx + 1;
+      end if;
+    end loop;
+  end if;
 
   return new;
 end;
@@ -551,18 +787,198 @@ create trigger trg_sites_gerados_sync_agenda
   for each row
   execute function public.handle_sites_gerados_sync_agenda();
 
--- Evolução idempotente da tabela agendamentos para intervalos [inicio, fim)
+-- Evolução idempotente da tabela agendamentos para intervalos [inicio, fim) + profissionais uuid + comissões
 alter table public.agendamentos add column if not exists site_id uuid references public.sites_gerados(id) on delete cascade;
-alter table public.agendamentos add column if not exists profissional_id text;
+alter table public.agendamentos add column if not exists profissional_id uuid;
 alter table public.agendamentos add column if not exists profissional_nome text;
 alter table public.agendamentos add column if not exists nome_cliente text;
 alter table public.agendamentos add column if not exists servicos jsonb not null default '[]'::jsonb;
 alter table public.agendamentos add column if not exists duracao_total_min integer not null default 30;
 alter table public.agendamentos add column if not exists preco_total numeric(10,2) not null default 0;
+alter table public.agendamentos add column if not exists valor_servico numeric(12,2);
+alter table public.agendamentos add column if not exists comissao_percent numeric(5,2);
+alter table public.agendamentos add column if not exists comissao_valor numeric(12,2);
+alter table public.agendamentos add column if not exists comissao_paga boolean not null default false;
 alter table public.agendamentos add column if not exists inicio timestamptz;
 alter table public.agendamentos add column if not exists fim timestamptz;
 alter table public.agendamentos add column if not exists status text not null default 'confirmado';
 alter table public.agendamentos add column if not exists token_hash text;
+
+-- Migração idempotente e sem perda de dados: profissionais_site + config legada + text->uuid
+do $$
+declare
+  _col_type text;
+  _site record;
+  _p record;
+  _prof_leg record;
+  _p_idx integer;
+  _cod_pub text;
+  _new_prof_id uuid;
+begin
+  -- 1) Garante backfill de sites_gerados que ainda não têm linhas em public.profissionais
+  for _site in
+    select s.id, s.config
+      from public.sites_gerados s
+      where not exists (select 1 from public.profissionais p where p.site_id = s.id)
+  loop
+    _p_idx := 0;
+    for _p in
+      select value
+        from jsonb_array_elements(coalesce(_site.config->'agenda'->'profissionais', '[]'::jsonb))
+    loop
+      if nullif(trim(coalesce(_p.value->>'nome', '')), '') is not null then
+        _cod_pub := coalesce(
+          nullif(left(trim(coalesce(_p.value->>'id', '')), 64), ''),
+          'eq-' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 12)
+        );
+        insert into public.profissionais (
+          site_id, codigo_publico, codigo_legado, nome, especialidade,
+          foto_path, foto_alt, ativo, ordem, horarios, comissao_percent
+        )
+        values (
+          _site.id,
+          _cod_pub,
+          nullif(left(trim(coalesce(_p.value->>'id', '')), 64), ''),
+          left(trim(_p.value->>'nome'), 80),
+          left(coalesce(_p.value->>'especialidade', ''), 60),
+          left(coalesce(_p.value->>'foto', ''), 420000),
+          case
+            when coalesce(_p.value->>'foto', '') <> '' then
+              left(coalesce(nullif(trim(_p.value->>'fotoAlt'), ''), 'Foto de ' || trim(_p.value->>'nome')), 140)
+            else ''
+          end,
+          true,
+          _p_idx,
+          public._agenda_default_horarios_profissional(_site.config->'horarios'),
+          0
+        )
+        on conflict (site_id, codigo_publico) do nothing
+        returning id into _new_prof_id;
+
+        if _new_prof_id is not null then
+          insert into public.profissional_servicos (profissional_id, site_id, servico_id)
+          select _new_prof_id, _site.id, ss.codigo_item
+            from public.servicos_site ss
+            where ss.site_id = _site.id
+          on conflict do nothing;
+        end if;
+        _p_idx := _p_idx + 1;
+      end if;
+    end loop;
+  end loop;
+
+  -- 2) Backfill complementar de profissionais_site se ainda houver registros não migrados
+  if to_regclass('public.profissionais_site') is not null then
+    for _prof_leg in
+      select ps.site_id, ps.id as legado_id, ps.nome, ps.especialidade, ps.ativo, ps.created_at, sg.config
+        from public.profissionais_site ps
+        join public.sites_gerados sg on sg.id = ps.site_id
+        where not exists (
+          select 1
+          from public.profissionais p
+          where p.site_id = ps.site_id
+            and (p.codigo_legado = ps.id or p.codigo_publico = ps.id)
+        )
+    loop
+      insert into public.profissionais (
+        site_id, codigo_publico, codigo_legado, nome, especialidade,
+        ativo, ordem, horarios, comissao_percent, created_at
+      )
+      values (
+        _prof_leg.site_id,
+        left(_prof_leg.legado_id, 64),
+        left(_prof_leg.legado_id, 64),
+        left(trim(_prof_leg.nome), 80),
+        left(coalesce(_prof_leg.especialidade, ''), 60),
+        _prof_leg.ativo,
+        0,
+        public._agenda_default_horarios_profissional(_prof_leg.config->'horarios'),
+        0,
+        _prof_leg.created_at
+      )
+      on conflict (site_id, codigo_publico) do nothing
+      returning id into _new_prof_id;
+
+      if _new_prof_id is not null then
+        insert into public.profissional_servicos (profissional_id, site_id, servico_id)
+        select _new_prof_id, _prof_leg.site_id, ss.codigo_item
+          from public.servicos_site ss
+          where ss.site_id = _prof_leg.site_id
+        on conflict do nothing;
+      end if;
+    end loop;
+  end if;
+
+  -- 3) Converte agendamentos.profissional_id de text -> uuid sem perder histórico
+  select c.data_type into _col_type
+    from information_schema.columns c
+    where c.table_schema = 'public'
+      and c.table_name = 'agendamentos'
+      and c.column_name = 'profissional_id';
+
+  if _col_type is not null and _col_type <> 'uuid' then
+    -- Garante profissional histórica (excluída) para qualquer referência órfã existente
+    execute $sql$
+      insert into public.profissionais (
+        site_id, codigo_publico, codigo_legado, nome, especialidade,
+        ativo, ordem, horarios, comissao_percent, excluido_em
+      )
+      select distinct
+        a.site_id,
+        left(trim(a.profissional_id), 64),
+        left(trim(a.profissional_id), 64),
+        coalesce(nullif(trim(a.profissional_nome), ''), 'Profissional (histórico)'),
+        '',
+        false,
+        999,
+        public._agenda_default_horarios_profissional('[]'::jsonb),
+        0,
+        now()
+      from public.agendamentos a
+      where a.site_id is not null
+        and nullif(trim(a.profissional_id), '') is not null
+        and not exists (
+          select 1
+          from public.profissionais p
+          where p.site_id = a.site_id
+            and (
+              p.id::text = trim(a.profissional_id)
+              or p.codigo_legado = trim(a.profissional_id)
+              or p.codigo_publico = trim(a.profissional_id)
+            )
+        )
+      on conflict (site_id, codigo_publico) do nothing;
+    $sql$;
+
+    alter table public.agendamentos drop constraint if exists agendamentos_no_overlap_excl;
+    alter table public.agendamentos rename column profissional_id to profissional_id_legacy;
+    alter table public.agendamentos add column profissional_id uuid references public.profissionais(id) on delete set null;
+
+    execute $sql$
+      update public.agendamentos a
+         set profissional_id = p.id
+        from public.profissionais p
+       where a.site_id = p.site_id
+         and nullif(trim(a.profissional_id_legacy), '') is not null
+         and (
+           p.id::text = trim(a.profissional_id_legacy)
+           or p.codigo_legado = trim(a.profissional_id_legacy)
+           or p.codigo_publico = trim(a.profissional_id_legacy)
+         );
+    $sql$;
+
+    alter table public.agendamentos drop column profissional_id_legacy;
+  else
+    if not exists (
+      select 1 from pg_constraint where conname = 'agendamentos_profissional_id_fkey'
+    ) then
+      alter table public.agendamentos
+        add constraint agendamentos_profissional_id_fkey
+        foreign key (profissional_id) references public.profissionais(id) on delete set null;
+    end if;
+  end if;
+end
+$$;
 
 update public.agendamentos
 set
@@ -587,6 +1003,21 @@ alter table public.agendamentos
   add constraint agendamentos_preco_check
   check (preco_total >= 0);
 
+alter table public.agendamentos drop constraint if exists agendamentos_valor_servico_check;
+alter table public.agendamentos
+  add constraint agendamentos_valor_servico_check
+  check (valor_servico is null or valor_servico >= 0);
+
+alter table public.agendamentos drop constraint if exists agendamentos_comissao_percent_check;
+alter table public.agendamentos
+  add constraint agendamentos_comissao_percent_check
+  check (comissao_percent is null or (comissao_percent >= 0 and comissao_percent <= 100));
+
+alter table public.agendamentos drop constraint if exists agendamentos_comissao_valor_check;
+alter table public.agendamentos
+  add constraint agendamentos_comissao_valor_check
+  check (comissao_valor is null or comissao_valor >= 0);
+
 alter table public.agendamentos drop constraint if exists agendamentos_nome_cliente_len_check;
 alter table public.agendamentos
   add constraint agendamentos_nome_cliente_len_check
@@ -607,18 +1038,76 @@ alter table public.agendamentos
   add constraint agendamentos_intervalo_check
   check (inicio is null or fim is null or (fim > inicio and fim = inicio + make_interval(mins => duracao_total_min)));
 
+-- Proteção financeira em agendamentos: impede alteração direta de colunas de preço/comissão fora de RPCs autorizadas
+create or replace function public.handle_agendamentos_protecao_financeira()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+declare
+  _uid uuid := auth.uid();
+  _internal boolean := current_setting('app.internal_rpc', true) = '1';
+begin
+  if _internal or _uid is null then
+    return new;
+  end if;
+
+  if not public.has_role(_uid, 'admin') then
+    if tg_op = 'INSERT' then
+      if new.valor_servico is not null
+        or new.comissao_percent is not null
+        or new.comissao_valor is not null
+        or coalesce(new.comissao_paga, false) = true
+      then
+        raise exception 'Alteração financeira permitida apenas via sistema autorizado.';
+      end if;
+    elsif tg_op = 'UPDATE' then
+      if new.valor_servico is distinct from old.valor_servico
+        or new.comissao_percent is distinct from old.comissao_percent
+        or new.comissao_valor is distinct from old.comissao_valor
+        or new.comissao_paga is distinct from old.comissao_paga
+        or new.preco_total is distinct from old.preco_total
+      then
+        raise exception 'Alteração financeira permitida apenas via sistema autorizado.';
+      end if;
+    end if;
+  else
+    -- Mesmo para admin, evita corrupção manual de comissão fora de admin_alterar_status_agendamento / admin_marcar_comissao_paga
+    if tg_op = 'UPDATE' then
+      if new.valor_servico is distinct from old.valor_servico
+        or new.comissao_percent is distinct from old.comissao_percent
+        or new.comissao_valor is distinct from old.comissao_valor
+        or new.comissao_paga is distinct from old.comissao_paga
+      then
+        raise exception 'Use os endpoints oficiais de conclusão e pagamento de comissão.';
+      end if;
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_agendamentos_protecao_financeira on public.agendamentos;
+create trigger trg_agendamentos_protecao_financeira
+  before insert or update on public.agendamentos
+  for each row
+  execute function public.handle_agendamentos_protecao_financeira();
+
 -- Trava definitiva no banco contra sobreposição de intervalos [inicio, fim) por site e profissional
 alter table public.agendamentos drop constraint if exists agendamentos_no_overlap_excl;
 alter table public.agendamentos
   add constraint agendamentos_no_overlap_excl
   exclude using gist (
     site_id with =,
-    coalesce(profissional_id, '') with =,
+    coalesce(profissional_id, '00000000-0000-0000-0000-000000000000'::uuid) with =,
     tstzrange(inicio, fim, '[)') with &&
   )
   where (site_id is not null and inicio is not null and fim is not null and status <> 'cancelado');
 
 create index if not exists idx_agendamentos_site_inicio on public.agendamentos (site_id, inicio);
+create index if not exists idx_agendamentos_prof_inicio on public.agendamentos (profissional_id, inicio) where status <> 'cancelado';
+create index if not exists idx_agendamentos_site_concluido on public.agendamentos (site_id, status, inicio) where status = 'concluido';
 create index if not exists idx_agendamentos_token_hash on public.agendamentos (site_id, token_hash) where token_hash is not null;
 
 -- Helper: resolve expediente de um dia da semana (America/Sao_Paulo) dentro de config->horarios
@@ -648,8 +1137,218 @@ as $$
   from item;
 $$;
 
--- Helper: calcula duração total autoritativa dos serviços no banco
-create or replace function public._agenda_resolver_servicos(_site_id uuid, _servico_ids text[], _intervalo_entre integer)
+-- Helper: converte HH:MM em minutos do dia
+create or replace function public._agenda_hhmm_para_min(_hora text)
+returns integer
+language sql
+immutable
+set search_path = public
+as $$
+  select case
+    when _hora ~ '^(?:[01]\d|2[0-3]):[0-5]\d$' then
+      (substr(_hora, 1, 2)::integer * 60) + substr(_hora, 4, 2)::integer
+    else null::integer
+  end;
+$$;
+
+-- Helper: valida intervalo [ini, fim) dentro do expediente e pausas do estabelecimento em _data_base
+create or replace function public._agenda_intervalo_no_dia_estab(
+  _site_config jsonb,
+  _data_base date,
+  _ini timestamptz,
+  _fim timestamptz
+)
+returns text
+language plpgsql
+stable
+set search_path = public
+as $$
+declare
+  _agenda jsonb := coalesce(_site_config->'agenda', '{}'::jsonb);
+  _exp record;
+  _abre_min integer;
+  _fecha_min integer;
+  _eh_virada boolean;
+  _abertura timestamptz;
+  _fechamento timestamptz;
+  _pausa jsonb;
+  _p_ini timestamptz;
+  _p_fim timestamptz;
+begin
+  if exists (
+    select 1
+    from jsonb_array_elements_text(coalesce(_agenda->'dias_bloqueados', '[]'::jsonb)) as dt(val)
+    where dt.val = to_char(_data_base, 'YYYY-MM-DD')
+  ) then
+    return 'Não há atendimento nesta data (dia bloqueado).';
+  end if;
+
+  select * into _exp from public._agenda_expediente_sp(_site_config->'horarios', _data_base);
+  _abre_min := public._agenda_hhmm_para_min(_exp.abre);
+  _fecha_min := public._agenda_hhmm_para_min(_exp.fecha);
+  if not coalesce(_exp.aberto, false) or _abre_min is null or _fecha_min is null or _fecha_min = _abre_min then
+    return 'O estabelecimento está fechado neste dia da semana.';
+  end if;
+
+  _eh_virada := _fecha_min < _abre_min;
+  _abertura := ((_data_base::text || ' ' || _exp.abre || ':00')::timestamp at time zone 'America/Sao_Paulo');
+  _fechamento := ((_data_base::text || ' ' || _exp.fecha || ':00')::timestamp at time zone 'America/Sao_Paulo');
+  if _eh_virada then
+    _fechamento := _fechamento + interval '1 day';
+  end if;
+
+  if _ini < _abertura or _fim > _fechamento then
+    return 'O serviço selecionado ultrapassa o horário de funcionamento.';
+  end if;
+
+  for _pausa in select value from jsonb_array_elements(coalesce(_agenda->'pausas', '[]'::jsonb))
+  loop
+    if (_pausa->>'inicio') ~ '^(?:[01]\d|2[0-3]):[0-5]\d$' and (_pausa->>'fim') ~ '^(?:[01]\d|2[0-3]):[0-5]\d$' then
+      _p_ini := ((_data_base::text || ' ' || (_pausa->>'inicio') || ':00')::timestamp at time zone 'America/Sao_Paulo');
+      _p_fim := ((_data_base::text || ' ' || (_pausa->>'fim') || ':00')::timestamp at time zone 'America/Sao_Paulo');
+      if _eh_virada and _p_ini < _abertura then
+        _p_ini := _p_ini + interval '1 day';
+        _p_fim := _p_fim + interval '1 day';
+      end if;
+      if _p_fim <= _p_ini then
+        _p_fim := _p_fim + interval '1 day';
+      end if;
+      if tstzrange(_ini, _fim, '[)') && tstzrange(_p_ini, _p_fim, '[)') then
+        return 'O horário selecionado invade o intervalo de pausa do estabelecimento.';
+      end if;
+    end if;
+  end loop;
+
+  return null;
+end;
+$$;
+
+-- Helper: valida interseção completa entre estabelecimento e escala individual da profissional
+create or replace function public._agenda_profissional_atende_intervalo(
+  _site_config jsonb,
+  _prof_id uuid,
+  _inicio timestamptz,
+  _fim timestamptz
+)
+returns text
+language plpgsql
+stable
+set search_path = public
+as $$
+declare
+  _data_ini date;
+  _data_ontem date;
+  _data_expediente date;
+  _err_hoje text;
+  _err_ontem text;
+  _exp_ontem record;
+  _o_abre integer;
+  _o_fecha integer;
+  _prof public.profissionais%rowtype;
+  _horarios jsonb;
+  _pausa jsonb;
+  _p_ini timestamptz;
+  _p_fim timestamptz;
+  _dow integer;
+  _idx_seg_dom integer;
+  _dia_cfg jsonb;
+  _turno jsonb;
+  _t_ini timestamptz;
+  _t_fim timestamptz;
+  _cabe_turno boolean := false;
+begin
+  if _inicio is null or _fim is null or _fim <= _inicio then
+    return 'Intervalo de horário inválido.';
+  end if;
+
+  _data_ini := (_inicio at time zone 'America/Sao_Paulo')::date;
+  _data_ontem := _data_ini - 1;
+  _data_expediente := _data_ini;
+
+  _err_hoje := public._agenda_intervalo_no_dia_estab(_site_config, _data_ini, _inicio, _fim);
+  if _err_hoje is not null then
+    select * into _exp_ontem from public._agenda_expediente_sp(_site_config->'horarios', _data_ontem);
+    _o_abre := public._agenda_hhmm_para_min(_exp_ontem.abre);
+    _o_fecha := public._agenda_hhmm_para_min(_exp_ontem.fecha);
+    if coalesce(_exp_ontem.aberto, false) and _o_abre is not null and _o_fecha is not null and _o_fecha < _o_abre then
+      _err_ontem := public._agenda_intervalo_no_dia_estab(_site_config, _data_ontem, _inicio, _fim);
+      if _err_ontem is null then
+        _data_expediente := _data_ontem;
+      else
+        return _err_ontem;
+      end if;
+    else
+      return _err_hoje;
+    end if;
+  end if;
+
+  if _prof_id is null then
+    return null;
+  end if;
+
+  select * into _prof from public.profissionais where id = _prof_id limit 1;
+  if not found or not _prof.ativo or _prof.excluido_em is not null then
+    return 'Profissional indisponível para novos agendamentos.';
+  end if;
+
+  _horarios := coalesce(_prof.horarios, '{}'::jsonb);
+
+  if exists (
+    select 1
+    from jsonb_array_elements_text(coalesce(_horarios->'dias_bloqueados', '[]'::jsonb)) as dt(val)
+    where dt.val in (to_char(_data_ini, 'YYYY-MM-DD'), to_char(_data_expediente, 'YYYY-MM-DD'))
+  ) then
+    return 'Profissional indisponível nesta data (folga ou férias).';
+  end if;
+
+  for _pausa in select value from jsonb_array_elements(coalesce(_horarios->'pausas', '[]'::jsonb))
+  loop
+    if (_pausa->>'inicio') ~ '^(?:[01]\d|2[0-3]):[0-5]\d$' and (_pausa->>'fim') ~ '^(?:[01]\d|2[0-3]):[0-5]\d$' then
+      _p_ini := ((_data_ini::text || ' ' || (_pausa->>'inicio') || ':00')::timestamp at time zone 'America/Sao_Paulo');
+      _p_fim := ((_data_ini::text || ' ' || (_pausa->>'fim') || ':00')::timestamp at time zone 'America/Sao_Paulo');
+      if _p_fim > _p_ini and tstzrange(_inicio, _fim, '[)') && tstzrange(_p_ini, _p_fim, '[)') then
+        return 'Horário coincide com a pausa da profissional.';
+      end if;
+    end if;
+  end loop;
+
+  if coalesce((_horarios->>'usar_horario_salao')::boolean, true) = false then
+    _dow := extract(dow from _data_expediente)::integer;
+    _idx_seg_dom := case when _dow = 0 then 6 else _dow - 1 end;
+    _dia_cfg := (_horarios->'dias') -> _idx_seg_dom;
+
+    if _dia_cfg is null or coalesce((_dia_cfg->>'aberto')::boolean, false) is not true then
+      return 'Profissional não atende neste dia da semana.';
+    end if;
+
+    for _turno in select value from jsonb_array_elements(coalesce(_dia_cfg->'turnos', '[]'::jsonb))
+    loop
+      if (_turno->>'inicio') ~ '^(?:[01]\d|2[0-3]):[0-5]\d$' and (_turno->>'fim') ~ '^(?:[01]\d|2[0-3]):[0-5]\d$' then
+        _t_ini := ((_data_expediente::text || ' ' || (_turno->>'inicio') || ':00')::timestamp at time zone 'America/Sao_Paulo');
+        _t_fim := ((_data_expediente::text || ' ' || (_turno->>'fim') || ':00')::timestamp at time zone 'America/Sao_Paulo');
+        if _t_fim > _t_ini and _inicio >= _t_ini and _fim <= _t_fim then
+          _cabe_turno := true;
+          exit;
+        end if;
+      end if;
+    end loop;
+
+    if not _cabe_turno then
+      return 'Horário fora do turno de trabalho da profissional.';
+    end if;
+  end if;
+
+  return null;
+end;
+$$;
+
+-- Helper: calcula duração e preço autoritativos no banco considerando overrides da profissional
+create or replace function public._agenda_resolver_servicos_prof(
+  _site_id uuid,
+  _servico_ids text[],
+  _intervalo_entre integer,
+  _prof_id uuid default null
+)
 returns table(snapshots jsonb, duracao_total integer, preco_total numeric)
 language plpgsql
 stable
@@ -658,11 +1357,13 @@ as $$
 declare
   _id text;
   _row record;
+  _vinc record;
   _snaps jsonb := '[]'::jsonb;
   _dur integer := 0;
   _preco numeric := 0;
   _qtd integer := 0;
   _dur_srv integer;
+  _preco_srv numeric;
   _intervalo_srv integer;
   _extra integer := greatest(0, least(30, coalesce(_intervalo_entre, 0)));
 begin
@@ -684,18 +1385,41 @@ begin
       raise exception 'Um ou mais serviços selecionados não existem neste site.';
     end if;
 
-    _qtd := _qtd + 1;
     _dur_srv := greatest(5, least(480, coalesce(_row.duracao_min, 30)));
+    _preco_srv := _row.preco;
+
+    if _prof_id is not null then
+      select ps.duracao_min, ps.preco
+        into _vinc
+        from public.profissional_servicos ps
+        where ps.profissional_id = _prof_id
+          and ps.site_id = _site_id
+          and ps.servico_id = _id
+        limit 1;
+
+      if not found then
+        raise exception 'A profissional selecionada não realiza todos os serviços escolhidos.';
+      end if;
+
+      if _vinc.duracao_min is not null then
+        _dur_srv := greatest(5, least(480, _vinc.duracao_min));
+      end if;
+      if _vinc.preco is not null then
+        _preco_srv := greatest(0, _vinc.preco);
+      end if;
+    end if;
+
+    _qtd := _qtd + 1;
     _intervalo_srv := greatest(0, least(30, coalesce(_row.intervalo_min, 0)));
     _dur := _dur + _dur_srv + _intervalo_srv;
-    _preco := _preco + coalesce(_row.preco, 0);
+    _preco := _preco + coalesce(_preco_srv, 0);
     _snaps := _snaps || jsonb_build_array(
       jsonb_build_object(
         'id', _row.codigo_item,
         'nome', _row.nome,
         'duracao_min', _dur_srv,
         'intervalo_min', _intervalo_srv,
-        'preco', _row.preco
+        'preco', case when _preco_srv is null then null else round(_preco_srv, 2) end
       )
     );
   end loop;
@@ -712,7 +1436,163 @@ begin
 end;
 $$;
 
--- 6.4) RPC pública: retorna APENAS horários livres (nenhum dado pessoal de clientes é retornado!)
+create or replace function public._agenda_resolver_servicos(_site_id uuid, _servico_ids text[], _intervalo_entre integer)
+returns table(snapshots jsonb, duracao_total integer, preco_total numeric)
+language sql
+stable
+set search_path = public
+as $$
+  select * from public._agenda_resolver_servicos_prof(_site_id, _servico_ids, _intervalo_entre, null);
+$$;
+
+-- Helper: serializadores JSONB (admin x público estrito)
+create or replace function public._agenda_serializar_profissional(_prof public.profissionais)
+returns jsonb
+language sql
+stable
+set search_path = public
+as $$
+  select jsonb_build_object(
+    'id', _prof.id,
+    'site_id', _prof.site_id,
+    'codigo_publico', _prof.codigo_publico,
+    'nome', _prof.nome,
+    'especialidade', _prof.especialidade,
+    'foto_path', _prof.foto_path,
+    'foto_alt', _prof.foto_alt,
+    'ativo', _prof.ativo,
+    'ordem', _prof.ordem,
+    'horarios', _prof.horarios,
+    'comissao_percent', _prof.comissao_percent,
+    'servicos', coalesce((
+      select jsonb_agg(
+        jsonb_build_object(
+          'servico_id', ps.servico_id,
+          'duracao_min', ps.duracao_min,
+          'preco', ps.preco,
+          'comissao_percent', ps.comissao_percent
+        )
+        order by ps.servico_id
+      )
+      from public.profissional_servicos ps
+      where ps.profissional_id = _prof.id
+    ), '[]'::jsonb),
+    'excluido_em', _prof.excluido_em,
+    'created_at', _prof.created_at,
+    'updated_at', _prof.updated_at
+  );
+$$;
+
+create or replace function public._agenda_serializar_agendamento_admin(_ag public.agendamentos)
+returns jsonb
+language sql
+stable
+set search_path = public
+as $$
+  select jsonb_build_object(
+    'id', _ag.id,
+    'site_id', _ag.site_id,
+    'profissional_id', _ag.profissional_id,
+    'profissional_nome', coalesce(
+      nullif(_ag.profissional_nome, ''),
+      (select p.nome from public.profissionais p where p.id = _ag.profissional_id limit 1)
+    ),
+    'nome_cliente', _ag.nome_cliente,
+    'telefone', _ag.telefone,
+    'servicos', _ag.servicos,
+    'duracao_total_min', _ag.duracao_total_min,
+    'preco_total', _ag.preco_total,
+    'valor_servico', _ag.valor_servico,
+    'comissao_percent', _ag.comissao_percent,
+    'comissao_valor', _ag.comissao_valor,
+    'comissao_paga', _ag.comissao_paga,
+    'inicio', _ag.inicio,
+    'fim', _ag.fim,
+    'status', _ag.status,
+    'observacao', _ag.observacao,
+    'created_at', _ag.created_at
+  );
+$$;
+
+create or replace function public._agenda_serializar_agendamento_publico(_ag public.agendamentos)
+returns jsonb
+language sql
+stable
+set search_path = public
+as $$
+  select jsonb_build_object(
+    'id', _ag.id,
+    'site_id', _ag.site_id,
+    'profissional_id', (
+      select p.codigo_publico from public.profissionais p where p.id = _ag.profissional_id limit 1
+    ),
+    'profissional_nome', coalesce(
+      nullif(_ag.profissional_nome, ''),
+      (select p.nome from public.profissionais p where p.id = _ag.profissional_id limit 1)
+    ),
+    'nome_cliente', _ag.nome_cliente,
+    'telefone', _ag.telefone,
+    'servicos', _ag.servicos,
+    'duracao_total_min', _ag.duracao_total_min,
+    'preco_total', _ag.preco_total,
+    'inicio', _ag.inicio,
+    'fim', _ag.fim,
+    'status', _ag.status,
+    'observacao', _ag.observacao,
+    'created_at', _ag.created_at
+  );
+$$;
+
+-- 6.3b) RPC pública: lista equipe pública segura (nunca expõe UUID interno nem comissão)
+drop function if exists public.get_equipe_publica(text);
+create or replace function public.get_equipe_publica(_slug text)
+returns setof jsonb
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select jsonb_strip_nulls(
+    jsonb_build_object(
+      'codigo', p.codigo_publico,
+      'nome', p.nome,
+      'especialidade', p.especialidade,
+      'foto', nullif(p.foto_path, ''),
+      'fotoAlt', case when nullif(p.foto_path, '') is not null then nullif(p.foto_alt, '') else null end,
+      'ordem', p.ordem,
+      'servicos_ids', coalesce((
+        select jsonb_agg(ps.servico_id order by ps.servico_id)
+        from public.profissional_servicos ps
+        where ps.profissional_id = p.id
+          and ps.site_id = p.site_id
+      ), '[]'::jsonb),
+      'servicos_override', (
+        select jsonb_object_agg(
+          ps.servico_id,
+          jsonb_build_object('duracao_min', ps.duracao_min, 'preco', ps.preco)
+        )
+        from public.profissional_servicos ps
+        where ps.profissional_id = p.id
+          and ps.site_id = p.site_id
+          and (ps.duracao_min is not null or ps.preco is not null)
+      )
+    )
+  )
+  from public.profissionais p
+  join public.sites_gerados s on s.id = p.site_id
+  join public.clientes c on c.id = s.cliente_id
+  where s.slug = lower(trim(left(coalesce(_slug, ''), 40)))
+    and s.publicado = true
+    and c.status = 'ativo'
+    and p.ativo = true
+    and p.excluido_em is null
+  order by p.ordem asc, p.created_at asc, p.id asc;
+$$;
+
+revoke all on function public.get_equipe_publica(text) from public;
+grant execute on function public.get_equipe_publica(text) to anon, authenticated;
+
+-- 6.4) RPC pública: retorna APENAS horários livres (interseção estabelecimento + equipe + overrides)
 create or replace function public.get_horarios_livres(
   _slug text,
   _data date,
@@ -732,7 +1612,6 @@ declare
   _antecedencia integer;
   _limite_dias integer;
   _intervalo_entre integer;
-  _duracao_total integer;
   _exp record;
   _hoje_sp date := (now() at time zone 'America/Sao_Paulo')::date;
   _abertura timestamptz;
@@ -740,11 +1619,26 @@ declare
   _cursor timestamptz;
   _cand_fim timestamptz;
   _min_permitido timestamptz;
-  _pausa jsonb;
-  _p_ini timestamptz;
-  _p_fim timestamptz;
-  _colide boolean;
+  _prof_req text := nullif(trim(coalesce(_profissional_id, '')), '');
+  _prof_sel public.profissionais%rowtype;
+  _tem_equipe boolean := false;
+  _servicos_limpos text[];
+  _qtd_servicos integer;
+  _dur_sel integer;
+  _cand record;
+  _dur_min integer := null;
+  _cand_ok_fim timestamptz;
 begin
+  if lower(coalesce(_prof_req, '')) = 'qualquer' then
+    _prof_req := null;
+  end if;
+
+  _servicos_limpos := array(select distinct trim(x) from unnest(coalesce(_servico_ids, '{}'::text[])) as x where trim(x) <> '');
+  _qtd_servicos := coalesce(array_length(_servicos_limpos, 1), 0);
+  if _qtd_servicos = 0 then
+    return;
+  end if;
+
   select s.id, s.config, s.publicado, c.status as cliente_status
     into _site
     from public.sites_gerados s
@@ -781,64 +1675,159 @@ begin
   end if;
 
   select * into _exp from public._agenda_expediente_sp(_site.config->'horarios', _data);
-  if not coalesce(_exp.aberto, false) or _exp.abre !~ '^\d{2}:\d{2}$' or _exp.fecha !~ '^\d{2}:\d{2}$' then
+  if not coalesce(_exp.aberto, false) or _exp.abre !~ '^(?:[01]\d|2[0-3]):[0-5]\d$' or _exp.fecha !~ '^(?:[01]\d|2[0-3]):[0-5]\d$' then
     return;
   end if;
-
-  select duracao_total into _duracao_total
-    from public._agenda_resolver_servicos(_site.id, _servico_ids, _intervalo_entre);
 
   _abertura := ((_data::text || ' ' || _exp.abre || ':00')::timestamp at time zone 'America/Sao_Paulo');
   _fechamento := ((_data::text || ' ' || _exp.fecha || ':00')::timestamp at time zone 'America/Sao_Paulo');
   if _fechamento <= _abertura then
-    return;
+    _fechamento := _fechamento + interval '1 day';
   end if;
 
   _min_permitido := now() + make_interval(mins => _antecedencia);
-  _cursor := _abertura;
 
-  while _cursor + make_interval(mins => _duracao_total) <= _fechamento loop
-    _cand_fim := _cursor + make_interval(mins => _duracao_total);
-    _colide := false;
+  select exists(select 1 from public.profissionais p where p.site_id = _site.id) into _tem_equipe;
 
-    if _cursor < _min_permitido then
-      _colide := true;
+  -- Caso 1: profissional específica selecionada por codigo_publico
+  if _prof_req is not null then
+    select * into _prof_sel
+      from public.profissionais p
+      where p.site_id = _site.id
+        and (p.codigo_publico = _prof_req or p.codigo_legado = _prof_req)
+        and p.ativo = true
+        and p.excluido_em is null
+      limit 1;
+
+    if not found then
+      return;
     end if;
 
-    if not _colide then
-      for _pausa in select value from jsonb_array_elements(coalesce(_agenda->'pausas', '[]'::jsonb))
-      loop
-        if (_pausa->>'inicio') ~ '^\d{2}:\d{2}$' and (_pausa->>'fim') ~ '^\d{2}:\d{2}$' then
-          _p_ini := ((_data::text || ' ' || (_pausa->>'inicio') || ':00')::timestamp at time zone 'America/Sao_Paulo');
-          _p_fim := ((_data::text || ' ' || (_pausa->>'fim') || ':00')::timestamp at time zone 'America/Sao_Paulo');
-          if _p_fim > _p_ini and tstzrange(_cursor, _cand_fim, '[)') && tstzrange(_p_ini, _p_fim, '[)') then
-            _colide := true;
+    begin
+      select duracao_total into _dur_sel
+        from public._agenda_resolver_servicos_prof(_site.id, _servicos_limpos, _intervalo_entre, _prof_sel.id);
+    exception when raise_exception then
+      return;
+    end;
+
+    _cursor := _abertura;
+    while _cursor + make_interval(mins => _dur_sel) <= _fechamento loop
+      _cand_fim := _cursor + make_interval(mins => _dur_sel);
+      if _cursor >= _min_permitido
+        and public._agenda_profissional_atende_intervalo(_site.config, _prof_sel.id, _cursor, _cand_fim) is null
+        and not exists (
+          select 1
+          from public.agendamentos a
+          where a.site_id = _site.id
+            and a.status <> 'cancelado'
+            and a.profissional_id = _prof_sel.id
+            and tstzrange(a.inicio, a.fim, '[)') && tstzrange(_cursor, _cand_fim, '[)')
+        )
+      then
+        hora := to_char(_cursor at time zone 'America/Sao_Paulo', 'HH24:MI');
+        inicio := _cursor;
+        fim := _cand_fim;
+        return next;
+      end if;
+      _cursor := _cursor + make_interval(mins => _passo);
+    end loop;
+    return;
+  end if;
+
+  -- Caso 2: Qualquer profissional com equipe cadastrada
+  if _tem_equipe then
+    select min((public._agenda_resolver_servicos_prof(_site.id, _servicos_limpos, _intervalo_entre, p.id)).duracao_total)
+      into _dur_min
+      from public.profissionais p
+      where p.site_id = _site.id
+        and p.ativo = true
+        and p.excluido_em is null
+        and (
+          select count(distinct ps.servico_id)
+          from public.profissional_servicos ps
+          join public.servicos_site ss on ss.site_id = _site.id and ss.codigo_item = ps.servico_id and ss.ativo = true
+          where ps.profissional_id = p.id
+            and ps.site_id = _site.id
+            and ps.servico_id = any(_servicos_limpos)
+        ) = _qtd_servicos;
+
+    if _dur_min is null then
+      return;
+    end if;
+
+    _cursor := _abertura;
+    while _cursor + make_interval(mins => _dur_min) <= _fechamento loop
+      if _cursor >= _min_permitido then
+        _cand_ok_fim := null;
+        for _cand in
+          select
+            p.id as prof_id,
+            (public._agenda_resolver_servicos_prof(_site.id, _servicos_limpos, _intervalo_entre, p.id)).duracao_total as dur
+          from public.profissionais p
+          where p.site_id = _site.id
+            and p.ativo = true
+            and p.excluido_em is null
+            and (
+              select count(distinct ps.servico_id)
+              from public.profissional_servicos ps
+              join public.servicos_site ss on ss.site_id = _site.id and ss.codigo_item = ps.servico_id and ss.ativo = true
+              where ps.profissional_id = p.id
+                and ps.site_id = _site.id
+                and ps.servico_id = any(_servicos_limpos)
+            ) = _qtd_servicos
+          order by p.ordem asc, p.created_at asc, p.id asc
+        loop
+          _cand_fim := _cursor + make_interval(mins => _cand.dur);
+          if public._agenda_profissional_atende_intervalo(_site.config, _cand.prof_id, _cursor, _cand_fim) is null
+            and not exists (
+              select 1
+              from public.agendamentos a
+              where a.site_id = _site.id
+                and a.status <> 'cancelado'
+                and a.profissional_id = _cand.prof_id
+                and tstzrange(a.inicio, a.fim, '[)') && tstzrange(_cursor, _cand_fim, '[)')
+            )
+          then
+            _cand_ok_fim := _cand_fim;
             exit;
           end if;
-        end if;
-      end loop;
-    end if;
+        end loop;
 
-    if not _colide then
-      if exists (
+        if _cand_ok_fim is not null then
+          hora := to_char(_cursor at time zone 'America/Sao_Paulo', 'HH24:MI');
+          inicio := _cursor;
+          fim := _cand_ok_fim;
+          return next;
+        end if;
+      end if;
+      _cursor := _cursor + make_interval(mins => _passo);
+    end loop;
+    return;
+  end if;
+
+  -- Caso 3: site sem equipe configurada (regra global do estabelecimento)
+  select duracao_total into _dur_sel
+    from public._agenda_resolver_servicos_prof(_site.id, _servicos_limpos, _intervalo_entre, null);
+
+  _cursor := _abertura;
+  while _cursor + make_interval(mins => _dur_sel) <= _fechamento loop
+    _cand_fim := _cursor + make_interval(mins => _dur_sel);
+    if _cursor >= _min_permitido
+      and public._agenda_profissional_atende_intervalo(_site.config, null, _cursor, _cand_fim) is null
+      and not exists (
         select 1
         from public.agendamentos a
         where a.site_id = _site.id
           and a.status <> 'cancelado'
-          and coalesce(a.profissional_id, '') = coalesce(_profissional_id, '')
+          and a.profissional_id is null
           and tstzrange(a.inicio, a.fim, '[)') && tstzrange(_cursor, _cand_fim, '[)')
-      ) then
-        _colide := true;
-      end if;
-    end if;
-
-    if not _colide then
+      )
+    then
       hora := to_char(_cursor at time zone 'America/Sao_Paulo', 'HH24:MI');
       inicio := _cursor;
       fim := _cand_fim;
       return next;
     end if;
-
     _cursor := _cursor + make_interval(mins => _passo);
   end loop;
 end;
@@ -847,7 +1836,8 @@ $$;
 revoke all on function public.get_horarios_livres(text, date, text[], text) from public;
 grant execute on function public.get_horarios_livres(text, date, text[], text) to anon, authenticated;
 
--- 6.5) RPC pública: cria agendamento com duração calculada no banco, trava GIST e anti-abuso
+-- 6.5) RPC pública: cria agendamento com duração calculada no banco, equipe, trava GIST e anti-abuso
+drop function if exists public.criar_agendamento_publico(text, text[], timestamptz, text, text, text, text);
 create or replace function public.criar_agendamento_publico(
   _slug text,
   _servico_ids text[],
@@ -857,7 +1847,7 @@ create or replace function public.criar_agendamento_publico(
   _profissional_id text default null,
   _observacao text default ''
 )
-returns table(agendamento jsonb, codigo_cancelamento text)
+returns table(agendamento jsonb, codigo_cancelamento text, profissional_codigo text)
 language plpgsql
 security definer
 set search_path = public
@@ -872,21 +1862,31 @@ declare
   _fim timestamptz;
   _data_sp date;
   _hoje_sp date := (now() at time zone 'America/Sao_Paulo')::date;
-  _exp record;
-  _abertura timestamptz;
-  _fechamento timestamptz;
-  _pausa jsonb;
-  _p_ini timestamptz;
-  _p_fim timestamptz;
   _nome_limpo text := left(trim(coalesce(_nome, '')), 80);
   _tel_digitos text := regexp_replace(coalesce(_telefone, ''), '\D', '', 'g');
   _obs_limpo text := left(trim(coalesce(_observacao, '')), 200);
   _codigo text;
   _hash text;
-  _prof_nome text;
+  _prof_req text := nullif(trim(coalesce(_profissional_id, '')), '');
+  _prof_row public.profissionais%rowtype;
+  _prof_final_id uuid := null;
+  _prof_nome text := null;
+  _prof_cod_pub text := null;
+  _tem_equipe boolean := false;
+  _servicos_limpos text[];
+  _qtd_servicos integer;
   _futuros integer;
   _criado public.agendamentos%rowtype;
+  _erro_escala text;
+  _primeiro_erro_escala text := null;
+  _cand record;
+  _cand_fim timestamptz;
+  _achou_livre boolean := false;
 begin
+  if lower(coalesce(_prof_req, '')) = 'qualquer' then
+    _prof_req := null;
+  end if;
+
   if _nome_limpo = '' then
     raise exception 'Informe seu nome para confirmar o agendamento.';
   end if;
@@ -896,6 +1896,12 @@ begin
   end if;
   if char_length(_tel_digitos) not in (10, 11) then
     raise exception 'Informe um WhatsApp válido com DDD (10 ou 11 dígitos).';
+  end if;
+
+  _servicos_limpos := array(select distinct trim(x) from unnest(coalesce(_servico_ids, '{}'::text[])) as x where trim(x) <> '');
+  _qtd_servicos := coalesce(array_length(_servicos_limpos, 1), 0);
+  if _qtd_servicos = 0 then
+    raise exception 'Selecione pelo menos um serviço.';
   end if;
 
   select s.id, s.cliente_id, s.config, s.publicado, c.status as cliente_status
@@ -919,14 +1925,13 @@ begin
     raise exception 'Agendamento online desativado neste site.';
   end if;
 
+  perform pg_advisory_xact_lock(hashtext('ag:' || _site.id::text));
+
   _antecedencia := greatest(0, least(1440, coalesce(nullif(_agenda->>'antecedencia_min', '')::integer, 60)));
   _limite_dias := greatest(1, least(90, coalesce(nullif(_agenda->>'limite_dias', '')::integer, 30)));
   _intervalo_entre := greatest(0, least(30, coalesce(nullif(_agenda->>'intervalo_entre_min', '')::integer, 0)));
 
-  select * into _srv from public._agenda_resolver_servicos(_site.id, _servico_ids, _intervalo_entre);
-  _fim := _inicio + make_interval(mins => _srv.duracao_total);
   _data_sp := (_inicio at time zone 'America/Sao_Paulo')::date;
-
   if _data_sp < _hoje_sp or (_data_sp - _hoje_sp) > _limite_dias then
     raise exception 'Agendamentos disponíveis apenas para os próximos % dia(s).', _limite_dias;
   end if;
@@ -934,37 +1939,6 @@ begin
   if _inicio < now() + make_interval(mins => _antecedencia) then
     raise exception 'Este horário exige antecedência mínima de % minuto(s).', _antecedencia;
   end if;
-
-  if exists (
-    select 1
-    from jsonb_array_elements_text(coalesce(_agenda->'dias_bloqueados', '[]'::jsonb)) as dt(val)
-    where dt.val = to_char(_data_sp, 'YYYY-MM-DD')
-  ) then
-    raise exception 'Não há atendimento nesta data (dia bloqueado).';
-  end if;
-
-  select * into _exp from public._agenda_expediente_sp(_site.config->'horarios', _data_sp);
-  if not coalesce(_exp.aberto, false) or _exp.abre !~ '^\d{2}:\d{2}$' or _exp.fecha !~ '^\d{2}:\d{2}$' then
-    raise exception 'O estabelecimento está fechado neste dia da semana.';
-  end if;
-
-  _abertura := ((_data_sp::text || ' ' || _exp.abre || ':00')::timestamp at time zone 'America/Sao_Paulo');
-  _fechamento := ((_data_sp::text || ' ' || _exp.fecha || ':00')::timestamp at time zone 'America/Sao_Paulo');
-
-  if _inicio < _abertura or _fim > _fechamento then
-    raise exception 'O serviço selecionado ultrapassa o horário de funcionamento.';
-  end if;
-
-  for _pausa in select value from jsonb_array_elements(coalesce(_agenda->'pausas', '[]'::jsonb))
-  loop
-    if (_pausa->>'inicio') ~ '^\d{2}:\d{2}$' and (_pausa->>'fim') ~ '^\d{2}:\d{2}$' then
-      _p_ini := ((_data_sp::text || ' ' || (_pausa->>'inicio') || ':00')::timestamp at time zone 'America/Sao_Paulo');
-      _p_fim := ((_data_sp::text || ' ' || (_pausa->>'fim') || ':00')::timestamp at time zone 'America/Sao_Paulo');
-      if _p_fim > _p_ini and tstzrange(_inicio, _fim, '[)') && tstzrange(_p_ini, _p_fim, '[)') then
-        raise exception 'O horário selecionado invade o intervalo de pausa do estabelecimento.';
-      end if;
-    end if;
-  end loop;
 
   -- Limite anti-abuso: máximo 3 agendamentos futuros ativos por telefone neste site
   select count(*) into _futuros
@@ -978,51 +1952,143 @@ begin
     raise exception 'Limite de 3 agendamentos futuros ativos atingido para este telefone neste site.';
   end if;
 
-  if _profissional_id is not null then
-    select nome into _prof_nome
-      from public.profissionais_site
-      where site_id = _site.id and id = _profissional_id
+  select exists(select 1 from public.profissionais p where p.site_id = _site.id) into _tem_equipe;
+
+  if _prof_req is not null then
+    select * into _prof_row
+      from public.profissionais p
+      where p.site_id = _site.id
+        and (p.codigo_publico = _prof_req or p.codigo_legado = _prof_req)
+        and p.ativo = true
+        and p.excluido_em is null
       limit 1;
+
+    if not found then
+      raise exception 'Profissional selecionada não está disponível neste site.';
+    end if;
+
+    select * into _srv from public._agenda_resolver_servicos_prof(_site.id, _servicos_limpos, _intervalo_entre, _prof_row.id);
+    _fim := _inicio + make_interval(mins => _srv.duracao_total);
+
+    _erro_escala := public._agenda_profissional_atende_intervalo(_site.config, _prof_row.id, _inicio, _fim);
+    if _erro_escala is not null then
+      raise exception '%', _erro_escala;
+    end if;
+
+    _prof_final_id := _prof_row.id;
+    _prof_nome := _prof_row.nome;
+    _prof_cod_pub := _prof_row.codigo_publico;
+  elsif _tem_equipe then
+    if not exists (
+      select 1 from public.profissionais p
+      where p.site_id = _site.id and p.ativo = true and p.excluido_em is null
+    ) then
+      raise exception 'Nenhuma profissional ativa disponível no momento.';
+    end if;
+
+    if not exists (
+      select 1
+      from public.profissionais p
+      where p.site_id = _site.id
+        and p.ativo = true
+        and p.excluido_em is null
+        and (
+          select count(distinct ps.servico_id)
+          from public.profissional_servicos ps
+          join public.servicos_site ss on ss.site_id = _site.id and ss.codigo_item = ps.servico_id and ss.ativo = true
+          where ps.profissional_id = p.id
+            and ps.site_id = _site.id
+            and ps.servico_id = any(_servicos_limpos)
+        ) = _qtd_servicos
+    ) then
+      raise exception 'Nenhuma profissional realiza todos os serviços selecionados juntos.';
+    end if;
+
+    for _cand in
+      select p.*
+      from public.profissionais p
+      where p.site_id = _site.id
+        and p.ativo = true
+        and p.excluido_em is null
+        and (
+          select count(distinct ps.servico_id)
+          from public.profissional_servicos ps
+          join public.servicos_site ss on ss.site_id = _site.id and ss.codigo_item = ps.servico_id and ss.ativo = true
+          where ps.profissional_id = p.id
+            and ps.site_id = _site.id
+            and ps.servico_id = any(_servicos_limpos)
+        ) = _qtd_servicos
+      order by p.ordem asc, p.created_at asc, p.id asc
+    loop
+      select * into _srv from public._agenda_resolver_servicos_prof(_site.id, _servicos_limpos, _intervalo_entre, _cand.id);
+      _cand_fim := _inicio + make_interval(mins => _srv.duracao_total);
+      _erro_escala := public._agenda_profissional_atende_intervalo(_site.config, _cand.id, _inicio, _cand_fim);
+
+      if _erro_escala is not null then
+        if _primeiro_erro_escala is null then
+          _primeiro_erro_escala := _erro_escala;
+        end if;
+        continue;
+      end if;
+
+      if not exists (
+        select 1
+        from public.agendamentos a
+        where a.site_id = _site.id
+          and a.status <> 'cancelado'
+          and a.profissional_id = _cand.id
+          and tstzrange(a.inicio, a.fim, '[)') && tstzrange(_inicio, _cand_fim, '[)')
+      ) then
+        _prof_final_id := _cand.id;
+        _prof_nome := _cand.nome;
+        _prof_cod_pub := _cand.codigo_publico;
+        _fim := _cand_fim;
+        _achou_livre := true;
+        exit;
+      end if;
+    end loop;
+
+    if not _achou_livre then
+      if _primeiro_erro_escala is not null then
+        raise exception '%', _primeiro_erro_escala;
+      end if;
+      raise exception 'Esse horário acabou de ser ocupado, escolha outro.' using errcode = '23P01';
+    end if;
+  else
+    select * into _srv from public._agenda_resolver_servicos_prof(_site.id, _servicos_limpos, _intervalo_entre, null);
+    _fim := _inicio + make_interval(mins => _srv.duracao_total);
+    _erro_escala := public._agenda_profissional_atende_intervalo(_site.config, null, _inicio, _fim);
+    if _erro_escala is not null then
+      raise exception '%', _erro_escala;
+    end if;
   end if;
 
   _codigo := upper(left(replace(gen_random_uuid()::text, '-', ''), 20));
   _hash := encode(sha256(convert_to(_codigo, 'UTF8')), 'hex');
 
+  perform set_config('app.internal_rpc', '1', true);
+
   begin
     insert into public.agendamentos (
       site_id, cliente_id, profissional_id, profissional_nome,
       nome_cliente, nome_contato, telefone, servicos,
-      duracao_total_min, preco_total, inicio, fim, data_hora,
-      status, observacao, token_hash
+      duracao_total_min, preco_total, valor_servico, comissao_percent, comissao_valor, comissao_paga,
+      inicio, fim, data_hora, status, observacao, token_hash
     )
     values (
-      _site.id, _site.cliente_id, nullif(trim(coalesce(_profissional_id, '')), ''), _prof_nome,
+      _site.id, _site.cliente_id, _prof_final_id, _prof_nome,
       _nome_limpo, _nome_limpo, _tel_digitos, _srv.snapshots,
-      _srv.duracao_total, _srv.preco_total, _inicio, _fim, _inicio,
-      'confirmado', _obs_limpo, _hash
+      _srv.duracao_total, _srv.preco_total, null, null, null, false,
+      _inicio, _fim, _inicio, 'confirmado', _obs_limpo, _hash
     )
     returning * into _criado;
   exception when exclusion_violation then
     raise exception 'Esse horário acabou de ser ocupado, escolha outro.' using errcode = '23P01';
   end;
 
-  agendamento := jsonb_build_object(
-    'id', _criado.id,
-    'site_id', _criado.site_id,
-    'profissional_id', _criado.profissional_id,
-    'profissional_nome', _criado.profissional_nome,
-    'nome_cliente', _criado.nome_cliente,
-    'telefone', _criado.telefone,
-    'servicos', _criado.servicos,
-    'duracao_total_min', _criado.duracao_total_min,
-    'preco_total', _criado.preco_total,
-    'inicio', _criado.inicio,
-    'fim', _criado.fim,
-    'status', _criado.status,
-    'observacao', _criado.observacao,
-    'created_at', _criado.created_at
-  );
+  agendamento := public._agenda_serializar_agendamento_publico(_criado);
   codigo_cancelamento := _codigo;
+  profissional_codigo := _prof_cod_pub;
   return next;
 end;
 $$;
@@ -1051,8 +2117,14 @@ begin
     raise exception 'Site não encontrado.';
   end if;
 
+  perform set_config('app.internal_rpc', '1', true);
+
   update public.agendamentos
-     set status = 'cancelado'
+     set status = 'cancelado',
+         valor_servico = null,
+         comissao_percent = null,
+         comissao_valor = null,
+         comissao_paga = false
    where site_id = _site_id
      and token_hash = _hash
      and status <> 'cancelado'
@@ -1062,22 +2134,7 @@ begin
     raise exception 'Código inválido ou agendamento já cancelado.';
   end if;
 
-  return jsonb_build_object(
-    'id', _atualizado.id,
-    'site_id', _atualizado.site_id,
-    'profissional_id', _atualizado.profissional_id,
-    'profissional_nome', _atualizado.profissional_nome,
-    'nome_cliente', _atualizado.nome_cliente,
-    'telefone', _atualizado.telefone,
-    'servicos', _atualizado.servicos,
-    'duracao_total_min', _atualizado.duracao_total_min,
-    'preco_total', _atualizado.preco_total,
-    'inicio', _atualizado.inicio,
-    'fim', _atualizado.fim,
-    'status', _atualizado.status,
-    'observacao', _atualizado.observacao,
-    'created_at', _atualizado.created_at
-  );
+  return public._agenda_serializar_agendamento_publico(_atualizado);
 end;
 $$;
 
@@ -1100,17 +2157,28 @@ declare
   _agenda jsonb;
   _antecedencia integer;
   _limite_dias integer;
+  _intervalo_entre integer;
   _hash text := encode(sha256(convert_to(upper(trim(coalesce(_codigo, ''))), 'UTF8')), 'hex');
   _atual public.agendamentos%rowtype;
   _novo_fim timestamptz;
   _data_sp date;
   _hoje_sp date := (now() at time zone 'America/Sao_Paulo')::date;
-  _exp record;
-  _abertura timestamptz;
-  _fechamento timestamptz;
-  _pausa jsonb;
-  _p_ini timestamptz;
-  _p_fim timestamptz;
+  _prof_req text := nullif(trim(coalesce(_profissional_id, '')), '');
+  _eh_qualquer boolean := lower(trim(coalesce(_profissional_id, ''))) = 'qualquer';
+  _prof_row public.profissionais%rowtype;
+  _prof_final_id uuid := null;
+  _prof_nome text := null;
+  _tem_equipe boolean := false;
+  _servicos_ids text[];
+  _qtd_servicos integer;
+  _srv record;
+  _snapshots jsonb;
+  _duracao integer;
+  _preco numeric;
+  _erro_escala text;
+  _cand record;
+  _cand_fim timestamptz;
+  _achou boolean := false;
   _atualizado public.agendamentos%rowtype;
 begin
   select s.id, s.config, s.publicado, c.status as cliente_status
@@ -1126,6 +2194,8 @@ begin
     raise exception 'Site não disponível para remarcação.';
   end if;
 
+  perform pg_advisory_xact_lock(hashtext('ag:' || _site.id::text));
+
   select * into _atual
     from public.agendamentos
     where site_id = _site.id
@@ -1140,10 +2210,9 @@ begin
   _agenda := coalesce(_site.config->'agenda', '{}'::jsonb);
   _antecedencia := greatest(0, least(1440, coalesce(nullif(_agenda->>'antecedencia_min', '')::integer, 60)));
   _limite_dias := greatest(1, least(90, coalesce(nullif(_agenda->>'limite_dias', '')::integer, 30)));
+  _intervalo_entre := greatest(0, least(30, coalesce(nullif(_agenda->>'intervalo_entre_min', '')::integer, 0)));
 
-  _novo_fim := _novo_inicio + make_interval(mins => _atual.duracao_total_min);
   _data_sp := (_novo_inicio at time zone 'America/Sao_Paulo')::date;
-
   if _data_sp < _hoje_sp or (_data_sp - _hoje_sp) > _limite_dias then
     raise exception 'Agendamentos disponíveis apenas para os próximos % dia(s).', _limite_dias;
   end if;
@@ -1152,70 +2221,997 @@ begin
     raise exception 'Este horário exige antecedência mínima de % minuto(s).', _antecedencia;
   end if;
 
-  if exists (
-    select 1
-    from jsonb_array_elements_text(coalesce(_agenda->'dias_bloqueados', '[]'::jsonb)) as dt(val)
-    where dt.val = to_char(_data_sp, 'YYYY-MM-DD')
-  ) then
-    raise exception 'Não há atendimento nesta data (dia bloqueado).';
+  select array_agg(distinct s->>'id')
+    into _servicos_ids
+    from jsonb_array_elements(coalesce(_atual.servicos, '[]'::jsonb)) as s;
+  _qtd_servicos := coalesce(array_length(_servicos_ids, 1), 0);
+
+  select exists(select 1 from public.profissionais p where p.site_id = _site.id) into _tem_equipe;
+
+  if _eh_qualquer then
+    _prof_req := null;
   end if;
 
-  select * into _exp from public._agenda_expediente_sp(_site.config->'horarios', _data_sp);
-  if not coalesce(_exp.aberto, false) or _exp.abre !~ '^\d{2}:\d{2}$' or _exp.fecha !~ '^\d{2}:\d{2}$' then
-    raise exception 'O estabelecimento está fechado neste dia da semana.';
-  end if;
+  if _prof_req is not null then
+    select * into _prof_row
+      from public.profissionais p
+      where p.site_id = _site.id
+        and (p.codigo_publico = _prof_req or p.codigo_legado = _prof_req)
+        and p.ativo = true
+        and p.excluido_em is null
+      limit 1;
 
-  _abertura := ((_data_sp::text || ' ' || _exp.abre || ':00')::timestamp at time zone 'America/Sao_Paulo');
-  _fechamento := ((_data_sp::text || ' ' || _exp.fecha || ':00')::timestamp at time zone 'America/Sao_Paulo');
-
-  if _novo_inicio < _abertura or _novo_fim > _fechamento then
-    raise exception 'O serviço selecionado ultrapassa o horário de funcionamento.';
-  end if;
-
-  for _pausa in select value from jsonb_array_elements(coalesce(_agenda->'pausas', '[]'::jsonb))
-  loop
-    if (_pausa->>'inicio') ~ '^\d{2}:\d{2}$' and (_pausa->>'fim') ~ '^\d{2}:\d{2}$' then
-      _p_ini := ((_data_sp::text || ' ' || (_pausa->>'inicio') || ':00')::timestamp at time zone 'America/Sao_Paulo');
-      _p_fim := ((_data_sp::text || ' ' || (_pausa->>'fim') || ':00')::timestamp at time zone 'America/Sao_Paulo');
-      if _p_fim > _p_ini and tstzrange(_novo_inicio, _novo_fim, '[)') && tstzrange(_p_ini, _p_fim, '[)') then
-        raise exception 'O horário selecionado invade o intervalo de pausa do estabelecimento.';
-      end if;
+    if not found then
+      raise exception 'Profissional indisponível para remarcação.';
     end if;
-  end loop;
+
+    select * into _srv from public._agenda_resolver_servicos_prof(_site.id, _servicos_ids, _intervalo_entre, _prof_row.id);
+    _snapshots := _srv.snapshots;
+    _duracao := _srv.duracao_total;
+    _preco := _srv.preco_total;
+    _novo_fim := _novo_inicio + make_interval(mins => _duracao);
+
+    _erro_escala := public._agenda_profissional_atende_intervalo(_site.config, _prof_row.id, _novo_inicio, _novo_fim);
+    if _erro_escala is not null then
+      raise exception '%', _erro_escala;
+    end if;
+
+    _prof_final_id := _prof_row.id;
+    _prof_nome := _prof_row.nome;
+  elsif _tem_equipe and _eh_qualquer then
+    for _cand in
+      select p.*
+      from public.profissionais p
+      where p.site_id = _site.id
+        and p.ativo = true
+        and p.excluido_em is null
+        and (
+          select count(distinct ps.servico_id)
+          from public.profissional_servicos ps
+          join public.servicos_site ss on ss.site_id = _site.id and ss.codigo_item = ps.servico_id and ss.ativo = true
+          where ps.profissional_id = p.id
+            and ps.site_id = _site.id
+            and ps.servico_id = any(_servicos_ids)
+        ) = _qtd_servicos
+      order by p.ordem asc, p.created_at asc, p.id asc
+    loop
+      select * into _srv from public._agenda_resolver_servicos_prof(_site.id, _servicos_ids, _intervalo_entre, _cand.id);
+      _cand_fim := _novo_inicio + make_interval(mins => _srv.duracao_total);
+      if public._agenda_profissional_atende_intervalo(_site.config, _cand.id, _novo_inicio, _cand_fim) is null
+        and not exists (
+          select 1
+          from public.agendamentos a
+          where a.site_id = _site.id
+            and a.id <> _atual.id
+            and a.status <> 'cancelado'
+            and a.profissional_id = _cand.id
+            and tstzrange(a.inicio, a.fim, '[)') && tstzrange(_novo_inicio, _cand_fim, '[)')
+        )
+      then
+        _prof_final_id := _cand.id;
+        _prof_nome := _cand.nome;
+        _snapshots := _srv.snapshots;
+        _duracao := _srv.duracao_total;
+        _preco := _srv.preco_total;
+        _novo_fim := _cand_fim;
+        _achou := true;
+        exit;
+      end if;
+    end loop;
+
+    if not _achou then
+      raise exception 'Esse horário acabou de ser ocupado, escolha outro.' using errcode = '23P01';
+    end if;
+  elsif _atual.profissional_id is not null then
+    select * into _prof_row
+      from public.profissionais p
+      where p.id = _atual.profissional_id
+        and p.site_id = _site.id
+        and p.ativo = true
+        and p.excluido_em is null
+      limit 1;
+
+    if not found then
+      raise exception 'Profissional indisponível para remarcação.';
+    end if;
+
+    select * into _srv from public._agenda_resolver_servicos_prof(_site.id, _servicos_ids, _intervalo_entre, _prof_row.id);
+    _snapshots := _srv.snapshots;
+    _duracao := _srv.duracao_total;
+    _preco := _srv.preco_total;
+    _novo_fim := _novo_inicio + make_interval(mins => _duracao);
+
+    _erro_escala := public._agenda_profissional_atende_intervalo(_site.config, _prof_row.id, _novo_inicio, _novo_fim);
+    if _erro_escala is not null then
+      raise exception '%', _erro_escala;
+    end if;
+
+    _prof_final_id := _prof_row.id;
+    _prof_nome := _prof_row.nome;
+  else
+    _prof_final_id := null;
+    _prof_nome := null;
+    _snapshots := _atual.servicos;
+    _duracao := _atual.duracao_total_min;
+    _preco := _atual.preco_total;
+    _novo_fim := _novo_inicio + make_interval(mins => _duracao);
+    _erro_escala := public._agenda_profissional_atende_intervalo(_site.config, null, _novo_inicio, _novo_fim);
+    if _erro_escala is not null then
+      raise exception '%', _erro_escala;
+    end if;
+  end if;
+
+  perform set_config('app.internal_rpc', '1', true);
 
   begin
     update public.agendamentos
        set inicio = _novo_inicio,
            fim = _novo_fim,
            data_hora = _novo_inicio,
-           profissional_id = coalesce(nullif(trim(coalesce(_profissional_id, '')), ''), profissional_id)
+           profissional_id = _prof_final_id,
+           profissional_nome = _prof_nome,
+           servicos = _snapshots,
+           duracao_total_min = _duracao,
+           preco_total = _preco,
+           status = 'confirmado',
+           valor_servico = null,
+           comissao_percent = null,
+           comissao_valor = null,
+           comissao_paga = false
      where id = _atual.id
      returning * into _atualizado;
   exception when exclusion_violation then
     raise exception 'Esse horário acabou de ser ocupado, escolha outro.' using errcode = '23P01';
   end;
 
-  return jsonb_build_object(
-    'id', _atualizado.id,
-    'site_id', _atualizado.site_id,
-    'profissional_id', _atualizado.profissional_id,
-    'profissional_nome', _atualizado.profissional_nome,
-    'nome_cliente', _atualizado.nome_cliente,
-    'telefone', _atualizado.telefone,
-    'servicos', _atualizado.servicos,
-    'duracao_total_min', _atualizado.duracao_total_min,
-    'preco_total', _atualizado.preco_total,
-    'inicio', _atualizado.inicio,
-    'fim', _atualizado.fim,
-    'status', _atualizado.status,
-    'observacao', _atualizado.observacao,
-    'created_at', _atualizado.created_at
-  );
+  return public._agenda_serializar_agendamento_publico(_atualizado);
 end;
 $$;
 
 revoke all on function public.remarcar_agendamento_publico(text, text, timestamptz, text) from public;
 grant execute on function public.remarcar_agendamento_publico(text, text, timestamptz, text) to anon, authenticated;
+
+-- 6.7) RPCs ADMINISTRATIVAS DE EQUIPE, AGENDA E COMISSÕES (exclusivas para papel 'admin')
+create or replace function public.admin_listar_profissionais(
+  _site_id uuid,
+  _incluir_excluidos boolean default false
+)
+returns setof jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if not public.has_role((select auth.uid()), 'admin') then
+    raise exception 'Acesso restrito a administradores.';
+  end if;
+
+  return query
+  select public._agenda_serializar_profissional(p)
+    from public.profissionais p
+    where p.site_id = _site_id
+      and (coalesce(_incluir_excluidos, false) = true or p.excluido_em is null)
+    order by p.ordem asc, p.nome asc, p.created_at asc;
+end;
+$$;
+
+revoke all on function public.admin_listar_profissionais(uuid, boolean) from public;
+grant execute on function public.admin_listar_profissionais(uuid, boolean) to authenticated;
+
+create or replace function public.admin_salvar_profissional(
+  _id uuid,
+  _site_id uuid,
+  _nome text,
+  _especialidade text,
+  _foto_path text,
+  _foto_alt text,
+  _ativo boolean,
+  _ordem integer,
+  _horarios jsonb,
+  _comissao_percent numeric,
+  _servicos jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  _nome_limpo text := left(trim(coalesce(_nome, '')), 80);
+  _esp_limpa text := left(trim(coalesce(_especialidade, '')), 60);
+  _foto_limpa text := trim(coalesce(_foto_path, ''));
+  _alt_limpo text := left(trim(coalesce(_foto_alt, '')), 140);
+  _com_pct numeric(5,2) := round(coalesce(_comissao_percent, 0)::numeric, 2);
+  _horarios_ok jsonb;
+  _prof_atual public.profissionais%rowtype;
+  _dia jsonb;
+  _t jsonb;
+  _pausa jsonb;
+  _t1_ini integer;
+  _t1_fim integer;
+  _t2_ini integer;
+  _t2_fim integer;
+  _turno_count integer;
+  _usar_salao boolean;
+  _srv jsonb;
+  _srv_id text;
+  _srv_dur integer;
+  _srv_preco numeric(10,2);
+  _srv_com numeric(5,2);
+  _prof_id uuid;
+  _cod_pub text;
+begin
+  if not public.has_role((select auth.uid()), 'admin') then
+    raise exception 'Acesso restrito a administradores.';
+  end if;
+
+  if not exists (select 1 from public.sites_gerados s where s.id = _site_id) then
+    raise exception 'Site não encontrado.';
+  end if;
+
+  if _nome_limpo = '' then
+    raise exception 'Informe o nome da profissional.';
+  end if;
+
+  if _foto_limpa <> '' then
+    if char_length(_foto_limpa) > 420000
+      or not (
+        _foto_limpa ~* '^https://'
+        or _foto_limpa ~ '^/assets/'
+        or _foto_limpa ~* '^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$'
+        or _foto_limpa ~ '^[0-9a-fA-F-]{36}/[a-zA-Z0-9_-]{6,64}\.(webp|jpg|jpeg|png)$'
+      )
+    then
+      raise exception 'Formato ou caminho de imagem inválido.';
+    end if;
+    if _alt_limpo = '' then
+      raise exception 'Informe o texto alternativo (alt) da foto da profissional.';
+    end if;
+  else
+    _alt_limpo := '';
+  end if;
+
+  if coalesce(_comissao_percent, 0) < 0 or coalesce(_comissao_percent, 0) > 100
+    or _com_pct <> coalesce(_comissao_percent, 0)::numeric
+  then
+    raise exception 'A comissão deve estar entre 0% e 100% com no máximo 2 casas decimais.';
+  end if;
+
+  if _horarios is null or jsonb_typeof(_horarios) <> 'object' then
+    raise exception 'Configuração de horários inválida.';
+  end if;
+
+  if jsonb_typeof(_horarios->'dias') <> 'array' or jsonb_array_length(_horarios->'dias') <> 7 then
+    raise exception 'Informe os 7 dias da semana.';
+  end if;
+
+  _usar_salao := coalesce((_horarios->>'usar_horario_salao')::boolean, true);
+
+  for _dia in select value from jsonb_array_elements(_horarios->'dias')
+  loop
+    _turno_count := coalesce(jsonb_array_length(coalesce(_dia->'turnos', '[]'::jsonb)), 0);
+    if _turno_count > 2 then
+      raise exception 'Máximo de 2 turnos por dia.';
+    end if;
+    if not _usar_salao and coalesce((_dia->>'aberto')::boolean, false) and _turno_count = 0 then
+      raise exception 'Todo dia aberto no horário próprio precisa ter pelo menos 1 turno válido.';
+    end if;
+
+    _t1_ini := null;
+    _t1_fim := null;
+    _t2_ini := null;
+    _t2_fim := null;
+
+    for _t in select value from jsonb_array_elements(coalesce(_dia->'turnos', '[]'::jsonb))
+    loop
+      if _t1_ini is null then
+        _t1_ini := public._agenda_hhmm_para_min(_t->>'inicio');
+        _t1_fim := public._agenda_hhmm_para_min(_t->>'fim');
+        if _t1_ini is null or _t1_fim is null or _t1_fim <= _t1_ini then
+          raise exception 'A hora final do turno deve ser maior que a hora inicial.';
+        end if;
+      else
+        _t2_ini := public._agenda_hhmm_para_min(_t->>'inicio');
+        _t2_fim := public._agenda_hhmm_para_min(_t->>'fim');
+        if _t2_ini is null or _t2_fim is null or _t2_fim <= _t2_ini then
+          raise exception 'A hora final do turno deve ser maior que a hora inicial.';
+        end if;
+        if _t1_ini < _t2_fim and _t2_ini < _t1_fim then
+          raise exception 'Os dois turnos do mesmo dia não podem se sobrepor.';
+        end if;
+      end if;
+    end loop;
+  end loop;
+
+  for _pausa in select value from jsonb_array_elements(coalesce(_horarios->'pausas', '[]'::jsonb))
+  loop
+    _t1_ini := public._agenda_hhmm_para_min(_pausa->>'inicio');
+    _t1_fim := public._agenda_hhmm_para_min(_pausa->>'fim');
+    if _t1_ini is null or _t1_fim is null or _t1_fim <= _t1_ini then
+      raise exception 'O fim da pausa deve ser maior que o início.';
+    end if;
+  end loop;
+
+  _horarios_ok := jsonb_build_object(
+    'usar_horario_salao', _usar_salao,
+    'dias', _horarios->'dias',
+    'pausas', coalesce(_horarios->'pausas', '[]'::jsonb),
+    'dias_bloqueados', coalesce(_horarios->'dias_bloqueados', '[]'::jsonb)
+  );
+
+  if _id is not null then
+    select * into _prof_atual
+      from public.profissionais p
+      where p.id = _id
+      limit 1;
+    if not found or _prof_atual.site_id <> _site_id then
+      raise exception 'Profissional não encontrada ou pertence a outro site.';
+    end if;
+    if _prof_atual.excluido_em is not null then
+      raise exception 'Profissional já excluída.';
+    end if;
+
+    update public.profissionais
+       set nome = _nome_limpo,
+           especialidade = _esp_limpa,
+           foto_path = _foto_limpa,
+           foto_alt = _alt_limpo,
+           ativo = coalesce(_ativo, true),
+           ordem = greatest(0, least(1000, coalesce(_ordem, _prof_atual.ordem))),
+           horarios = _horarios_ok,
+           comissao_percent = _com_pct
+     where id = _id and site_id = _site_id
+     returning id into _prof_id;
+  else
+    _cod_pub := 'eq-' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 12);
+    insert into public.profissionais (
+      site_id, codigo_publico, nome, especialidade, foto_path, foto_alt,
+      ativo, ordem, horarios, comissao_percent
+    )
+    values (
+      _site_id,
+      _cod_pub,
+      _nome_limpo,
+      _esp_limpa,
+      _foto_limpa,
+      _alt_limpo,
+      coalesce(_ativo, true),
+      greatest(0, least(1000, coalesce(_ordem, 0))),
+      _horarios_ok,
+      _com_pct
+    )
+    returning id into _prof_id;
+  end if;
+
+  delete from public.profissional_servicos
+   where profissional_id = _prof_id
+     and site_id = _site_id;
+
+  if _servicos is not null and jsonb_typeof(_servicos) = 'array' then
+    for _srv in select value from jsonb_array_elements(_servicos)
+    loop
+      _srv_id := nullif(trim(coalesce(_srv->>'servico_id', '')), '');
+      if _srv_id is null then
+        continue;
+      end if;
+
+      if not exists (
+        select 1 from public.servicos_site ss
+        where ss.site_id = _site_id and ss.codigo_item = _srv_id
+      ) then
+        raise exception 'Um ou mais serviços vinculados não pertencem a este site.';
+      end if;
+
+      _srv_dur := case
+        when (_srv->>'duracao_min') is null or (_srv->>'duracao_min') in ('', 'null') then null
+        else (_srv->>'duracao_min')::integer
+      end;
+      if _srv_dur is not null and (_srv_dur < 5 or _srv_dur > 480) then
+        raise exception 'Duração personalizada deve estar entre 5 e 480 minutos.';
+      end if;
+
+      _srv_preco := case
+        when (_srv->>'preco') is null or (_srv->>'preco') in ('', 'null') then null
+        else round((_srv->>'preco')::numeric, 2)
+      end;
+      if _srv_preco is not null and _srv_preco < 0 then
+        raise exception 'Preço personalizado inválido.';
+      end if;
+
+      _srv_com := case
+        when (_srv->>'comissao_percent') is null or (_srv->>'comissao_percent') in ('', 'null') then null
+        else round((_srv->>'comissao_percent')::numeric, 2)
+      end;
+      if _srv_com is not null and (_srv_com < 0 or _srv_com > 100) then
+        raise exception 'Comissão personalizada deve estar entre 0% e 100%.';
+      end if;
+
+      insert into public.profissional_servicos (
+        profissional_id, site_id, servico_id, duracao_min, preco, comissao_percent
+      )
+      values (
+        _prof_id, _site_id, _srv_id, _srv_dur, _srv_preco, _srv_com
+      )
+      on conflict (profissional_id, servico_id) do update
+        set duracao_min = excluded.duracao_min,
+            preco = excluded.preco,
+            comissao_percent = excluded.comissao_percent;
+    end loop;
+  end if;
+
+  select * into _prof_atual from public.profissionais where id = _prof_id;
+  return public._agenda_serializar_profissional(_prof_atual);
+end;
+$$;
+
+revoke all on function public.admin_salvar_profissional(uuid, uuid, text, text, text, text, boolean, integer, jsonb, numeric, jsonb) from public;
+grant execute on function public.admin_salvar_profissional(uuid, uuid, text, text, text, text, boolean, integer, jsonb, numeric, jsonb) to authenticated;
+
+create or replace function public.admin_reordenar_profissionais(
+  _site_id uuid,
+  _ids_ordenados uuid[]
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.has_role((select auth.uid()), 'admin') then
+    raise exception 'Acesso restrito a administradores.';
+  end if;
+
+  update public.profissionais p
+     set ordem = (u.pos - 1)::integer
+    from unnest(coalesce(_ids_ordenados, '{}'::uuid[])) with ordinality as u(pid, pos)
+   where p.id = u.pid
+     and p.site_id = _site_id
+     and p.excluido_em is null;
+end;
+$$;
+
+revoke all on function public.admin_reordenar_profissionais(uuid, uuid[]) from public;
+grant execute on function public.admin_reordenar_profissionais(uuid, uuid[]) to authenticated;
+
+create or replace function public.admin_excluir_profissional(
+  _id uuid,
+  _site_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  _atual public.profissionais%rowtype;
+begin
+  if not public.has_role((select auth.uid()), 'admin') then
+    raise exception 'Acesso restrito a administradores.';
+  end if;
+
+  select * into _atual from public.profissionais where id = _id limit 1;
+  if not found or _atual.site_id <> _site_id then
+    raise exception 'Profissional não encontrada ou pertence a outro site.';
+  end if;
+
+  if _atual.excluido_em is not null then
+    return public._agenda_serializar_profissional(_atual);
+  end if;
+
+  update public.profissionais
+     set ativo = false,
+         excluido_em = now()
+   where id = _id
+     and site_id = _site_id
+   returning * into _atual;
+
+  return public._agenda_serializar_profissional(_atual);
+end;
+$$;
+
+revoke all on function public.admin_excluir_profissional(uuid, uuid) from public;
+grant execute on function public.admin_excluir_profissional(uuid, uuid) to authenticated;
+
+create or replace function public.admin_listar_agendamentos(_site_id uuid)
+returns setof jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if not public.has_role((select auth.uid()), 'admin') then
+    raise exception 'Acesso restrito a administradores.';
+  end if;
+
+  return query
+  select public._agenda_serializar_agendamento_admin(a)
+    from public.agendamentos a
+    where a.site_id = _site_id
+    order by a.inicio asc;
+end;
+$$;
+
+revoke all on function public.admin_listar_agendamentos(uuid) from public;
+grant execute on function public.admin_listar_agendamentos(uuid) to authenticated;
+
+create or replace function public.admin_criar_agendamento(
+  _site_id uuid,
+  _servico_ids text[],
+  _inicio timestamptz,
+  _nome text,
+  _telefone text,
+  _profissional_id text default null,
+  _observacao text default ''
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  _site record;
+  _agenda jsonb;
+  _intervalo_entre integer;
+  _nome_limpo text := left(trim(coalesce(_nome, '')), 80);
+  _tel_digitos text := regexp_replace(coalesce(_telefone, ''), '\D', '', 'g');
+  _obs_limpo text := left(trim(coalesce(_observacao, '')), 200);
+  _prof_req text := nullif(trim(coalesce(_profissional_id, '')), '');
+  _prof_row public.profissionais%rowtype;
+  _prof_final_id uuid := null;
+  _prof_nome text := null;
+  _tem_equipe boolean := false;
+  _servicos_limpos text[];
+  _qtd_servicos integer;
+  _srv record;
+  _fim timestamptz;
+  _erro_escala text;
+  _cand record;
+  _cand_fim timestamptz;
+  _achou boolean := false;
+  _codigo text;
+  _hash text;
+  _criado public.agendamentos%rowtype;
+begin
+  if not public.has_role((select auth.uid()), 'admin') then
+    raise exception 'Acesso restrito a administradores.';
+  end if;
+
+  if lower(coalesce(_prof_req, '')) = 'qualquer' then
+    _prof_req := null;
+  end if;
+
+  if _nome_limpo = '' then
+    raise exception 'Informe o nome do cliente.';
+  end if;
+
+  if _tel_digitos ~ '^55\d{10,11}$' then
+    _tel_digitos := substr(_tel_digitos, 3);
+  end if;
+  if char_length(_tel_digitos) not in (10, 11) then
+    raise exception 'Informe um WhatsApp válido com DDD (10 ou 11 dígitos).';
+  end if;
+
+  _servicos_limpos := array(select distinct trim(x) from unnest(coalesce(_servico_ids, '{}'::text[])) as x where trim(x) <> '');
+  _qtd_servicos := coalesce(array_length(_servicos_limpos, 1), 0);
+  if _qtd_servicos = 0 then
+    raise exception 'Selecione pelo menos um serviço.';
+  end if;
+
+  select s.id, s.cliente_id, s.config
+    into _site
+    from public.sites_gerados s
+    where s.id = _site_id
+    limit 1;
+
+  if not found then
+    raise exception 'Site não encontrado.';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtext('ag:' || _site.id::text));
+
+  _agenda := coalesce(_site.config->'agenda', '{}'::jsonb);
+  _intervalo_entre := greatest(0, least(30, coalesce(nullif(_agenda->>'intervalo_entre_min', '')::integer, 0)));
+
+  select exists(select 1 from public.profissionais p where p.site_id = _site.id) into _tem_equipe;
+
+  if _prof_req is not null then
+    select * into _prof_row
+      from public.profissionais p
+      where p.site_id = _site.id
+        and (p.id::text = _prof_req or p.codigo_publico = _prof_req or p.codigo_legado = _prof_req)
+        and p.ativo = true
+        and p.excluido_em is null
+      limit 1;
+
+    if not found then
+      raise exception 'Profissional indisponível ou pertencente a outro site.';
+    end if;
+
+    select * into _srv from public._agenda_resolver_servicos_prof(_site.id, _servicos_limpos, _intervalo_entre, _prof_row.id);
+    _fim := _inicio + make_interval(mins => _srv.duracao_total);
+    _erro_escala := public._agenda_profissional_atende_intervalo(_site.config, _prof_row.id, _inicio, _fim);
+    if _erro_escala is not null then
+      raise exception '%', _erro_escala;
+    end if;
+
+    _prof_final_id := _prof_row.id;
+    _prof_nome := _prof_row.nome;
+  elsif _tem_equipe then
+    if not exists (
+      select 1
+      from public.profissionais p
+      where p.site_id = _site.id
+        and p.ativo = true
+        and p.excluido_em is null
+        and (
+          select count(distinct ps.servico_id)
+          from public.profissional_servicos ps
+          join public.servicos_site ss on ss.site_id = _site.id and ss.codigo_item = ps.servico_id and ss.ativo = true
+          where ps.profissional_id = p.id
+            and ps.site_id = _site.id
+            and ps.servico_id = any(_servicos_limpos)
+        ) = _qtd_servicos
+    ) then
+      raise exception 'Nenhuma profissional ativa realiza todos os serviços selecionados.';
+    end if;
+
+    for _cand in
+      select p.*
+      from public.profissionais p
+      where p.site_id = _site.id
+        and p.ativo = true
+        and p.excluido_em is null
+        and (
+          select count(distinct ps.servico_id)
+          from public.profissional_servicos ps
+          join public.servicos_site ss on ss.site_id = _site.id and ss.codigo_item = ps.servico_id and ss.ativo = true
+          where ps.profissional_id = p.id
+            and ps.site_id = _site.id
+            and ps.servico_id = any(_servicos_limpos)
+        ) = _qtd_servicos
+      order by p.ordem asc, p.created_at asc, p.id asc
+    loop
+      select * into _srv from public._agenda_resolver_servicos_prof(_site.id, _servicos_limpos, _intervalo_entre, _cand.id);
+      _cand_fim := _inicio + make_interval(mins => _srv.duracao_total);
+      if public._agenda_profissional_atende_intervalo(_site.config, _cand.id, _inicio, _cand_fim) is null
+        and not exists (
+          select 1
+          from public.agendamentos a
+          where a.site_id = _site.id
+            and a.status <> 'cancelado'
+            and a.profissional_id = _cand.id
+            and tstzrange(a.inicio, a.fim, '[)') && tstzrange(_inicio, _cand_fim, '[)')
+        )
+      then
+        _prof_final_id := _cand.id;
+        _prof_nome := _cand.nome;
+        _fim := _cand_fim;
+        _achou := true;
+        exit;
+      end if;
+    end loop;
+
+    if not _achou then
+      raise exception 'Nenhuma profissional disponível neste horário (verifique escala ou conflitos).';
+    end if;
+  else
+    select * into _srv from public._agenda_resolver_servicos_prof(_site.id, _servicos_limpos, _intervalo_entre, null);
+    _fim := _inicio + make_interval(mins => _srv.duracao_total);
+    _erro_escala := public._agenda_profissional_atende_intervalo(_site.config, null, _inicio, _fim);
+    if _erro_escala is not null then
+      raise exception '%', _erro_escala;
+    end if;
+  end if;
+
+  _codigo := upper(left(replace(gen_random_uuid()::text, '-', ''), 20));
+  _hash := encode(sha256(convert_to(_codigo, 'UTF8')), 'hex');
+
+  perform set_config('app.internal_rpc', '1', true);
+
+  begin
+    insert into public.agendamentos (
+      site_id, cliente_id, profissional_id, profissional_nome,
+      nome_cliente, nome_contato, telefone, servicos,
+      duracao_total_min, preco_total, valor_servico, comissao_percent, comissao_valor, comissao_paga,
+      inicio, fim, data_hora, status, observacao, token_hash
+    )
+    values (
+      _site.id, _site.cliente_id, _prof_final_id, _prof_nome,
+      _nome_limpo, _nome_limpo, _tel_digitos, _srv.snapshots,
+      _srv.duracao_total, _srv.preco_total, null, null, null, false,
+      _inicio, _fim, _inicio, 'confirmado', _obs_limpo, _hash
+    )
+    returning * into _criado;
+  exception when exclusion_violation then
+    raise exception 'Esse horário acabou de ser ocupado, escolha outro.' using errcode = '23P01';
+  end;
+
+  return public._agenda_serializar_agendamento_admin(_criado);
+end;
+$$;
+
+revoke all on function public.admin_criar_agendamento(uuid, text[], timestamptz, text, text, text, text) from public;
+grant execute on function public.admin_criar_agendamento(uuid, text[], timestamptz, text, text, text, text) to authenticated;
+
+create or replace function public.admin_alterar_status_agendamento(
+  _agendamento_id uuid,
+  _status text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  _atual public.agendamentos%rowtype;
+  _prof_base_pct numeric(5,2) := 0;
+  _srv jsonb;
+  _preco_item numeric(12,2);
+  _pct_item numeric(5,2);
+  _valor_total numeric(12,2) := 0;
+  _comissao_total numeric(12,2) := 0;
+  _pct_efetivo numeric(5,2) := 0;
+  _atualizado public.agendamentos%rowtype;
+begin
+  if not public.has_role((select auth.uid()), 'admin') then
+    raise exception 'Acesso restrito a administradores.';
+  end if;
+
+  if _status not in ('confirmado', 'cancelado', 'concluido', 'faltou') then
+    raise exception 'Status inválido.';
+  end if;
+
+  select * into _atual from public.agendamentos where id = _agendamento_id limit 1;
+  if not found then
+    raise exception 'Agendamento não encontrado.';
+  end if;
+
+  perform set_config('app.internal_rpc', '1', true);
+
+  if _status = 'concluido' then
+    -- Idempotência: preserva snapshot histórico caso já tenha sido concluído anteriormente
+    if _atual.status = 'concluido' and _atual.comissao_valor is not null then
+      return public._agenda_serializar_agendamento_admin(_atual);
+    end if;
+
+    if _atual.profissional_id is not null then
+      select coalesce(p.comissao_percent, 0)
+        into _prof_base_pct
+        from public.profissionais p
+        where p.id = _atual.profissional_id
+        limit 1;
+      _prof_base_pct := coalesce(_prof_base_pct, 0);
+    end if;
+
+    for _srv in select value from jsonb_array_elements(coalesce(_atual.servicos, '[]'::jsonb))
+    loop
+      _preco_item := case
+        when (_srv->>'preco') is null or (_srv->>'preco') in ('', 'null') then 0
+        else greatest(0, round((_srv->>'preco')::numeric, 2))
+      end;
+
+      _pct_item := _prof_base_pct;
+      if _atual.profissional_id is not null then
+        select coalesce(ps.comissao_percent, _prof_base_pct)
+          into _pct_item
+          from public.profissional_servicos ps
+          where ps.profissional_id = _atual.profissional_id
+            and ps.servico_id = (_srv->>'id')
+          limit 1;
+        _pct_item := coalesce(_pct_item, _prof_base_pct);
+      end if;
+      _pct_item := greatest(0, least(100, _pct_item));
+
+      _valor_total := _valor_total + _preco_item;
+      _comissao_total := _comissao_total + round((_preco_item * _pct_item) / 100.0, 2);
+    end loop;
+
+    if _valor_total = 0 and coalesce(_atual.preco_total, 0) > 0 then
+      _valor_total := round(_atual.preco_total::numeric, 2);
+      _comissao_total := round((_valor_total * _prof_base_pct) / 100.0, 2);
+    end if;
+
+    _pct_efetivo := case
+      when _valor_total > 0 then greatest(0, least(100, round((_comissao_total * 100.0) / _valor_total, 2)))
+      else greatest(0, least(100, round(_prof_base_pct, 2)))
+    end;
+
+    update public.agendamentos
+       set status = 'concluido',
+           valor_servico = _valor_total,
+           comissao_percent = _pct_efetivo,
+           comissao_valor = _comissao_total,
+           comissao_paga = false
+     where id = _agendamento_id
+     returning * into _atualizado;
+  else
+    update public.agendamentos
+       set status = _status,
+           valor_servico = null,
+           comissao_percent = null,
+           comissao_valor = null,
+           comissao_paga = false
+     where id = _agendamento_id
+     returning * into _atualizado;
+  end if;
+
+  return public._agenda_serializar_agendamento_admin(_atualizado);
+end;
+$$;
+
+revoke all on function public.admin_alterar_status_agendamento(uuid, text) from public;
+grant execute on function public.admin_alterar_status_agendamento(uuid, text) to authenticated;
+
+create or replace function public.admin_marcar_comissao_paga(
+  _site_id uuid,
+  _agendamento_ids uuid[],
+  _paga boolean default true
+)
+returns setof jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.has_role((select auth.uid()), 'admin') then
+    raise exception 'Acesso restrito a administradores.';
+  end if;
+
+  if _agendamento_ids is null or array_length(_agendamento_ids, 1) is null then
+    return;
+  end if;
+
+  perform set_config('app.internal_rpc', '1', true);
+
+  return query
+  with updated as (
+    update public.agendamentos a
+       set comissao_paga = coalesce(_paga, true)
+     where a.site_id = _site_id
+       and a.id = any(_agendamento_ids)
+       and a.status = 'concluido'
+    returning a.*
+  )
+  select public._agenda_serializar_agendamento_admin(u) from updated u;
+end;
+$$;
+
+revoke all on function public.admin_marcar_comissao_paga(uuid, uuid[], boolean) from public;
+grant execute on function public.admin_marcar_comissao_paga(uuid, uuid[], boolean) to authenticated;
+
+create or replace function public.admin_remarcar_agendamento(
+  _agendamento_id uuid,
+  _novo_inicio timestamptz,
+  _profissional_id text default null,
+  _alterar_profissional boolean default false
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  _atual public.agendamentos%rowtype;
+  _site record;
+  _agenda jsonb;
+  _intervalo_entre integer;
+  _prof_req text := nullif(trim(coalesce(_profissional_id, '')), '');
+  _prof_row public.profissionais%rowtype;
+  _prof_final_id uuid := null;
+  _prof_nome text := null;
+  _servicos_ids text[];
+  _srv record;
+  _snapshots jsonb;
+  _duracao integer;
+  _preco numeric;
+  _novo_fim timestamptz;
+  _erro_escala text;
+  _atualizado public.agendamentos%rowtype;
+begin
+  if not public.has_role((select auth.uid()), 'admin') then
+    raise exception 'Acesso restrito a administradores.';
+  end if;
+
+  select * into _atual from public.agendamentos where id = _agendamento_id limit 1;
+  if not found then
+    raise exception 'Agendamento não encontrado.';
+  end if;
+
+  select s.id, s.config into _site from public.sites_gerados s where s.id = _atual.site_id limit 1;
+  if not found then
+    raise exception 'Site não encontrado.';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtext('ag:' || _site.id::text));
+
+  _agenda := coalesce(_site.config->'agenda', '{}'::jsonb);
+  _intervalo_entre := greatest(0, least(30, coalesce(nullif(_agenda->>'intervalo_entre_min', '')::integer, 0)));
+
+  select array_agg(distinct s->>'id')
+    into _servicos_ids
+    from jsonb_array_elements(coalesce(_atual.servicos, '[]'::jsonb)) as s;
+
+  if coalesce(_alterar_profissional, false) then
+    if lower(coalesce(_prof_req, '')) = 'qualquer' or _prof_req is null then
+      _prof_final_id := null;
+      _prof_nome := null;
+    else
+      select * into _prof_row
+        from public.profissionais p
+        where p.site_id = _site.id
+          and (p.id::text = _prof_req or p.codigo_publico = _prof_req or p.codigo_legado = _prof_req)
+          and p.ativo = true
+          and p.excluido_em is null
+        limit 1;
+      if not found then
+        raise exception 'Profissional indisponível ou pertencente a outro site.';
+      end if;
+      _prof_final_id := _prof_row.id;
+      _prof_nome := _prof_row.nome;
+    end if;
+  elsif _atual.profissional_id is not null then
+    select * into _prof_row
+      from public.profissionais p
+      where p.id = _atual.profissional_id
+        and p.site_id = _site.id
+        and p.ativo = true
+        and p.excluido_em is null
+      limit 1;
+    if not found then
+      raise exception 'Profissional indisponível ou pertencente a outro site.';
+    end if;
+    _prof_final_id := _prof_row.id;
+    _prof_nome := _prof_row.nome;
+  end if;
+
+  if _prof_final_id is not null then
+    select * into _srv from public._agenda_resolver_servicos_prof(_site.id, _servicos_ids, _intervalo_entre, _prof_final_id);
+    _snapshots := _srv.snapshots;
+    _duracao := _srv.duracao_total;
+    _preco := _srv.preco_total;
+  else
+    _snapshots := _atual.servicos;
+    _duracao := _atual.duracao_total_min;
+    _preco := _atual.preco_total;
+  end if;
+
+  _novo_fim := _novo_inicio + make_interval(mins => _duracao);
+  _erro_escala := public._agenda_profissional_atende_intervalo(_site.config, _prof_final_id, _novo_inicio, _novo_fim);
+  if _erro_escala is not null then
+    raise exception '%', _erro_escala;
+  end if;
+
+  perform set_config('app.internal_rpc', '1', true);
+
+  begin
+    update public.agendamentos
+       set inicio = _novo_inicio,
+           fim = _novo_fim,
+           data_hora = _novo_inicio,
+           profissional_id = _prof_final_id,
+           profissional_nome = _prof_nome,
+           servicos = _snapshots,
+           duracao_total_min = _duracao,
+           preco_total = _preco,
+           status = 'confirmado',
+           valor_servico = null,
+           comissao_percent = null,
+           comissao_valor = null,
+           comissao_paga = false
+     where id = _atual.id
+     returning * into _atualizado;
+  exception when exclusion_violation then
+    raise exception 'Esse horário acabou de ser ocupado, escolha outro.' using errcode = '23P01';
+  end;
+
+  return public._agenda_serializar_agendamento_admin(_atualizado);
+end;
+$$;
+
+revoke all on function public.admin_remarcar_agendamento(uuid, timestamptz, text, boolean) from public;
+grant execute on function public.admin_remarcar_agendamento(uuid, timestamptz, text, boolean) to authenticated;
 
 -- 7) ENABLE + FORCE ROW LEVEL SECURITY em TODAS as tabelas do schema public e revogação de anon
 do $$
@@ -1241,10 +3237,31 @@ grant select on table public.user_roles to authenticated;
 
 grant select, insert, update, delete on table public.clientes to authenticated;
 grant select, insert, update, delete on table public.assinaturas to authenticated;
-grant select, insert, update, delete on table public.agendamentos to authenticated;
+
+-- Revoga SELECT direto em colunas financeiras/comissão/token_hash para proteção adicional
+revoke select on table public.agendamentos from authenticated;
+grant select (
+  id, site_id, cliente_id, profissional_id, profissional_nome,
+  nome_cliente, nome_contato, telefone, servicos,
+  duracao_total_min, preco_total, inicio, fim, data_hora,
+  status, observacao, created_at
+) on table public.agendamentos to authenticated;
+grant insert, update, delete on table public.agendamentos to authenticated;
+
 grant select, insert, update, delete on table public.sites_gerados to authenticated;
 grant select, insert, update, delete on table public.servicos_site to authenticated;
 grant select, insert, update, delete on table public.profissionais_site to authenticated;
+
+revoke select on table public.profissionais from authenticated;
+grant select (
+  id, site_id, codigo_publico, codigo_legado, nome, especialidade,
+  foto_path, foto_alt, ativo, ordem, horarios, excluido_em, created_at, updated_at
+) on table public.profissionais to authenticated;
+grant insert, update, delete on table public.profissionais to authenticated;
+
+revoke select on table public.profissional_servicos from authenticated;
+grant select (profissional_id, site_id, servico_id, duracao_min, preco) on table public.profissional_servicos to authenticated;
+grant insert, update, delete on table public.profissional_servicos to authenticated;
 
 -- Limpa políticas antigas para garantir idempotência
 drop policy if exists "user_roles_select" on public.user_roles;
@@ -1273,6 +3290,10 @@ drop policy if exists "servicos_site_select" on public.servicos_site;
 drop policy if exists "servicos_site_write" on public.servicos_site;
 drop policy if exists "profissionais_site_select" on public.profissionais_site;
 drop policy if exists "profissionais_site_write" on public.profissionais_site;
+drop policy if exists "profissionais_select" on public.profissionais;
+drop policy if exists "profissionais_write" on public.profissionais;
+drop policy if exists "profissional_servicos_select" on public.profissional_servicos;
+drop policy if exists "profissional_servicos_write" on public.profissional_servicos;
 
 -- 8) Políticas RLS (somente TO authenticated; zero políticas para anon)
 
@@ -1528,6 +3549,56 @@ create policy "profissionais_site_select"
 
 create policy "profissionais_site_write"
   on public.profissionais_site
+  for all
+  to authenticated
+  using (public.has_role((select auth.uid()), 'admin'))
+  with check (public.has_role((select auth.uid()), 'admin'));
+
+-- profissionais e profissional_servicos: apenas admin escreve; dono do site ativo lê colunas não-financeiras
+create policy "profissionais_select"
+  on public.profissionais
+  for select
+  to authenticated
+  using (
+    public.has_role((select auth.uid()), 'admin')
+    or (
+      excluido_em is null
+      and exists (
+        select 1
+        from public.sites_gerados s
+        join public.clientes c on c.id = s.cliente_id
+        where s.id = profissionais.site_id
+          and c.owner_id = (select auth.uid())
+          and public.site_ativo(c.id)
+      )
+    )
+  );
+
+create policy "profissionais_write"
+  on public.profissionais
+  for all
+  to authenticated
+  using (public.has_role((select auth.uid()), 'admin'))
+  with check (public.has_role((select auth.uid()), 'admin'));
+
+create policy "profissional_servicos_select"
+  on public.profissional_servicos
+  for select
+  to authenticated
+  using (
+    public.has_role((select auth.uid()), 'admin')
+    or exists (
+      select 1
+      from public.sites_gerados s
+      join public.clientes c on c.id = s.cliente_id
+      where s.id = profissional_servicos.site_id
+        and c.owner_id = (select auth.uid())
+        and public.site_ativo(c.id)
+    )
+  );
+
+create policy "profissional_servicos_write"
+  on public.profissional_servicos
   for all
   to authenticated
   using (public.has_role((select auth.uid()), 'admin'))

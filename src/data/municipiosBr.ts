@@ -1,5 +1,3 @@
-import municipiosJson from './municipiosBr.json';
-
 export interface UfInfo {
   uf: string;
   nome: string;
@@ -25,6 +23,10 @@ export interface MunicipioBr {
   capital?: boolean;
 }
 
+interface MunicipioIndexado extends MunicipioBr {
+  nomeNorm: string;
+}
+
 export interface LocalizacaoResolvida {
   cidade: string;
   uf: string;
@@ -37,6 +39,13 @@ export const LAT_BR_MIN = -35;
 export const LAT_BR_MAX = 6;
 export const LNG_BR_MIN = -75;
 export const LNG_BR_MAX = -33;
+
+export const JEQUERI_SEDE_COORD = {
+  cidade: 'Jequeri',
+  uf: 'MG',
+  lat: -20.4558,
+  lon: -42.6658,
+} as const;
 
 export function validarLatitudeBrasil(lat: unknown): boolean {
   if (lat === null || lat === undefined || lat === '') return true;
@@ -84,16 +93,6 @@ export const UF_BY_SIGLA = new Map<string, UfInfo>(
   UFS_BRASIL.map((item) => [item.uf, item]),
 );
 
-export const MUNICIPIOS_BRASIL: ReadonlyArray<MunicipioBr> = (
-  municipiosJson as MunicipioJsonItem[]
-).map((m) => ({
-  cidade: m.nome,
-  uf: m.uf,
-  lat: m.lat,
-  lon: m.lon,
-  capital: m.capital,
-}));
-
 export function normalizarTextoGeo(texto: string): string {
   return (texto || '')
     .normalize('NFD')
@@ -112,24 +111,143 @@ export function validarUf(uf: string | null | undefined): boolean {
   return limpo === '' || UF_BY_SIGLA.has(limpo);
 }
 
-export function listarMunicipiosPorUf(uf?: string): MunicipioBr[] {
-  const ufLimpa = normalizarUf(uf);
-  const base = ufLimpa
-    ? MUNICIPIOS_BRASIL.filter((m) => m.uf === ufLimpa)
-    : [...MUNICIPIOS_BRASIL];
-  return [...base].sort((a, b) => a.cidade.localeCompare(b.cidade, 'pt-BR'));
+// Base leve síncrona (27 capitais + Jequeri-MG) usada apenas antes do chunk JSON carregar sob demanda
+const BASE_LEVE_INICIAL: MunicipioIndexado[] = [
+  ...UFS_BRASIL.map((u) => ({
+    cidade: u.capital,
+    uf: u.uf,
+    lat: u.lat,
+    lon: u.lon,
+    capital: true,
+    nomeNorm: normalizarTextoGeo(u.capital),
+  })),
+  {
+    cidade: JEQUERI_SEDE_COORD.cidade,
+    uf: JEQUERI_SEDE_COORD.uf,
+    lat: JEQUERI_SEDE_COORD.lat,
+    lon: JEQUERI_SEDE_COORD.lon,
+    nomeNorm: normalizarTextoGeo(JEQUERI_SEDE_COORD.cidade),
+  },
+];
+
+let municipiosCompletosCache: MunicipioIndexado[] | null = null;
+let loadPromiseCache: Promise<ReadonlyArray<MunicipioBr>> | null = null;
+
+const MUNICIPIO_INDEX = new Map<string, MunicipioIndexado>();
+const MUNICIPIO_POR_NOME = new Map<string, MunicipioIndexado[]>();
+const MUNICIPIOS_POR_UF = new Map<string, MunicipioIndexado[]>();
+let capitaisCache: MunicipioIndexado[] = [];
+
+function reindexarLista(lista: MunicipioIndexado[]): void {
+  MUNICIPIO_INDEX.clear();
+  MUNICIPIO_POR_NOME.clear();
+  MUNICIPIOS_POR_UF.clear();
+  const caps: MunicipioIndexado[] = [];
+
+  for (const item of lista) {
+    const key = `${item.nomeNorm}|${item.uf}`;
+    MUNICIPIO_INDEX.set(key, item);
+
+    const porNome = MUNICIPIO_POR_NOME.get(item.nomeNorm) ?? [];
+    porNome.push(item);
+    MUNICIPIO_POR_NOME.set(item.nomeNorm, porNome);
+
+    const porUf = MUNICIPIOS_POR_UF.get(item.uf) ?? [];
+    porUf.push(item);
+    MUNICIPIOS_POR_UF.set(item.uf, porUf);
+
+    if (item.capital) {
+      caps.push(item);
+    }
+  }
+  capitaisCache = caps;
 }
 
-const MUNICIPIO_INDEX = new Map<string, MunicipioBr>();
-const MUNICIPIO_POR_NOME = new Map<string, MunicipioBr[]>();
+reindexarLista(BASE_LEVE_INICIAL);
 
-for (const item of MUNICIPIOS_BRASIL) {
-  const key = `${normalizarTextoGeo(item.cidade)}|${item.uf}`;
-  MUNICIPIO_INDEX.set(key, item);
-  const nomeKey = normalizarTextoGeo(item.cidade);
-  const lista = MUNICIPIO_POR_NOME.get(nomeKey) ?? [];
-  lista.push(item);
-  MUNICIPIO_POR_NOME.set(nomeKey, lista);
+/**
+ * Carrega sob demanda (~362 KB em chunk separado) a lista completa de 5.570 municípios do IBGE.
+ * Evita pesar no carregamento inicial de telas que não utilizam o mapa/seletor.
+ */
+export async function carregarMunicipiosBrasil(): Promise<ReadonlyArray<MunicipioBr>> {
+  if (municipiosCompletosCache) {
+    return municipiosCompletosCache;
+  }
+  if (!loadPromiseCache) {
+    loadPromiseCache = import('./municipiosBr.json')
+      .then((mod) => {
+        const raw = (mod.default ?? mod) as MunicipioJsonItem[];
+        const convertidos: MunicipioIndexado[] = raw.map((m) => ({
+          cidade: m.nome,
+          uf: m.uf,
+          lat: m.lat,
+          lon: m.lon,
+          capital: m.capital,
+          nomeNorm: normalizarTextoGeo(m.nome),
+        }));
+        municipiosCompletosCache = convertidos;
+        reindexarLista(convertidos);
+        return convertidos;
+      })
+      .catch((err) => {
+        loadPromiseCache = null;
+        throw err;
+      });
+  }
+  return loadPromiseCache;
+}
+
+export function municipiosBrasilCarregados(): boolean {
+  return municipiosCompletosCache !== null;
+}
+
+export function obterMunicipiosCarregados(): ReadonlyArray<MunicipioBr> {
+  return municipiosCompletosCache ?? BASE_LEVE_INICIAL;
+}
+
+export function obterCapitaisCarregadas(): ReadonlyArray<MunicipioBr> {
+  return capitaisCache;
+}
+
+export function listarMunicipiosPorUf(uf?: string): MunicipioBr[] {
+  const ufLimpa = normalizarUf(uf);
+  if (ufLimpa) {
+    return [...(MUNICIPIOS_POR_UF.get(ufLimpa) ?? [])];
+  }
+  return [...obterMunicipiosCarregados()];
+}
+
+/**
+ * Busca rápida por prefixo para o seletor de cidades (limita os resultados no DOM).
+ */
+export function buscarMunicipiosPorPrefixo(
+  prefixo: string,
+  uf?: string,
+  limite = 30,
+): MunicipioBr[] {
+  const ufLimpa = normalizarUf(uf);
+  const fonte: ReadonlyArray<MunicipioIndexado> = ufLimpa
+    ? MUNICIPIOS_POR_UF.get(ufLimpa) ?? []
+    : municipiosCompletosCache ?? BASE_LEVE_INICIAL;
+
+  const norm = normalizarTextoGeo(prefixo);
+  const resultados: MunicipioBr[] = [];
+
+  if (!norm) {
+    for (let i = 0; i < fonte.length && resultados.length < limite; i++) {
+      resultados.push(fonte[i]);
+    }
+    return resultados;
+  }
+
+  for (let i = 0; i < fonte.length && resultados.length < limite; i++) {
+    const item = fonte[i];
+    if (item.nomeNorm.startsWith(norm)) {
+      resultados.push(item);
+    }
+  }
+
+  return resultados;
 }
 
 export function inferirCidadeUfDeEndereco(
@@ -152,8 +270,9 @@ export function inferirCidadeUfDeEndereco(
   }
 
   const normEnd = normalizarTextoGeo(texto);
-  for (const m of MUNICIPIOS_BRASIL) {
-    if (normEnd.includes(normalizarTextoGeo(m.cidade))) {
+  const lista = municipiosCompletosCache ?? BASE_LEVE_INICIAL;
+  for (const m of lista) {
+    if (normEnd.includes(m.nomeNorm)) {
       return { cidade: m.cidade, uf: m.uf };
     }
   }
@@ -207,14 +326,11 @@ export function buscarMunicipioPorTermo(termo: string): MunicipioBr | null {
   const exato = buscarMunicipioLocal(termo);
   if (exato) return exato;
 
-  const comecaCom = MUNICIPIOS_BRASIL.find((m) =>
-    normalizarTextoGeo(m.cidade).startsWith(norm),
-  );
+  const lista = municipiosCompletosCache ?? BASE_LEVE_INICIAL;
+  const comecaCom = lista.find((m) => m.nomeNorm.startsWith(norm));
   if (comecaCom) return comecaCom;
 
-  const contem = MUNICIPIOS_BRASIL.find((m) =>
-    normalizarTextoGeo(m.cidade).includes(norm),
-  );
+  const contem = lista.find((m) => m.nomeNorm.includes(norm));
   return contem ?? null;
 }
 

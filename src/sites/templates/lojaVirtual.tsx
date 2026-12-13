@@ -91,6 +91,7 @@ export function LojaVirtualTemplate({
   siteId,
   siteSlug,
   config,
+  profissionais,
   modoPreview = false,
 }: SiteTemplateProps) {
   const iniciais = extrairIniciaisSite(config.nomeNegocio);
@@ -232,6 +233,7 @@ export function LojaVirtualTemplate({
           siteId={siteId}
           siteSlug={siteSlug}
           config={config}
+          profissionais={profissionais}
           modoPreview={modoPreview}
         />
         <SecaoHorarios horarios={config.horarios} />

@@ -91,6 +91,7 @@ export function AcademiaTemplate({
   siteId,
   siteSlug,
   config,
+  profissionais,
   modoPreview = false,
 }: SiteTemplateProps) {
   const iniciais = extrairIniciaisSite(config.nomeNegocio);
@@ -223,6 +224,7 @@ export function AcademiaTemplate({
           siteId={siteId}
           siteSlug={siteSlug}
           config={config}
+          profissionais={profissionais}
           modoPreview={modoPreview}
         />
         <SecaoHorarios horarios={config.horarios} />

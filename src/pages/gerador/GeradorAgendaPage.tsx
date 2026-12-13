@@ -20,22 +20,28 @@ import {
   listarAgendamentosPorSite,
   remarcarAgendamentoAdmin,
 } from '../../data/agendamentosRepo';
+import { listarProfissionaisPorSite } from '../../data/profissionaisRepo';
 import {
   AGENDA_CONFIG_PADRAO,
-  calcularDuracaoTotalMin,
   clampDuracaoMin,
   formatarDataSP,
   formatarHoraSP,
   formatarIntervaloSP,
-  gerarHorariosLivres,
-  obterExpedienteParaData,
+  gerarHorariosLivresEquipe,
   obterPartesSaoPaulo,
   parseHoraParaMinutos,
+  profissionalRealizaTodosServicos,
+  resolverServicosComOverrides,
   spParaUtcDate,
 } from '../../lib/agenda';
-import { aplicarMascaraWhatsApp, extrairDigitos } from '../../lib/metricas';
+import { aplicarMascaraWhatsApp, extrairDigitos, formatarReais } from '../../lib/metricas';
 import { formatarPrecoSite } from '../../sites/templates/shared';
-import type { Agendamento, AgendamentoStatus, PassoGradeMin } from '../../sites/types';
+import type {
+  Agendamento,
+  AgendamentoStatus,
+  PassoGradeMin,
+  Profissional,
+} from '../../sites/types';
 
 const STATUS_BADGE: Record<AgendamentoStatus, { label: string; cls: string }> = {
   confirmado: {
@@ -90,6 +96,7 @@ export function GeradorAgendaPage() {
   const [mostrarCancelados, setMostrarCancelados] = useState<boolean>(false);
 
   const [agendamentos, setAgendamentos] = useState<Agendamento[]>([]);
+  const [equipeSite, setEquipeSite] = useState<Profissional[]>([]);
   const [loadingAgenda, setLoadingAgenda] = useState<boolean>(false);
   const [erro, setErro] = useState<string | null>(null);
   const [sucesso, setSucesso] = useState<string | null>(null);
@@ -110,6 +117,7 @@ export function GeradorAgendaPage() {
   const [remarcarAlvo, setRemarcarAlvo] = useState<Agendamento | null>(null);
   const [remarcarData, setRemarcarData] = useState<string>(hojeSP);
   const [remarcarHora, setRemarcarHora] = useState<string>('09:00');
+  const [remarcarProfId, setRemarcarProfId] = useState<string>('');
   const [remarcarErro, setRemarcarErro] = useState<string | null>(null);
 
   // Painel rápido de configuração
@@ -136,16 +144,29 @@ export function GeradorAgendaPage() {
     [siteAtual],
   );
 
+  const equipeAtiva = useMemo(
+    () =>
+      equipeSite
+        .filter((p) => p.ativo && !p.excluido_em)
+        .sort((a, b) => a.ordem - b.ordem),
+    [equipeSite],
+  );
+
   const carregarAgendamentos = useCallback(async () => {
     if (!siteAtual) {
       setAgendamentos([]);
+      setEquipeSite([]);
       return;
     }
     setLoadingAgenda(true);
     setErro(null);
     try {
-      const lista = await listarAgendamentosPorSite(siteAtual.id);
+      const [lista, profs] = await Promise.all([
+        listarAgendamentosPorSite(siteAtual.id),
+        listarProfissionaisPorSite(siteAtual.id, { incluirExcluidos: true }),
+      ]);
       setAgendamentos(lista);
+      setEquipeSite(profs);
     } catch (err) {
       setErro(err instanceof Error ? err.message : 'Erro ao carregar agenda.');
     } finally {
@@ -165,8 +186,8 @@ export function GeradorAgendaPage() {
     } else {
       setNovoServicosIds([]);
     }
-    setNovoProfId(agendaCfg.profissionais[0]?.id ?? '');
-  }, [agendaCfg.profissionais, siteAtual]);
+    setNovoProfId('');
+  }, [siteAtual]);
 
   const diasVisiveis = useMemo(
     () => (modoVisao === 'dia' ? [dataRef] : obterSemanaDeData(dataRef)),
@@ -174,52 +195,76 @@ export function GeradorAgendaPage() {
   );
 
   const agendamentosFiltrados = useMemo(() => {
+    const profSelecionadaObj =
+      profFiltro !== 'todos' ? equipeSite.find((p) => p.id === profFiltro) : null;
     return agendamentos.filter((ag) => {
       if (!mostrarCancelados && ag.status === 'cancelado') return false;
-      if (profFiltro !== 'todos' && (ag.profissional_id ?? '') !== profFiltro) return false;
+      if (profFiltro !== 'todos') {
+        const match =
+          (ag.profissional_id ?? '') === profFiltro ||
+          (profSelecionadaObj && ag.profissional_id === profSelecionadaObj.codigo_publico);
+        if (!match) return false;
+      }
       const diaSp = obterPartesSaoPaulo(new Date(ag.inicio)).dataIso;
       return diasVisiveis.includes(diaSp);
     });
-  }, [agendamentos, diasVisiveis, mostrarCancelados, profFiltro]);
+  }, [agendamentos, diasVisiveis, equipeSite, mostrarCancelados, profFiltro]);
 
   // Slots livres no modal de novo agendamento manual
+  const novoProfObj = useMemo(
+    () => (novoProfId ? equipeAtiva.find((p) => p.id === novoProfId) ?? null : null),
+    [equipeAtiva, novoProfId],
+  );
+
   const novoServicosObjs = useMemo(
     () => (siteAtual ? siteAtual.config.servicos.filter((s) => novoServicosIds.includes(s.id)) : []),
     [novoServicosIds, siteAtual],
   );
-  const novoDuracaoMin = useMemo(
-    () => calcularDuracaoTotalMin(novoServicosObjs, agendaCfg.intervalo_entre_min),
-    [agendaCfg.intervalo_entre_min, novoServicosObjs],
-  );
 
-  const slotsNovoManual = useMemo(() => {
-    if (!siteAtual || novoServicosObjs.length === 0) return [];
-    const exp = obterExpedienteParaData(siteAtual.config.horarios, novoData);
-    return gerarHorariosLivres({
+  const novoResumoServicos = useMemo(() => {
+    if (!siteAtual || novoServicosObjs.length === 0) {
+      return { snapshots: [], duracaoTotalMin: 0, precoTotal: 0 };
+    }
+    return resolverServicosComOverrides({
+      servicosSite: siteAtual.config.servicos,
+      servicoIds: novoServicosIds,
+      intervaloEntreMin: agendaCfg.intervalo_entre_min,
+      profissional: novoProfObj,
+    });
+  }, [agendaCfg.intervalo_entre_min, novoProfObj, novoServicosIds, novoServicosObjs.length, siteAtual]);
+
+  const novoDuracaoMin = novoResumoServicos.duracaoTotalMin;
+
+  const resultadoSlotsNovoManual = useMemo(() => {
+    if (!siteAtual || novoServicosObjs.length === 0) {
+      return { slots: [], semProfissionalCompativel: false };
+    }
+    return gerarHorariosLivresEquipe({
       data: novoData,
-      duracaoTotal: novoDuracaoMin,
-      expediente: exp,
-      pausas: agendaCfg.pausas,
+      horariosSalao: siteAtual.config.horarios,
+      agendaCfg: {
+        ...agendaCfg,
+        antecedencia_min: 0,
+        limite_dias: 365,
+      },
+      servicosSite: siteAtual.config.servicos,
+      servicoIds: novoServicosIds,
       agendamentos,
-      passo: agendaCfg.passo_min,
-      antecedencia: 0,
-      limiteDias: 90,
-      bloqueios: agendaCfg.dias_bloqueados,
-      profissionalId: agendaCfg.profissionais.length > 0 ? novoProfId || null : null,
+      equipe: equipeSite,
+      profissionalIdSelecionado: novoProfId || null,
       agora: spParaUtcDate(novoData, '00:00'),
     });
   }, [
-    agendaCfg.dias_bloqueados,
-    agendaCfg.passo_min,
-    agendaCfg.pausas,
-    agendaCfg.profissionais.length,
+    agendaCfg,
     agendamentos,
+    equipeSite,
     novoData,
-    novoDuracaoMin,
     novoProfId,
+    novoServicosIds,
     novoServicosObjs.length,
     siteAtual,
   ]);
+  const slotsNovoManual = resultadoSlotsNovoManual.slots;
 
   const handleAlterarStatus = async (ag: Agendamento, novoStatus: AgendamentoStatus) => {
     setErro(null);
@@ -259,7 +304,7 @@ export function GeradorAgendaPage() {
         inicioIso: novoInicioIso,
         nomeCliente: novoNome,
         telefone: novoTel,
-        profissionalId: agendaCfg.profissionais.length > 0 ? novoProfId || null : null,
+        profissionalId: equipeAtiva.length > 0 ? novoProfId || null : null,
         observacao: novoObs,
       });
       setModalNovoAberto(false);
@@ -287,7 +332,7 @@ export function GeradorAgendaPage() {
       const atualizado = await remarcarAgendamentoAdmin(
         remarcarAlvo.id,
         novoIni.toISOString(),
-        remarcarAlvo.profissional_id,
+        equipeAtiva.length > 0 ? remarcarProfId || null : remarcarAlvo.profissional_id,
       );
       setRemarcarAlvo(null);
       setSucesso(
@@ -369,6 +414,15 @@ export function GeradorAgendaPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {siteAtual && (
+            <Link
+              to={`/gerador/profissionais/${encodeURIComponent(siteAtual.id)}`}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-violet-500/30 bg-violet-500/10 px-3.5 py-2 text-xs font-semibold text-violet-700 hover:bg-violet-500/20 dark:text-violet-200"
+            >
+              <User className="h-4 w-4" />
+              <span>Equipe e Comissões</span>
+            </Link>
+          )}
           <button
             type="button"
             onClick={() => setConfigAberto((v) => !v)}
@@ -437,7 +491,7 @@ export function GeradorAgendaPage() {
           />
         </div>
 
-        {agendaCfg.profissionais.length > 0 && (
+        {equipeSite.length > 0 && (
           <div className="md:col-span-2">
             <label className="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
               Profissional
@@ -448,9 +502,10 @@ export function GeradorAgendaPage() {
               className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 dark:border-white/15 dark:bg-slate-950/70 dark:text-white"
             >
               <option value="todos">Todos</option>
-              {agendaCfg.profissionais.map((pr) => (
+              {equipeSite.map((pr) => (
                 <option key={pr.id} value={pr.id}>
                   {pr.nome}
+                  {pr.excluido_em ? ' (excluída)' : !pr.ativo ? ' (inativa)' : ''}
                 </option>
               ))}
             </select>
@@ -459,7 +514,7 @@ export function GeradorAgendaPage() {
 
         <div
           className={`flex flex-wrap items-center justify-between gap-2 ${
-            agendaCfg.profissionais.length > 0 ? 'md:col-span-3' : 'md:col-span-5'
+            equipeSite.length > 0 ? 'md:col-span-3' : 'md:col-span-5'
           }`}
         >
           <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-white/10 dark:bg-slate-950/70">
@@ -770,6 +825,14 @@ export function GeradorAgendaPage() {
                       {ag.servicos.map((s) => `${s.nome} (${s.duracao_min}m)`).join(' + ')}
                     </p>
 
+                    {ag.status === 'concluido' && ag.comissao_valor !== null && ag.comissao_valor !== undefined && (
+                      <p className="font-mono-tabular text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                        Comissão ({Number(ag.comissao_percent ?? 0).toFixed(2)}%):{' '}
+                        {formatarReais(ag.comissao_valor)} ·{' '}
+                        {ag.comissao_paga ? 'Paga' : 'A pagar'}
+                      </p>
+                    )}
+
                     {ag.observacao && (
                       <p className="text-[11px] italic text-slate-500 dark:text-slate-400">
                         Obs.: {ag.observacao}
@@ -815,6 +878,12 @@ export function GeradorAgendaPage() {
                               setRemarcarAlvo(ag);
                               setRemarcarData(obterPartesSaoPaulo(new Date(ag.inicio)).dataIso);
                               setRemarcarHora(formatarHoraSP(ag.inicio));
+                              const profMatch = equipeAtiva.find(
+                                (p) =>
+                                  p.id === ag.profissional_id ||
+                                  p.codigo_publico === ag.profissional_id,
+                              );
+                              setRemarcarProfId(profMatch?.id ?? '');
                               setRemarcarErro(null);
                             }}
                             className="inline-flex items-center gap-1 rounded-lg border border-violet-500/30 bg-violet-500/10 px-2.5 py-1 text-[11px] font-semibold text-violet-700 dark:text-violet-200"
@@ -894,7 +963,7 @@ export function GeradorAgendaPage() {
                 </div>
               </div>
 
-              {agendaCfg.profissionais.length > 0 && (
+              {equipeAtiva.length > 0 && (
                 <div>
                   <label className="mb-1 flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
                     <User className="h-3.5 w-3.5" />
@@ -902,15 +971,34 @@ export function GeradorAgendaPage() {
                   </label>
                   <select
                     value={novoProfId}
-                    onChange={(e) => setNovoProfId(e.target.value)}
+                    onChange={(e) => {
+                      setNovoProfId(e.target.value);
+                      setNovoInicioIso('');
+                    }}
                     className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-slate-950/70 dark:text-white"
                   >
-                    {agendaCfg.profissionais.map((pr) => (
-                      <option key={pr.id} value={pr.id}>
-                        {pr.nome}
-                      </option>
-                    ))}
+                    <option value="">Qualquer profissional disponível</option>
+                    {equipeAtiva
+                      .filter(
+                        (pr) =>
+                          novoServicosIds.length === 0 ||
+                          profissionalRealizaTodosServicos(
+                            pr.servicos.map((v) => v.servico_id),
+                            novoServicosIds,
+                          ),
+                      )
+                      .map((pr) => (
+                        <option key={pr.id} value={pr.id}>
+                          {pr.nome}
+                        </option>
+                      ))}
                   </select>
+                  {resultadoSlotsNovoManual.semProfissionalCompativel &&
+                    resultadoSlotsNovoManual.motivoIndisponivel && (
+                      <p className="mt-1 text-[11px] text-amber-600 dark:text-amber-300">
+                        {resultadoSlotsNovoManual.motivoIndisponivel}
+                      </p>
+                    )}
                 </div>
               )}
 
@@ -1068,6 +1156,33 @@ export function GeradorAgendaPage() {
                   />
                 </div>
               </div>
+
+              {equipeAtiva.length > 0 && (
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Profissional
+                  </label>
+                  <select
+                    value={remarcarProfId}
+                    onChange={(e) => setRemarcarProfId(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-slate-950/70 dark:text-white"
+                  >
+                    <option value="">Sem preferência / automática</option>
+                    {equipeAtiva
+                      .filter((pr) =>
+                        profissionalRealizaTodosServicos(
+                          pr.servicos.map((v) => v.servico_id),
+                          remarcarAlvo.servicos.map((s) => s.id),
+                        ),
+                      )
+                      .map((pr) => (
+                        <option key={pr.id} value={pr.id}>
+                          {pr.nome}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              )}
 
               {remarcarErro && (
                 <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-200">

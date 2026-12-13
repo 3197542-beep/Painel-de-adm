@@ -2,12 +2,12 @@ import { ArrowRight, MessageCircle, Play } from 'lucide-react';
 import { resolverSrcImagemSite } from '../../lib/midia';
 import type { SiteConfig } from '../types';
 import { extrairIniciaisSite, obterLinksSeguros, resolverHorariosComHoje } from '../templates/shared';
-import { BrandEmblemSvg } from './SiteHeader';
+import { BrandEmblemSvg, type SiteModeloVisual } from './SiteHeader';
 
 function renderTituloComDestaque(
   textoBase: string,
   palavraDestaque: string | undefined,
-  modelo: 'barbearia' | 'restaurante' | 'clinica' | 'padrao',
+  modelo: SiteModeloVisual,
 ) {
   const palavra = String(palavraDestaque ?? '').trim();
   if (!palavra) return textoBase;
@@ -46,7 +46,7 @@ export function SiteHero({
   modoPreview = false,
 }: {
   config: SiteConfig;
-  modelo: 'barbearia' | 'restaurante' | 'clinica' | 'padrao';
+  modelo: SiteModeloVisual;
   tituloPrincipal: string;
   ctaPrimarioLabel: string;
   ctaPrimarioHref?: string;
@@ -72,6 +72,28 @@ export function SiteHero({
     <section className="vw-site-hero">
       <div className="vw-site-container">
         <div className="vw-site-card vw-site-hero-box vw-site-hero-split-grid">
+          {modelo === 'salao' && (
+            <div className="vw-site-salao-petals" aria-hidden="true">
+              <svg viewBox="0 0 260 180" className="vw-site-salao-petals-svg">
+                <path
+                  d="M210 22 C226 18 238 30 228 46 C214 52 198 38 210 22 Z"
+                  fill="currentColor"
+                  opacity="0.16"
+                />
+                <path
+                  d="M34 134 C48 122 64 134 54 150 C40 156 26 144 34 134 Z"
+                  fill="currentColor"
+                  opacity="0.12"
+                />
+                <path
+                  d="M236 122 C248 118 256 128 248 140 C236 142 228 132 236 122 Z"
+                  fill="currentColor"
+                  opacity="0.14"
+                />
+              </svg>
+            </div>
+          )}
+
           <div className="vw-site-hero-col-copy">
             {config.heroSelo?.trim() && (
               <span className="vw-site-hero-badge">{config.heroSelo.trim()}</span>
@@ -132,6 +154,9 @@ export function SiteHero({
                   <BrandEmblemSvg modelo={modelo} iniciais={iniciais} />
                 </div>
                 <p className="vw-site-hero-fallback-name">{config.nomeNegocio}</p>
+                {modelo === 'salao' && (
+                  <span className="vw-site-hero-fallback-initials">{iniciais}</span>
+                )}
               </div>
             )}
           </div>

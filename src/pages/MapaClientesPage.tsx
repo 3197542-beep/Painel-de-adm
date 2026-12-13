@@ -32,8 +32,9 @@ import {
 } from '../data/brasilGeo';
 import {
   UFS_BRASIL,
+  carregarMunicipiosBrasil,
+  municipiosBrasilCarregados,
   normalizarTextoGeo,
-  normalizarUf,
 } from '../data/municipiosBr';
 import {
   ZOOM_LABELS,
@@ -164,9 +165,15 @@ export function MapaClientesPage({ onAddCliente, onEditCliente }: MapaClientesPa
   const nivelZoom = useMemo(() => nivelParaViewport(viewport), [viewport]);
 
   const [sede, setSede] = useState<SedeEmpresa>(() => carregarSedeEmpresaLocal());
+  const [municipiosProntos, setMunicipiosProntos] = useState(() =>
+    municipiosBrasilCarregados(),
+  );
 
   useEffect(() => {
     setSede(carregarSedeEmpresaLocal());
+    if (!municipiosBrasilCarregados()) {
+      void carregarMunicipiosBrasil().then(() => setMunicipiosProntos(true));
+    }
   }, []);
 
   const [painelSelecionado, setPainelSelecionado] = useState<
@@ -210,7 +217,7 @@ export function MapaClientesPage({ onAddCliente, onEditCliente }: MapaClientesPa
 
   const todosLocalizados = useMemo(
     () => localizarClientes(clientes, agora),
-    [clientes, agora],
+    [clientes, agora, municipiosProntos],
   );
 
   const cidadesDisponiveis = useMemo(() => {
@@ -242,12 +249,12 @@ export function MapaClientesPage({ onAddCliente, onEditCliente }: MapaClientesPa
         },
         agora,
       ),
-    [clientes, busca, statusFiltro, ufFiltro, cidadeFiltro, periodoFiltro, agora],
+    [clientes, busca, statusFiltro, ufFiltro, cidadeFiltro, periodoFiltro, agora, municipiosProntos],
   );
 
   const localizados = useMemo(
     () => localizarClientes(clientesFiltrados, agora),
-    [clientesFiltrados, agora],
+    [clientesFiltrados, agora, municipiosProntos],
   );
 
   const semLocalizacaoFiltrados = useMemo(
@@ -307,7 +314,7 @@ export function MapaClientesPage({ onAddCliente, onEditCliente }: MapaClientesPa
         y: sedeXY.y,
       },
     });
-  }, [localizados, nivelZoom, viewport, sede.cidade, sede.uf, sedeXY.x, sedeXY.y]);
+  }, [localizados, nivelZoom, viewport, sede.cidade, sede.uf, sedeXY.x, sedeXY.y, municipiosProntos]);
 
   const rotasRecentes = useMemo(
     () =>
@@ -403,12 +410,17 @@ export function MapaClientesPage({ onAddCliente, onEditCliente }: MapaClientesPa
     setPainelSelecionado({ tipo: 'empresa' });
   };
 
-  const handleAchar = (e: React.FormEvent) => {
+  const handleAchar = async (e: React.FormEvent) => {
     e.preventDefault();
     const termo = busca.trim();
     if (!termo) {
       setAvisoAchar('Digite o nome de um cliente ou cidade para achar no mapa.');
       return;
+    }
+
+    if (!municipiosBrasilCarregados()) {
+      await carregarMunicipiosBrasil();
+      setMunicipiosProntos(true);
     }
 
     const alvo =

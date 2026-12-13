@@ -1,7 +1,10 @@
 import type {
+  AgendamentoServicoSnapshot,
   AgendamentoStatus,
   HorarioLivreSlot,
   PassoGradeMin,
+  Profissional,
+  ProfissionalPublico,
   SiteAgendaConfig,
   SiteHorarioItem,
   SitePausaAgenda,
@@ -327,7 +330,34 @@ export interface GerarHorariosLivresParams {
   limiteDias?: number; // máximo de dias à frente
   bloqueios?: string[]; // datas YYYY-MM-DD bloqueadas
   profissionalId?: string | null;
+  profissionaisIds?: string[];
   agora?: Date;
+}
+
+export function encontrarProfissionalLivre(params: {
+  profissionaisIds: string[];
+  agendamentos: Array<{
+    inicio: Date | string;
+    fim: Date | string;
+    status?: AgendamentoStatus | string;
+    profissional_id?: string | null;
+  }>;
+  inicio: Date | string;
+  fim: Date | string;
+}): string | null {
+  const intervalo: IntervaloTempo = { inicio: params.inicio, fim: params.fim };
+  for (const pid of params.profissionaisIds) {
+    const temOcupacao = params.agendamentos.some(
+      (ag) =>
+        ag.status !== 'cancelado' &&
+        (ag.profissional_id ?? null) === pid &&
+        temConflito(intervalo, ag),
+    );
+    if (!temOcupacao) {
+      return pid;
+    }
+  }
+  return null;
 }
 
 export function gerarHorariosLivres(params: GerarHorariosLivresParams): HorarioLivreSlot[] {
@@ -389,16 +419,22 @@ export function gerarHorariosLivres(params: GerarHorariosLivresParams): HorarioL
     }
   }
 
-  // Filtra agendamentos ativos do profissional (ou todos sem profissional quando null)
-  const ocupados = (params.agendamentos ?? []).filter((ag) => {
-    if (ag.status === 'cancelado') return false;
-    if (params.profissionalId !== undefined) {
-      const agProf = ag.profissional_id ?? null;
-      const reqProf = params.profissionalId ?? null;
-      if (agProf !== reqProf) return false;
-    }
-    return true;
-  });
+  const reqProfRaw =
+    params.profissionalId === 'qualquer' ? null : (params.profissionalId ?? null);
+  const profsDisponiveis = (params.profissionaisIds ?? []).filter(Boolean);
+  const modoQualquerProf =
+    reqProfRaw === null && profsDisponiveis.length > 0;
+
+  // Filtra agendamentos ativos do profissional (ou todos ativos quando em modoQualquerProf)
+  const ativos = (params.agendamentos ?? []).filter((ag) => ag.status !== 'cancelado');
+  const ocupadosEspecifico = modoQualquerProf
+    ? []
+    : ativos.filter((ag) => {
+        if (params.profissionalId !== undefined) {
+          return (ag.profissional_id ?? null) === reqProfRaw;
+        }
+        return true;
+      });
 
   const livres: HorarioLivreSlot[] = [];
 
@@ -418,7 +454,17 @@ export function gerarHorariosLivres(params: GerarHorariosLivresParams): HorarioL
       continue;
     }
 
-    if (ocupados.some((ag) => temConflito(intervaloCandidato, ag))) {
+    if (modoQualquerProf) {
+      const livreParaAlgum = encontrarProfissionalLivre({
+        profissionaisIds: profsDisponiveis,
+        agendamentos: ativos,
+        inicio: slotInicio,
+        fim: slotFim,
+      });
+      if (!livreParaAlgum) {
+        continue;
+      }
+    } else if (ocupadosEspecifico.some((ag) => temConflito(intervaloCandidato, ag))) {
       continue;
     }
 
@@ -430,6 +476,475 @@ export function gerarHorariosLivres(params: GerarHorariosLivresParams): HorarioL
   }
 
   return livres;
+}
+
+export function profissionalRealizaTodosServicos(
+  servicosVinculadosIds: string[],
+  servicosSolicitadosIds: string[],
+): boolean {
+  if (!Array.isArray(servicosSolicitadosIds) || servicosSolicitadosIds.length === 0) {
+    return true;
+  }
+  const set = new Set(servicosVinculadosIds);
+  return servicosSolicitadosIds.every((id) => set.has(id));
+}
+
+export function resolverServicosComOverrides(params: {
+  servicosSite: SiteServicoItem[];
+  servicoIds: string[];
+  intervaloEntreMin?: number;
+  profissional?: Pick<Profissional, 'servicos'> | null;
+  profissionalPublico?: Pick<ProfissionalPublico, 'servicos_override'> | null;
+}): {
+  snapshots: AgendamentoServicoSnapshot[];
+  duracaoTotalMin: number;
+  precoTotal: number;
+} {
+  const mapaSite = new Map(params.servicosSite.map((s) => [s.id, s]));
+  const snapshots: AgendamentoServicoSnapshot[] = [];
+
+  for (const id of params.servicoIds) {
+    const base = mapaSite.get(id);
+    if (!base) {
+      throw new Error('Um ou mais serviços selecionados não existem neste site.');
+    }
+
+    const overrideAdmin = params.profissional?.servicos.find((v) => v.servico_id === id);
+    const overridePub = params.profissionalPublico?.servicos_override?.[id];
+
+    const duracaoOverride =
+      overrideAdmin?.duracao_min ?? overridePub?.duracao_min ?? null;
+    const precoOverride =
+      overrideAdmin?.preco !== null && overrideAdmin?.preco !== undefined
+        ? overrideAdmin.preco
+        : overridePub?.preco !== null && overridePub?.preco !== undefined
+          ? overridePub.preco
+          : undefined;
+
+    const duracao_min =
+      duracaoOverride !== null && duracaoOverride !== undefined
+        ? clampDuracaoMin(duracaoOverride, 30)
+        : clampDuracaoMin(base.duracao_min, 30);
+
+    const intervalo_min = Math.max(
+      0,
+      Math.min(30, Math.trunc(Number(base.intervalo_min ?? 0))),
+    );
+
+    const precoBruto = precoOverride !== undefined ? precoOverride : base.preco;
+    const preco =
+      typeof precoBruto === 'number' && Number.isFinite(precoBruto) && precoBruto >= 0
+        ? Math.round(precoBruto * 100) / 100
+        : null;
+
+    snapshots.push({
+      id: base.id,
+      nome: base.nome,
+      duracao_min,
+      intervalo_min,
+      preco,
+    });
+  }
+
+  const duracaoTotalMin = calcularDuracaoTotalMin(
+    snapshots,
+    params.intervaloEntreMin ?? 0,
+  );
+  const precoCentavos = snapshots.reduce(
+    (acc, s) => acc + (typeof s.preco === 'number' ? Math.round(s.preco * 100) : 0),
+    0,
+  );
+
+  return {
+    snapshots,
+    duracaoTotalMin,
+    precoTotal: Math.round(precoCentavos) / 100,
+  };
+}
+
+function verificarIntervaloEmDiaEstabelecimento(params: {
+  dataBase: string;
+  horariosSalao: SiteHorarioItem[];
+  agendaCfg: Pick<SiteAgendaConfig, 'pausas' | 'dias_bloqueados'>;
+  iniMs: number;
+  fimMs: number;
+}): { ok: true } | { ok: false; motivo: string } {
+  const { dataBase, horariosSalao, agendaCfg, iniMs, fimMs } = params;
+
+  if (agendaCfg.dias_bloqueados.includes(dataBase)) {
+    return { ok: false, motivo: 'Esta data está bloqueada para agendamentos.' };
+  }
+
+  const exp = obterExpedienteParaData(horariosSalao, dataBase);
+  if (!exp || !exp.aberto) {
+    return { ok: false, motivo: 'Estabelecimento fechado nesta data.' };
+  }
+
+  const abreMin = parseHoraParaMinutos(exp.abre);
+  const fechaMin = parseHoraParaMinutos(exp.fecha);
+  if (abreMin === null || fechaMin === null || fechaMin === abreMin) {
+    return { ok: false, motivo: 'Horário de funcionamento inválido para esta data.' };
+  }
+
+  const ehVirada = fechaMin < abreMin;
+  const fechaEfetiva = ehVirada ? fechaMin + 1440 : fechaMin;
+  const expIniMs = spParaUtcComOffsetMinutos(dataBase, abreMin).getTime();
+  const expFimMs = spParaUtcComOffsetMinutos(dataBase, fechaEfetiva).getTime();
+
+  if (iniMs < expIniMs || fimMs > expFimMs) {
+    return { ok: false, motivo: 'Horário fora do expediente do estabelecimento.' };
+  }
+
+  for (const p of agendaCfg.pausas ?? []) {
+    let pIni = parseHoraParaMinutos(p.inicio);
+    let pFim = parseHoraParaMinutos(p.fim);
+    if (pIni !== null && pFim !== null && pFim !== pIni) {
+      if (ehVirada && pIni < abreMin) {
+        pIni += 1440;
+        pFim += 1440;
+      }
+      if (pFim < pIni) pFim += 1440;
+      const pIniUtc = spParaUtcComOffsetMinutos(dataBase, pIni);
+      const pFimUtc = spParaUtcComOffsetMinutos(dataBase, pFim);
+      if (
+        temConflito(
+          { inicio: new Date(iniMs), fim: new Date(fimMs) },
+          { inicio: pIniUtc, fim: pFimUtc },
+        )
+      ) {
+        return { ok: false, motivo: 'Horário coincide com uma pausa do estabelecimento.' };
+      }
+    }
+  }
+
+  return { ok: true };
+}
+
+export function validarEscalaIntervaloProfissional(params: {
+  horariosSalao: SiteHorarioItem[];
+  agendaCfg: Pick<SiteAgendaConfig, 'pausas' | 'dias_bloqueados'>;
+  profissional: Pick<Profissional, 'ativo' | 'excluido_em' | 'horarios'> | null;
+  inicio: Date | string;
+  fim: Date | string;
+}): string | null {
+  const iniDate = paraDate(params.inicio);
+  const fimDate = paraDate(params.fim);
+  if (
+    Number.isNaN(iniDate.getTime()) ||
+    Number.isNaN(fimDate.getTime()) ||
+    fimDate.getTime() <= iniDate.getTime()
+  ) {
+    return 'Intervalo de horário inválido.';
+  }
+
+  const iniMs = iniDate.getTime();
+  const fimMs = fimDate.getTime();
+  const spIni = obterPartesSaoPaulo(iniDate);
+  const dataIni = spIni.dataIso;
+  const dataOntem = somarDiasIso(dataIni, -1);
+
+  let dataExpediente = dataIni;
+  const checkHoje = verificarIntervaloEmDiaEstabelecimento({
+    dataBase: dataIni,
+    horariosSalao: params.horariosSalao,
+    agendaCfg: params.agendaCfg,
+    iniMs,
+    fimMs,
+  });
+
+  if (!checkHoje.ok) {
+    // Verifica se o intervalo faz parte do expediente de ontem que virou a meia-noite
+    const expOntem = obterExpedienteParaData(params.horariosSalao, dataOntem);
+    const oAbre = expOntem ? parseHoraParaMinutos(expOntem.abre) : null;
+    const oFecha = expOntem ? parseHoraParaMinutos(expOntem.fecha) : null;
+    const ontemVirou =
+      Boolean(expOntem?.aberto) && oAbre !== null && oFecha !== null && oFecha < oAbre;
+
+    if (ontemVirou) {
+      const checkOntem = verificarIntervaloEmDiaEstabelecimento({
+        dataBase: dataOntem,
+        horariosSalao: params.horariosSalao,
+        agendaCfg: params.agendaCfg,
+        iniMs,
+        fimMs,
+      });
+      if (checkOntem.ok) {
+        dataExpediente = dataOntem;
+      } else {
+        return checkOntem.motivo;
+      }
+    } else {
+      return checkHoje.motivo;
+    }
+  }
+
+  const prof = params.profissional;
+  if (!prof) {
+    return null;
+  }
+
+  if (!prof.ativo || prof.excluido_em) {
+    return 'Profissional indisponível para novos agendamentos.';
+  }
+
+  const cfgProf = prof.horarios;
+  if (
+    cfgProf.dias_bloqueados.includes(dataIni) ||
+    cfgProf.dias_bloqueados.includes(dataExpediente)
+  ) {
+    return 'Profissional indisponível nesta data (folga ou férias).';
+  }
+
+  for (const p of cfgProf.pausas ?? []) {
+    const pIni = parseHoraParaMinutos(p.inicio);
+    const pFim = parseHoraParaMinutos(p.fim);
+    if (pIni !== null && pFim !== null && pFim > pIni) {
+      const pIniUtc = spParaUtcComOffsetMinutos(dataIni, pIni);
+      const pFimUtc = spParaUtcComOffsetMinutos(dataIni, pFim);
+      if (temConflito({ inicio: iniDate, fim: fimDate }, { inicio: pIniUtc, fim: pFimUtc })) {
+        return 'Horário coincide com a pausa da profissional.';
+      }
+    }
+  }
+
+  if (!cfgProf.usar_horario_salao) {
+    const spDia = obterPartesSaoPaulo(spParaUtcDate(dataExpediente, '12:00'));
+    const chaveDia = DIAS_POR_INDICE[spDia.diaSemanaIndex];
+    const diaCfg = cfgProf.dias.find((d) => normalizarNomeDia(d.dia) === chaveDia);
+    if (!diaCfg || !diaCfg.aberto || diaCfg.turnos.length === 0) {
+      return 'Profissional não atende neste dia da semana.';
+    }
+
+    const cabeEmTurno = diaCfg.turnos.some((t) => {
+      const tIni = parseHoraParaMinutos(t.inicio);
+      const tFim = parseHoraParaMinutos(t.fim);
+      if (tIni === null || tFim === null || tFim <= tIni) return false;
+      const tIniMs = spParaUtcComOffsetMinutos(dataExpediente, tIni).getTime();
+      const tFimMs = spParaUtcComOffsetMinutos(dataExpediente, tFim).getTime();
+      return iniMs >= tIniMs && fimMs <= tFimMs;
+    });
+
+    if (!cabeEmTurno) {
+      return 'Horário fora do turno de trabalho da profissional.';
+    }
+  }
+
+  return null;
+}
+
+export interface GerarHorariosLivresEquipeResult {
+  slots: HorarioLivreSlot[];
+  semProfissionalCompativel: boolean;
+  motivoIndisponivel?: string;
+}
+
+export function gerarHorariosLivresEquipe(params: {
+  data: string;
+  horariosSalao: SiteHorarioItem[];
+  agendaCfg: SiteAgendaConfig;
+  servicosSite: SiteServicoItem[];
+  servicoIds: string[];
+  agendamentos: Array<{
+    inicio: Date | string;
+    fim: Date | string;
+    status?: AgendamentoStatus | string;
+    profissional_id?: string | null;
+  }>;
+  equipe: Profissional[];
+  profissionalIdSelecionado?: string | null;
+  agora?: Date;
+}): GerarHorariosLivresEquipeResult {
+  if (!params.servicoIds || params.servicoIds.length === 0) {
+    return { slots: [], semProfissionalCompativel: false };
+  }
+
+  const expediente = obterExpedienteParaData(params.horariosSalao, params.data);
+  const equipeAtiva = params.equipe
+    .filter((p) => p.ativo && !p.excluido_em)
+    .sort((a, b) => a.ordem - b.ordem);
+
+  // Site sem profissionais cadastrados no módulo de equipe -> regra global do estabelecimento
+  if (params.equipe.length === 0) {
+    let duracaoDefault = 0;
+    try {
+      duracaoDefault = resolverServicosComOverrides({
+        servicosSite: params.servicosSite,
+        servicoIds: params.servicoIds,
+        intervaloEntreMin: params.agendaCfg.intervalo_entre_min,
+      }).duracaoTotalMin;
+    } catch {
+      return { slots: [], semProfissionalCompativel: false };
+    }
+
+    const slots = gerarHorariosLivres({
+      data: params.data,
+      duracaoTotal: duracaoDefault,
+      expediente,
+      pausas: params.agendaCfg.pausas,
+      agendamentos: params.agendamentos,
+      passo: params.agendaCfg.passo_min,
+      antecedencia: params.agendaCfg.antecedencia_min,
+      limiteDias: params.agendaCfg.limite_dias,
+      bloqueios: params.agendaCfg.dias_bloqueados,
+      profissionalId: null,
+      agora: params.agora,
+    });
+    return { slots, semProfissionalCompativel: false };
+  }
+
+  if (equipeAtiva.length === 0) {
+    return {
+      slots: [],
+      semProfissionalCompativel: true,
+      motivoIndisponivel: 'Nenhuma profissional ativa disponível no momento.',
+    };
+  }
+
+  const gerarParaProfissional = (prof: Profissional): HorarioLivreSlot[] => {
+    const { duracaoTotalMin } = resolverServicosComOverrides({
+      servicosSite: params.servicosSite,
+      servicoIds: params.servicoIds,
+      intervaloEntreMin: params.agendaCfg.intervalo_entre_min,
+      profissional: prof,
+    });
+
+    const agsProf = params.agendamentos
+      .filter(
+        (ag) =>
+          ag.status !== 'cancelado' &&
+          (ag.profissional_id === prof.id || ag.profissional_id === prof.codigo_publico),
+      )
+      .map((ag) => ({ ...ag, profissional_id: prof.id }));
+
+    const brutos = gerarHorariosLivres({
+      data: params.data,
+      duracaoTotal: duracaoTotalMin,
+      expediente,
+      pausas: params.agendaCfg.pausas,
+      agendamentos: agsProf,
+      passo: params.agendaCfg.passo_min,
+      antecedencia: params.agendaCfg.antecedencia_min,
+      limiteDias: params.agendaCfg.limite_dias,
+      bloqueios: params.agendaCfg.dias_bloqueados,
+      profissionalId: prof.id,
+      agora: params.agora,
+    });
+
+    return brutos.filter(
+      (slot) =>
+        validarEscalaIntervaloProfissional({
+          horariosSalao: params.horariosSalao,
+          agendaCfg: params.agendaCfg,
+          profissional: prof,
+          inicio: slot.inicioIso,
+          fim: slot.fimIso,
+        }) === null,
+    );
+  };
+
+  if (params.profissionalIdSelecionado && params.profissionalIdSelecionado !== 'qualquer') {
+    const selecionada = equipeAtiva.find(
+      (p) =>
+        p.id === params.profissionalIdSelecionado ||
+        p.codigo_publico === params.profissionalIdSelecionado,
+    );
+    if (!selecionada) {
+      return {
+        slots: [],
+        semProfissionalCompativel: true,
+        motivoIndisponivel: 'Profissional indisponível para novos agendamentos.',
+      };
+    }
+
+    if (
+      !profissionalRealizaTodosServicos(
+        selecionada.servicos.map((v) => v.servico_id),
+        params.servicoIds,
+      )
+    ) {
+      return {
+        slots: [],
+        semProfissionalCompativel: true,
+        motivoIndisponivel: `${selecionada.nome} não realiza todos os serviços selecionados.`,
+      };
+    }
+
+    try {
+      return {
+        slots: gerarParaProfissional(selecionada),
+        semProfissionalCompativel: false,
+      };
+    } catch {
+      return { slots: [], semProfissionalCompativel: false };
+    }
+  }
+
+  // Modo "Qualquer profissional": filtra quem realiza TODOS os serviços selecionados juntos
+  const candidatas = equipeAtiva.filter((p) =>
+    profissionalRealizaTodosServicos(
+      p.servicos.map((v) => v.servico_id),
+      params.servicoIds,
+    ),
+  );
+
+  if (candidatas.length === 0) {
+    return {
+      slots: [],
+      semProfissionalCompativel: true,
+      motivoIndisponivel:
+        'Nenhuma profissional realiza todos os serviços selecionados juntos.',
+    };
+  }
+
+  const mapaSlots = new Map<string, HorarioLivreSlot>();
+  for (const cand of candidatas) {
+    try {
+      const slotsCand = gerarParaProfissional(cand);
+      for (const s of slotsCand) {
+        if (!mapaSlots.has(s.inicioIso)) {
+          mapaSlots.set(s.inicioIso, s);
+        }
+      }
+    } catch {
+      // Ignora erro de serviço inexistente na candidata
+    }
+  }
+
+  const slots = Array.from(mapaSlots.values()).sort(
+    (a, b) => new Date(a.inicioIso).getTime() - new Date(b.inicioIso).getTime(),
+  );
+
+  return { slots, semProfissionalCompativel: false };
+}
+
+const DIAS_CURTOS_PT: Record<string, string> = {
+  segunda: 'Seg',
+  terca: 'Ter',
+  quarta: 'Qua',
+  quinta: 'Qui',
+  sexta: 'Sex',
+  sabado: 'Sáb',
+  domingo: 'Dom',
+};
+
+/**
+ * Resume os horários da semana de forma compacta para a faixa rápida (ex.: "Seg a Sáb · 08:00 às 20:00").
+ */
+export function resumirHorariosCompacto(horarios: SiteHorarioItem[]): string {
+  const abertos = horarios.filter((h) => h.aberto && h.abre && h.fecha);
+  if (abertos.length === 0) return 'Consulte nossos horários';
+
+  const rotuloDia = (d: string) => DIAS_CURTOS_PT[normalizarNomeDia(d)] ?? d.slice(0, 3);
+  const primeiro = abertos[0];
+  const ultimo = abertos[abertos.length - 1];
+  const todosMesmoHorario = abertos.every(
+    (h) => h.abre === primeiro.abre && h.fecha === primeiro.fecha,
+  );
+
+  if (todosMesmoHorario && abertos.length > 1) {
+    return `${rotuloDia(primeiro.dia)} a ${rotuloDia(ultimo.dia)} · ${primeiro.abre} às ${primeiro.fecha}`;
+  }
+  return `${rotuloDia(primeiro.dia)} ${primeiro.abre}–${primeiro.fecha} (${abertos.length} dias)`;
 }
 
 /**

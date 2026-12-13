@@ -3,15 +3,16 @@ import {
   AGENDA_CONFIG_PADRAO,
   calcularDuracaoTotalMin,
   calcularFim,
-  clampDuracaoMin,
   diffDiasCalendario,
-  obterExpedienteParaData,
+  gerarHorariosLivresEquipe,
   obterPartesSaoPaulo,
-  parseHoraParaMinutos,
-  somarDiasIso,
-  spParaUtcDate,
+  profissionalRealizaTodosServicos,
+  resolverServicosComOverrides,
   temConflito,
+  validarEscalaIntervaloProfissional,
+  type GerarHorariosLivresEquipeResult,
 } from '../lib/agenda';
+import { calcularSnapshotComissao } from '../lib/comissao';
 import { extrairDigitos, obterMensagemErroSegura, registrarErroSeguro } from '../lib/metricas';
 import { appMode, supabase } from '../lib/supabase';
 import { SiteConfigSchema, normalizarSlug, validarSlug } from '../sites/schema';
@@ -20,9 +21,14 @@ import type {
   AgendamentoServicoSnapshot,
   AgendamentoStatus,
   HorarioLivreSlot,
+  Profissional,
   SiteAgendaConfig,
   SiteGerado,
 } from '../sites/types';
+import {
+  garantirSeedLegadoLocal,
+  lerProfissionaisLocais,
+} from './profissionaisRepo';
 
 const STORAGE_AGENDAMENTOS_KEY = 'visaoweb:agendamentos';
 const STORAGE_SITES_KEY = 'visaoweb:sites';
@@ -46,6 +52,10 @@ const AgendamentoArmazenadoSchema = z.object({
   servicos: z.array(AgendamentoSnapshotSchema).min(1).max(12),
   duracao_total_min: z.coerce.number().int().min(5).max(2000),
   preco_total: z.coerce.number().finite().min(0).max(1_000_000_000).default(0),
+  valor_servico: z.union([z.null(), z.coerce.number().finite().min(0)]).optional().default(null),
+  comissao_percent: z.union([z.null(), z.coerce.number().finite().min(0).max(100)]).optional().default(null),
+  comissao_valor: z.union([z.null(), z.coerce.number().finite().min(0)]).optional().default(null),
+  comissao_paga: z.boolean().optional().default(false),
   inicio: z.string().min(1),
   fim: z.string().min(1),
   status: z.enum(['confirmado', 'cancelado', 'concluido', 'faltou']),
@@ -92,7 +102,6 @@ export async function hashCodigoSecreto(codigo: string): Promise<string> {
     const digest = await crypto.subtle.digest('SHA-256', encoded);
     return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
   }
-  // Fallback determinístico caso crypto.subtle não exista no ambiente
   let h1 = 0x811c9dc5;
   for (let i = 0; i < limpo.length; i++) {
     h1 ^= limpo.charCodeAt(i);
@@ -198,141 +207,145 @@ function normalizarNomeCliente(nomeBruto: string): string {
   return limpo;
 }
 
-function resolverServicosSnapshot(
-  site: SiteGerado,
-  servicoIds: string[],
-  intervaloEntreMin: number,
-): {
-  snapshots: AgendamentoServicoSnapshot[];
-  duracaoTotalMin: number;
-  precoTotal: number;
-} {
-  if (!Array.isArray(servicoIds) || servicoIds.length === 0) {
-    throw new Error('Selecione pelo menos um serviço.');
-  }
-  const unicos = Array.from(new Set(servicoIds.map((id) => String(id).trim()).filter(Boolean)));
-  if (unicos.length === 0) {
-    throw new Error('Selecione pelo menos um serviço.');
+function validarAntecedenciaELimite(params: {
+  agendaCfg: SiteAgendaConfig;
+  inicio: Date;
+  agora: Date;
+}): void {
+  const { agendaCfg, inicio, agora } = params;
+  const spIni = obterPartesSaoPaulo(inicio);
+  const hojeSP = obterPartesSaoPaulo(agora).dataIso;
+  const diffDias = diffDiasCalendario(spIni.dataIso, hojeSP);
+  if (!Number.isFinite(diffDias) || diffDias < 0 || diffDias > agendaCfg.limite_dias) {
+    throw new Error(`Agendamentos disponíveis apenas para os próximos ${agendaCfg.limite_dias} dia(s).`);
   }
 
-  const snapshots: AgendamentoServicoSnapshot[] = [];
-  for (const id of unicos) {
-    const srv = site.config.servicos.find((s) => s.id === id);
-    if (!srv) {
-      throw new Error('Um ou mais serviços selecionados não existem neste site.');
+  const minPermitido = agora.getTime() + agendaCfg.antecedencia_min * 60_000;
+  if (inicio.getTime() < minPermitido) {
+    throw new Error(
+      `Este horário exige antecedência mínima de ${agendaCfg.antecedencia_min} minuto(s).`,
+    );
+  }
+}
+
+/**
+ * Converte um Agendamento armazenado em DTO público seguro:
+ * - Substitui `profissional_id` interno (UUID) pelo `codigo_publico`
+ * - Remove `token_hash` e todos os campos financeiros de comissão
+ */
+function sanitizarAgendamentoPublico(
+  ag: Agendamento,
+  profCodigoPublico?: string | null,
+): Agendamento {
+  return {
+    id: ag.id,
+    site_id: ag.site_id,
+    profissional_id: profCodigoPublico ?? null,
+    profissional_nome: ag.profissional_nome ?? null,
+    nome_cliente: ag.nome_cliente,
+    telefone: ag.telefone,
+    servicos: ag.servicos.map((s) => ({ ...s })),
+    duracao_total_min: ag.duracao_total_min,
+    preco_total: ag.preco_total,
+    inicio: ag.inicio,
+    fim: ag.fim,
+    status: ag.status,
+    observacao: ag.observacao,
+    created_at: ag.created_at,
+  };
+}
+
+function conflitaComProfissional(
+  ag: Pick<Agendamento, 'profissional_id' | 'inicio' | 'fim' | 'status'>,
+  prof: Pick<Profissional, 'id' | 'codigo_publico'>,
+  intervalo: { inicio: Date; fim: Date },
+): boolean {
+  if (ag.status === 'cancelado') return false;
+  const pertence =
+    (ag.profissional_id ?? null) === prof.id ||
+    (ag.profissional_id ?? null) === prof.codigo_publico;
+  return pertence && temConflito(intervalo, ag);
+}
+
+export async function listarHorariosLivresPublicoDetalhado(params: {
+  slug?: string;
+  siteId?: string;
+  data: string;
+  servicoIds: string[];
+  profissionalId?: string | null;
+  agora?: Date;
+}): Promise<GerarHorariosLivresEquipeResult> {
+  if (appMode === 'local') {
+    const site = buscarSiteLocalPorSlugOuId({ slug: params.slug, siteId: params.siteId });
+    if (!site || !site.publicado) {
+      return { slots: [], semProfissionalCompativel: false };
     }
-    snapshots.push({
-      id: srv.id,
-      nome: srv.nome,
-      duracao_min: clampDuracaoMin(srv.duracao_min, 30),
-      intervalo_min: Math.max(0, Math.min(30, Math.trunc(Number(srv.intervalo_min ?? 0)))),
-      preco: srv.preco ?? null,
+    if (clienteEstaAtivoLocal(site.cliente_id) === 'suspenso') {
+      return { slots: [], semProfissionalCompativel: false };
+    }
+
+    const agendaCfg = obterAgendaConfig(site);
+    const equipe = garantirSeedLegadoLocal(site);
+    const agendamentosSite = lerAgendamentosLocais().filter((ag) => ag.site_id === site.id);
+    const profReq =
+      params.profissionalId === 'qualquer' ? null : (params.profissionalId ?? null);
+
+    // No fluxo público, aceita somente codigo_publico (não aceita UUID interno direto)
+    let profInternoResolvido: string | null = null;
+    if (profReq) {
+      const encontrado = equipe.find((p) => p.codigo_publico === profReq && p.ativo && !p.excluido_em);
+      if (!encontrado) {
+        return {
+          slots: [],
+          semProfissionalCompativel: true,
+          motivoIndisponivel: 'Profissional indisponível para novos agendamentos.',
+        };
+      }
+      profInternoResolvido = encontrado.id;
+    }
+
+    return gerarHorariosLivresEquipe({
+      data: params.data,
+      horariosSalao: site.config.horarios,
+      agendaCfg,
+      servicosSite: site.config.servicos,
+      servicoIds: params.servicoIds,
+      agendamentos: agendamentosSite,
+      equipe,
+      profissionalIdSelecionado: profInternoResolvido,
+      agora: params.agora,
     });
   }
 
-  const duracaoTotalMin = calcularDuracaoTotalMin(snapshots, intervaloEntreMin);
-  const precoTotal =
-    Math.round(
-      snapshots.reduce((acc, s) => acc + (typeof s.preco === 'number' ? s.preco : 0), 0) * 100,
-    ) / 100;
+  if (!supabase || !params.slug) {
+    return { slots: [], semProfissionalCompativel: false };
+  }
+  const slugLimpo = normalizarSlug(params.slug);
+  if (!validarSlug(slugLimpo).valido) {
+    return { slots: [], semProfissionalCompativel: false };
+  }
+  const profRpc =
+    params.profissionalId === 'qualquer' ? null : (params.profissionalId ?? null);
 
-  return { snapshots, duracaoTotalMin, precoTotal };
-}
+  const { data, error } = await supabase.rpc('get_horarios_livres', {
+    _slug: slugLimpo,
+    _data: params.data,
+    _servico_ids: params.servicoIds,
+    _profissional_id: profRpc,
+  });
 
-function validarJanelaExpedienteEPausas(params: {
-  site: SiteGerado;
-  agendaCfg: SiteAgendaConfig;
-  inicio: Date;
-  fim: Date;
-  agora: Date;
-  exigirAntecedencia?: boolean;
-}): void {
-  const { site, agendaCfg, inicio, fim, agora, exigirAntecedencia = true } = params;
-  const spIni = obterPartesSaoPaulo(inicio);
-  const spFim = obterPartesSaoPaulo(fim);
-  const hojeSP = obterPartesSaoPaulo(agora).dataIso;
-
-  if (exigirAntecedencia) {
-    const diffDias = diffDiasCalendario(spIni.dataIso, hojeSP);
-    if (!Number.isFinite(diffDias) || diffDias < 0 || diffDias > agendaCfg.limite_dias) {
-      throw new Error(`Agendamentos disponíveis apenas para os próximos ${agendaCfg.limite_dias} dia(s).`);
-    }
-
-    const minPermitido = agora.getTime() + agendaCfg.antecedencia_min * 60_000;
-    if (inicio.getTime() < minPermitido) {
-      throw new Error(
-        `Este horário exige antecedência mínima de ${agendaCfg.antecedencia_min} minuto(s).`,
-      );
-    }
+  if (error) {
+    registrarErroSeguro('get_horarios_livres', error);
+    return { slots: [], semProfissionalCompativel: false };
   }
 
-  const resolverJanelaDia = (dataBaseIso: string) => {
-    if (agendaCfg.dias_bloqueados.includes(dataBaseIso)) return null;
-    const exp = obterExpedienteParaData(site.config.horarios, dataBaseIso);
-    if (!exp || !exp.aberto) return null;
-    const aMin = parseHoraParaMinutos(exp.abre);
-    const fMin = parseHoraParaMinutos(exp.fecha);
-    if (aMin === null || fMin === null || fMin === aMin) return null;
-    const ehVirada = fMin < aMin;
-    const dataFim = ehVirada ? somarDiasIso(dataBaseIso, 1) : dataBaseIso;
-    return {
-      dataBaseIso,
-      abreMin: aMin,
-      ehVirada,
-      expInicio: spParaUtcDate(dataBaseIso, exp.abre),
-      expFim: spParaUtcDate(dataFim, exp.fecha),
-    };
-  };
-
-  const janelaHoje = resolverJanelaDia(spIni.dataIso);
-  let janelaAtiva =
-    janelaHoje &&
-    inicio.getTime() >= janelaHoje.expInicio.getTime() &&
-    fim.getTime() <= janelaHoje.expFim.getTime()
-      ? janelaHoje
-      : null;
-
-  if (!janelaAtiva) {
-    const ontemIso = somarDiasIso(spIni.dataIso, -1);
-    const janelaOntem = resolverJanelaDia(ontemIso);
-    if (
-      janelaOntem &&
-      janelaOntem.ehVirada &&
-      inicio.getTime() >= janelaOntem.expInicio.getTime() &&
-      fim.getTime() <= janelaOntem.expFim.getTime()
-    ) {
-      janelaAtiva = janelaOntem;
-    }
-  }
-
-  if (!janelaAtiva) {
-    if (agendaCfg.dias_bloqueados.includes(spIni.dataIso)) {
-      throw new Error('Não há atendimento nesta data (dia bloqueado).');
-    }
-    const exp = obterExpedienteParaData(site.config.horarios, spIni.dataIso);
-    if (!exp || !exp.aberto) {
-      throw new Error('O estabelecimento está fechado neste dia da semana.');
-    }
-    throw new Error('O serviço selecionado ultrapassa o horário de funcionamento.');
-  }
-
-  for (const p of agendaCfg.pausas) {
-    const pIniMin = parseHoraParaMinutos(p.inicio);
-    const pFimMin = parseHoraParaMinutos(p.fim);
-    if (pIniMin !== null && pFimMin !== null && pFimMin !== pIniMin) {
-      const dataIniPausa =
-        janelaAtiva.ehVirada && pIniMin < janelaAtiva.abreMin
-          ? somarDiasIso(janelaAtiva.dataBaseIso, 1)
-          : janelaAtiva.dataBaseIso;
-      const dataFimPausa =
-        pFimMin < pIniMin ? somarDiasIso(dataIniPausa, 1) : dataIniPausa;
-      const pIniUtc = spParaUtcDate(dataIniPausa, p.inicio);
-      const pFimUtc = spParaUtcDate(dataFimPausa, p.fim);
-      if (temConflito({ inicio, fim }, { inicio: pIniUtc, fim: pFimUtc })) {
-        throw new Error('O horário selecionado invade o intervalo de pausa do estabelecimento.');
-      }
-    }
-  }
+  const rows = Array.isArray(data) ? data : [];
+  const slots: HorarioLivreSlot[] = rows.map((r: { hora: string; inicio: string; fim: string }) => ({
+    hora: String(r.hora),
+    inicioIso: String(r.inicio),
+    fimIso: String(r.fim),
+  }));
+  return { slots, semProfissionalCompativel: false };
 }
 
 export async function listarHorariosLivresPublico(params: {
@@ -343,58 +356,8 @@ export async function listarHorariosLivresPublico(params: {
   profissionalId?: string | null;
   agora?: Date;
 }): Promise<HorarioLivreSlot[]> {
-  if (appMode === 'local') {
-    const site = buscarSiteLocalPorSlugOuId({ slug: params.slug, siteId: params.siteId });
-    if (!site || !site.publicado) return [];
-    if (clienteEstaAtivoLocal(site.cliente_id) === 'suspenso') return [];
-
-    const agendaCfg = obterAgendaConfig(site);
-    const { duracaoTotalMin } = resolverServicosSnapshot(
-      site,
-      params.servicoIds,
-      agendaCfg.intervalo_entre_min,
-    );
-    const expediente = obterExpedienteParaData(site.config.horarios, params.data);
-    const agendamentosSite = lerAgendamentosLocais().filter((ag) => ag.site_id === site.id);
-
-    const { gerarHorariosLivres } = await import('../lib/agenda');
-    return gerarHorariosLivres({
-      data: params.data,
-      duracaoTotal: duracaoTotalMin,
-      expediente,
-      pausas: agendaCfg.pausas,
-      agendamentos: agendamentosSite,
-      passo: agendaCfg.passo_min,
-      antecedencia: agendaCfg.antecedencia_min,
-      limiteDias: agendaCfg.limite_dias,
-      bloqueios: agendaCfg.dias_bloqueados,
-      profissionalId: params.profissionalId ?? null,
-      agora: params.agora,
-    });
-  }
-
-  if (!supabase || !params.slug) return [];
-  const slugLimpo = normalizarSlug(params.slug);
-  if (!validarSlug(slugLimpo).valido) return [];
-
-  const { data, error } = await supabase.rpc('get_horarios_livres', {
-    _slug: slugLimpo,
-    _data: params.data,
-    _servico_ids: params.servicoIds,
-    _profissional_id: params.profissionalId ?? null,
-  });
-
-  if (error) {
-    registrarErroSeguro('get_horarios_livres', error);
-    return [];
-  }
-
-  const rows = Array.isArray(data) ? data : [];
-  return rows.map((r: { hora: string; inicio: string; fim: string }) => ({
-    hora: String(r.hora),
-    inicioIso: String(r.inicio),
-    fimIso: String(r.fim),
-  }));
+  const res = await listarHorariosLivresPublicoDetalhado(params);
+  return res.slots;
 }
 
 export async function criarAgendamentoPublico(params: {
@@ -406,8 +369,12 @@ export async function criarAgendamentoPublico(params: {
   telefone: string;
   profissionalId?: string | null;
   observacao?: string;
+  honeypot?: string;
   agora?: Date;
 }): Promise<{ agendamento: Agendamento; codigo_cancelamento: string }> {
+  if (typeof params.honeypot === 'string' && params.honeypot.trim().length > 0) {
+    throw new Error('Solicitação recusada pela verificação de segurança.');
+  }
   const nomeCliente = normalizarNomeCliente(params.nomeCliente);
   const telefone = normalizarTelefoneAgendamento(params.telefone);
   const observacao = String(params.observacao ?? '').trim().slice(0, 200);
@@ -415,14 +382,15 @@ export async function criarAgendamentoPublico(params: {
   if (Number.isNaN(inicioDate.getTime())) {
     throw new Error('Horário de início inválido.');
   }
+  const profReq =
+    params.profissionalId === 'qualquer' ? null : (params.profissionalId ?? null);
 
   if (appMode === 'local') {
     const sitePre = buscarSiteLocalPorSlugOuId({ slug: params.slug, siteId: params.siteId });
     if (!sitePre) {
       throw new Error('Site não encontrado para agendamento.');
     }
-    const profId = params.profissionalId ?? null;
-    const lockKey = `${sitePre.id}:${profId ?? 'geral'}`;
+    const lockKey = sitePre.id;
 
     return withBookingLock(lockKey, async () => {
       const site = buscarSiteLocalPorSlugOuId({ siteId: sitePre.id });
@@ -434,28 +402,17 @@ export async function criarAgendamentoPublico(params: {
       }
 
       const agendaCfg = obterAgendaConfig(site);
-      const { snapshots, duracaoTotalMin, precoTotal } = resolverServicosSnapshot(
-        site,
-        params.servicoIds,
-        agendaCfg.intervalo_entre_min,
-      );
-
+      const equipe = garantirSeedLegadoLocal(site);
+      const equipeAtiva = equipe
+        .filter((p) => p.ativo && !p.excluido_em)
+        .sort((a, b) => a.ordem - b.ordem);
       const agora = params.agora ? new Date(params.agora.getTime()) : new Date();
-      const fimDate = calcularFim(inicioDate, duracaoTotalMin);
 
-      validarJanelaExpedienteEPausas({
-        site,
-        agendaCfg,
-        inicio: inicioDate,
-        fim: fimDate,
-        agora,
-        exigirAntecedencia: true,
-      });
+      validarAntecedenciaELimite({ agendaCfg, inicio: inicioDate, agora });
 
       const todos = lerAgendamentosLocais();
       const doSite = todos.filter((ag) => ag.site_id === site.id && ag.status !== 'cancelado');
 
-      // Limite de abuso: no máximo 3 agendamentos futuros ativos por telefone por site
       const futurosTelefone = doSite.filter(
         (ag) => ag.telefone === telefone && new Date(ag.fim).getTime() > agora.getTime(),
       );
@@ -465,33 +422,177 @@ export async function criarAgendamentoPublico(params: {
         );
       }
 
-      // Trava contra sobreposição por site e profissional
-      const conflito = doSite.some(
-        (ag) =>
-          (ag.profissional_id ?? null) === profId &&
-          temConflito({ inicio: inicioDate, fim: fimDate }, ag),
-      );
-      if (conflito) {
-        throw new Error('Esse horário acabou de ser ocupado, escolha outro.');
-      }
+      let profEscolhida: Profissional | null = null;
+      let snapshots: AgendamentoServicoSnapshot[];
+      let duracaoTotalMin: number;
+      let precoTotal: number;
+      let fimDate: Date;
 
-      const profObj = profId
-        ? agendaCfg.profissionais.find((p) => p.id === profId) ?? null
-        : null;
+      if (profReq) {
+        // Garante isolamento entre sites e bloqueia inativas/excluídas
+        const encontrada = equipe.find((p) => p.codigo_publico === profReq);
+        if (!encontrada || encontrada.site_id !== site.id || !encontrada.ativo || encontrada.excluido_em) {
+          throw new Error('Profissional selecionada não está disponível neste site.');
+        }
+
+        if (
+          !profissionalRealizaTodosServicos(
+            encontrada.servicos.map((v) => v.servico_id),
+            params.servicoIds,
+          )
+        ) {
+          throw new Error('A profissional selecionada não realiza todos os serviços escolhidos.');
+        }
+
+        const resSrv = resolverServicosComOverrides({
+          servicosSite: site.config.servicos,
+          servicoIds: params.servicoIds,
+          intervaloEntreMin: agendaCfg.intervalo_entre_min,
+          profissional: encontrada,
+        });
+        snapshots = resSrv.snapshots;
+        duracaoTotalMin = resSrv.duracaoTotalMin;
+        precoTotal = resSrv.precoTotal;
+        fimDate = calcularFim(inicioDate, duracaoTotalMin);
+
+        const erroEscala = validarEscalaIntervaloProfissional({
+          horariosSalao: site.config.horarios,
+          agendaCfg,
+          profissional: encontrada,
+          inicio: inicioDate,
+          fim: fimDate,
+        });
+        if (erroEscala) {
+          throw new Error(erroEscala);
+        }
+
+        const conflito = doSite.some((ag) =>
+          conflitaComProfissional(ag, encontrada, { inicio: inicioDate, fim: fimDate }),
+        );
+        if (conflito) {
+          throw new Error('Esse horário acabou de ser ocupado, escolha outro.');
+        }
+        profEscolhida = encontrada;
+      } else if (equipe.length > 0) {
+        if (equipeAtiva.length === 0) {
+          throw new Error('Nenhuma profissional ativa disponível no momento.');
+        }
+        const candidatas = equipeAtiva.filter((p) =>
+          profissionalRealizaTodosServicos(
+            p.servicos.map((v) => v.servico_id),
+            params.servicoIds,
+          ),
+        );
+        if (candidatas.length === 0) {
+          throw new Error(
+            'Nenhuma profissional realiza todos os serviços selecionados juntos.',
+          );
+        }
+
+        let primeiroErroEscala: string | null = null;
+        let achouLivre: {
+          prof: Profissional;
+          snapshots: AgendamentoServicoSnapshot[];
+          duracaoTotalMin: number;
+          precoTotal: number;
+          fimDate: Date;
+        } | null = null;
+
+        for (const cand of candidatas) {
+          const resCand = resolverServicosComOverrides({
+            servicosSite: site.config.servicos,
+            servicoIds: params.servicoIds,
+            intervaloEntreMin: agendaCfg.intervalo_entre_min,
+            profissional: cand,
+          });
+          const fimCand = calcularFim(inicioDate, resCand.duracaoTotalMin);
+          const erroEscala = validarEscalaIntervaloProfissional({
+            horariosSalao: site.config.horarios,
+            agendaCfg,
+            profissional: cand,
+            inicio: inicioDate,
+            fim: fimCand,
+          });
+          if (erroEscala) {
+            if (!primeiroErroEscala) primeiroErroEscala = erroEscala;
+            continue;
+          }
+          const conflito = doSite.some((ag) =>
+            conflitaComProfissional(ag, cand, { inicio: inicioDate, fim: fimCand }),
+          );
+          if (!conflito) {
+            achouLivre = {
+              prof: cand,
+              snapshots: resCand.snapshots,
+              duracaoTotalMin: resCand.duracaoTotalMin,
+              precoTotal: resCand.precoTotal,
+              fimDate: fimCand,
+            };
+            break;
+          }
+        }
+
+        if (!achouLivre) {
+          throw new Error(
+            primeiroErroEscala || 'Esse horário acabou de ser ocupado, escolha outro.',
+          );
+        }
+
+        profEscolhida = achouLivre.prof;
+        snapshots = achouLivre.snapshots;
+        duracaoTotalMin = achouLivre.duracaoTotalMin;
+        precoTotal = achouLivre.precoTotal;
+        fimDate = achouLivre.fimDate;
+      } else {
+        // Site sem equipe cadastrada: usa regras do estabelecimento
+        const resSrv = resolverServicosComOverrides({
+          servicosSite: site.config.servicos,
+          servicoIds: params.servicoIds,
+          intervaloEntreMin: agendaCfg.intervalo_entre_min,
+        });
+        snapshots = resSrv.snapshots;
+        duracaoTotalMin = resSrv.duracaoTotalMin;
+        precoTotal = resSrv.precoTotal;
+        fimDate = calcularFim(inicioDate, duracaoTotalMin);
+
+        const erroEscala = validarEscalaIntervaloProfissional({
+          horariosSalao: site.config.horarios,
+          agendaCfg,
+          profissional: null,
+          inicio: inicioDate,
+          fim: fimDate,
+        });
+        if (erroEscala) {
+          throw new Error(erroEscala);
+        }
+
+        const conflito = doSite.some(
+          (ag) =>
+            (ag.profissional_id ?? null) === null &&
+            temConflito({ inicio: inicioDate, fim: fimDate }, ag),
+        );
+        if (conflito) {
+          throw new Error('Esse horário acabou de ser ocupado, escolha outro.');
+        }
+      }
 
       const codigo = gerarCodigoSecreto();
       const tokenHash = await hashCodigoSecreto(codigo);
 
-      const novo: Agendamento = {
+      const novoArmazenado: Agendamento = {
         id: gerarIdLocal(),
         site_id: site.id,
-        profissional_id: profId,
-        profissional_nome: profObj?.nome ?? null,
+        profissional_id: profEscolhida ? profEscolhida.id : null,
+        profissional_nome: profEscolhida ? profEscolhida.nome : null,
         nome_cliente: nomeCliente,
         telefone,
         servicos: snapshots,
         duracao_total_min: duracaoTotalMin,
         preco_total: precoTotal,
+        valor_servico: null,
+        comissao_percent: null,
+        comissao_valor: null,
+        comissao_paga: false,
         inicio: inicioDate.toISOString(),
         fim: fimDate.toISOString(),
         status: 'confirmado',
@@ -500,8 +601,14 @@ export async function criarAgendamentoPublico(params: {
         created_at: agora.toISOString(),
       };
 
-      salvarAgendamentosLocais([novo, ...todos]);
-      return { agendamento: novo, codigo_cancelamento: codigo };
+      salvarAgendamentosLocais([novoArmazenado, ...todos]);
+      return {
+        agendamento: sanitizarAgendamentoPublico(
+          novoArmazenado,
+          profEscolhida?.codigo_publico ?? null,
+        ),
+        codigo_cancelamento: codigo,
+      };
     });
   }
 
@@ -516,7 +623,7 @@ export async function criarAgendamentoPublico(params: {
     _inicio: inicioDate.toISOString(),
     _nome: nomeCliente,
     _telefone: telefone,
-    _profissional_id: params.profissionalId ?? null,
+    _profissional_id: profReq,
     _observacao: observacao,
   });
 
@@ -533,24 +640,12 @@ export async function criarAgendamentoPublico(params: {
   const row = (Array.isArray(data) ? data[0] : data) as {
     agendamento?: Agendamento;
     codigo_cancelamento?: string;
-    id?: string;
-    site_id?: string;
-    profissional_id?: string | null;
-    nome_cliente?: string;
-    telefone?: string;
-    servicos?: AgendamentoServicoSnapshot[];
-    duracao_total_min?: number;
-    preco_total?: number;
-    inicio?: string;
-    fim?: string;
-    status?: AgendamentoStatus;
-    observacao?: string;
-    created_at?: string;
+    profissional_codigo?: string | null;
   };
 
   const ag = row.agendamento ?? AgendamentoArmazenadoSchema.parse(row);
   return {
-    agendamento: ag,
+    agendamento: sanitizarAgendamentoPublico(ag, row.profissional_codigo ?? ag.profissional_id),
     codigo_cancelamento: String(row.codigo_cancelamento ?? ''),
   };
 }
@@ -578,11 +673,22 @@ export async function cancelarAgendamentoPorCodigo(params: {
       throw new Error('Código inválido ou agendamento já cancelado.');
     }
 
-    const atualizado: Agendamento = { ...todos[idx], status: 'cancelado' };
+    const atualizado: Agendamento = {
+      ...todos[idx],
+      status: 'cancelado',
+      valor_servico: null,
+      comissao_percent: null,
+      comissao_valor: null,
+      comissao_paga: false,
+    };
     const proximos = [...todos];
     proximos[idx] = atualizado;
     salvarAgendamentosLocais(proximos);
-    return atualizado;
+
+    const prof = atualizado.profissional_id
+      ? lerProfissionaisLocais().find((p) => p.id === atualizado.profissional_id)
+      : undefined;
+    return sanitizarAgendamentoPublico(atualizado, prof?.codigo_publico ?? null);
   }
 
   if (!supabase || !params.slug) {
@@ -601,7 +707,8 @@ export async function cancelarAgendamentoPorCodigo(params: {
   }
 
   const row = Array.isArray(data) ? data[0] : data;
-  return AgendamentoArmazenadoSchema.parse(row);
+  const ag = AgendamentoArmazenadoSchema.parse(row);
+  return sanitizarAgendamentoPublico(ag, ag.profissional_id);
 }
 
 export async function remarcarAgendamentoPorCodigo(params: {
@@ -629,7 +736,7 @@ export async function remarcarAgendamentoPorCodigo(params: {
     }
 
     const hash = await hashCodigoSecreto(codigoLimpo);
-    const lockKey = `${site.id}:${params.profissionalId ?? 'geral'}`;
+    const lockKey = site.id;
 
     return withBookingLock(lockKey, async () => {
       const todos = lerAgendamentosLocais();
@@ -641,44 +748,183 @@ export async function remarcarAgendamentoPorCodigo(params: {
       }
 
       const atual = todos[idx];
-      const profId =
-        params.profissionalId !== undefined ? params.profissionalId : atual.profissional_id;
+      const equipe = garantirSeedLegadoLocal(site);
+      const equipeAtiva = equipe
+        .filter((p) => p.ativo && !p.excluido_em)
+        .sort((a, b) => a.ordem - b.ordem);
       const agendaCfg = obterAgendaConfig(site);
-      const novoFim = calcularFim(novoInicio, atual.duracao_total_min);
       const agora = params.agora ? new Date(params.agora.getTime()) : new Date();
 
-      validarJanelaExpedienteEPausas({
-        site,
-        agendaCfg,
-        inicio: novoInicio,
-        fim: novoFim,
-        agora,
-        exigirAntecedencia: true,
-      });
+      validarAntecedenciaELimite({ agendaCfg, inicio: novoInicio, agora });
 
-      const conflito = todos.some(
-        (ag) =>
-          ag.id !== atual.id &&
-          ag.site_id === site.id &&
-          ag.status !== 'cancelado' &&
-          (ag.profissional_id ?? null) === (profId ?? null) &&
-          temConflito({ inicio: novoInicio, fim: novoFim }, ag),
+      const outrosAtivos = todos.filter(
+        (ag) => ag.id !== atual.id && ag.site_id === site.id && ag.status !== 'cancelado',
       );
-      if (conflito) {
-        throw new Error('Esse horário acabou de ser ocupado, escolha outro.');
+
+      const servicosIds = atual.servicos.map((s) => s.id);
+
+      let profRequisitadaCodigo: string | null = null;
+      if (params.profissionalId === 'qualquer') {
+        profRequisitadaCodigo = null;
+      } else if (params.profissionalId !== undefined && params.profissionalId !== null) {
+        profRequisitadaCodigo = params.profissionalId;
+      } else if (atual.profissional_id) {
+        const profAtual = equipe.find((p) => p.id === atual.profissional_id);
+        profRequisitadaCodigo = profAtual?.codigo_publico ?? atual.profissional_id;
+      }
+
+      let profEscolhida: Profissional | null = null;
+      let novoFim = calcularFim(novoInicio, atual.duracao_total_min);
+      let novoSnapshots = atual.servicos;
+      let novaDuracao = atual.duracao_total_min;
+      let novoPreco = atual.preco_total;
+
+      if (profRequisitadaCodigo) {
+        const encontrada = equipe.find(
+          (p) =>
+            p.codigo_publico === profRequisitadaCodigo || p.id === profRequisitadaCodigo,
+        );
+        if (!encontrada || encontrada.site_id !== site.id || !encontrada.ativo || encontrada.excluido_em) {
+          throw new Error('Profissional indisponível para remarcação.');
+        }
+        if (
+          !profissionalRealizaTodosServicos(
+            encontrada.servicos.map((v) => v.servico_id),
+            servicosIds,
+          )
+        ) {
+          throw new Error('A profissional selecionada não realiza os serviços deste agendamento.');
+        }
+        const resSrv = resolverServicosComOverrides({
+          servicosSite: site.config.servicos,
+          servicoIds: servicosIds,
+          intervaloEntreMin: agendaCfg.intervalo_entre_min,
+          profissional: encontrada,
+        });
+        novoSnapshots = resSrv.snapshots;
+        novaDuracao = resSrv.duracaoTotalMin;
+        novoPreco = resSrv.precoTotal;
+        novoFim = calcularFim(novoInicio, novaDuracao);
+
+        const erroEscala = validarEscalaIntervaloProfissional({
+          horariosSalao: site.config.horarios,
+          agendaCfg,
+          profissional: encontrada,
+          inicio: novoInicio,
+          fim: novoFim,
+        });
+        if (erroEscala) throw new Error(erroEscala);
+
+        if (
+          outrosAtivos.some((ag) =>
+            conflitaComProfissional(ag, encontrada, { inicio: novoInicio, fim: novoFim }),
+          )
+        ) {
+          throw new Error('Esse horário acabou de ser ocupado, escolha outro.');
+        }
+        profEscolhida = encontrada;
+      } else if (equipe.length > 0) {
+        const candidatas = equipeAtiva.filter((p) =>
+          profissionalRealizaTodosServicos(
+            p.servicos.map((v) => v.servico_id),
+            servicosIds,
+          ),
+        );
+        if (candidatas.length === 0) {
+          throw new Error('Nenhuma profissional ativa disponível para estes serviços.');
+        }
+        let achou: {
+          prof: Profissional;
+          snapshots: AgendamentoServicoSnapshot[];
+          duracaoTotalMin: number;
+          precoTotal: number;
+          fim: Date;
+        } | null = null;
+        for (const cand of candidatas) {
+          const resCand = resolverServicosComOverrides({
+            servicosSite: site.config.servicos,
+            servicoIds: servicosIds,
+            intervaloEntreMin: agendaCfg.intervalo_entre_min,
+            profissional: cand,
+          });
+          const fimCand = calcularFim(novoInicio, resCand.duracaoTotalMin);
+          if (
+            validarEscalaIntervaloProfissional({
+              horariosSalao: site.config.horarios,
+              agendaCfg,
+              profissional: cand,
+              inicio: novoInicio,
+              fim: fimCand,
+            }) !== null
+          ) {
+            continue;
+          }
+          if (
+            !outrosAtivos.some((ag) =>
+              conflitaComProfissional(ag, cand, { inicio: novoInicio, fim: fimCand }),
+            )
+          ) {
+            achou = {
+              prof: cand,
+              snapshots: resCand.snapshots,
+              duracaoTotalMin: resCand.duracaoTotalMin,
+              precoTotal: resCand.precoTotal,
+              fim: fimCand,
+            };
+            break;
+          }
+        }
+        if (!achou) {
+          throw new Error('Esse horário acabou de ser ocupado, escolha outro.');
+        }
+        profEscolhida = achou.prof;
+        novoSnapshots = achou.snapshots;
+        novaDuracao = achou.duracaoTotalMin;
+        novoPreco = achou.precoTotal;
+        novoFim = achou.fim;
+      } else {
+        const erroEscala = validarEscalaIntervaloProfissional({
+          horariosSalao: site.config.horarios,
+          agendaCfg,
+          profissional: null,
+          inicio: novoInicio,
+          fim: novoFim,
+        });
+        if (erroEscala) throw new Error(erroEscala);
+
+        const conflito = outrosAtivos.some(
+          (ag) =>
+            (ag.profissional_id ?? null) === null &&
+            temConflito({ inicio: novoInicio, fim: novoFim }, ag),
+        );
+        if (conflito) {
+          throw new Error('Esse horário acabou de ser ocupado, escolha outro.');
+        }
       }
 
       const atualizado: Agendamento = {
         ...atual,
-        profissional_id: profId ?? null,
+        profissional_id: profEscolhida ? profEscolhida.id : null,
+        profissional_nome: profEscolhida ? profEscolhida.nome : null,
+        servicos: novoSnapshots,
+        duracao_total_min: novaDuracao,
+        preco_total: novoPreco,
         inicio: novoInicio.toISOString(),
         fim: novoFim.toISOString(),
+        status: 'confirmado',
+        valor_servico: null,
+        comissao_percent: null,
+        comissao_valor: null,
+        comissao_paga: false,
       };
 
       const proximos = [...todos];
       proximos[idx] = atualizado;
       salvarAgendamentosLocais(proximos);
-      return atualizado;
+      return sanitizarAgendamentoPublico(
+        atualizado,
+        profEscolhida?.codigo_publico ?? null,
+      );
     });
   }
 
@@ -690,7 +936,8 @@ export async function remarcarAgendamentoPorCodigo(params: {
     _slug: normalizarSlug(params.slug),
     _codigo: codigoLimpo,
     _novo_inicio: novoInicio.toISOString(),
-    _profissional_id: params.profissionalId ?? null,
+    _profissional_id:
+      params.profissionalId === 'qualquer' ? 'qualquer' : (params.profissionalId ?? null),
   });
 
   if (error || !data) {
@@ -700,7 +947,8 @@ export async function remarcarAgendamentoPorCodigo(params: {
   }
 
   const row = Array.isArray(data) ? data[0] : data;
-  return AgendamentoArmazenadoSchema.parse(row);
+  const ag = AgendamentoArmazenadoSchema.parse(row);
+  return sanitizarAgendamentoPublico(ag, ag.profissional_id);
 }
 
 // =============================================================================
@@ -709,8 +957,17 @@ export async function remarcarAgendamentoPorCodigo(params: {
 
 export async function listarAgendamentosPorSite(siteId: string): Promise<Agendamento[]> {
   if (appMode === 'local') {
+    const profs = lerProfissionaisLocais().filter((p) => p.site_id === siteId);
+    const profMap = new Map(profs.map((p) => [p.id, p]));
     return lerAgendamentosLocais()
       .filter((ag) => ag.site_id === siteId)
+      .map((ag) => {
+        if (!ag.profissional_nome && ag.profissional_id) {
+          const p = profMap.get(ag.profissional_id) ?? profs.find((x) => x.codigo_publico === ag.profissional_id);
+          if (p) return { ...ag, profissional_nome: p.nome };
+        }
+        return ag;
+      })
       .sort((a, b) => new Date(a.inicio).getTime() - new Date(b.inicio).getTime());
   }
 
@@ -718,13 +975,9 @@ export async function listarAgendamentosPorSite(siteId: string): Promise<Agendam
     throw new Error('Serviço indisponível no momento.');
   }
 
-  const { data, error } = await supabase
-    .from('agendamentos')
-    .select(
-      'id, site_id, profissional_id, nome_cliente, telefone, servicos, duracao_total_min, preco_total, inicio, fim, status, observacao, created_at',
-    )
-    .eq('site_id', siteId)
-    .order('inicio', { ascending: true });
+  const { data, error } = await supabase.rpc('admin_listar_agendamentos', {
+    _site_id: siteId,
+  });
 
   if (error) {
     throw new Error(
@@ -733,7 +986,7 @@ export async function listarAgendamentosPorSite(siteId: string): Promise<Agendam
   }
 
   const validos: Agendamento[] = [];
-  for (const row of data ?? []) {
+  for (const row of Array.isArray(data) ? data : []) {
     const parsed = AgendamentoArmazenadoSchema.safeParse(row);
     if (parsed.success) {
       validos.push(parsed.data);
@@ -760,57 +1013,126 @@ export async function criarAgendamentoAdmin(params: {
   }
 
   if (appMode === 'local') {
-    const profId = params.profissionalId ?? null;
-    const lockKey = `${params.siteId}:${profId ?? 'geral'}`;
+    const profReq = params.profissionalId === 'qualquer' ? null : (params.profissionalId ?? null);
+    const lockKey = `${params.siteId}:${profReq ?? 'geral'}`;
 
     return withBookingLock(lockKey, async () => {
       const site = buscarSiteLocalPorSlugOuId({ siteId: params.siteId });
       if (!site) throw new Error('Site não encontrado.');
 
       const agendaCfg = obterAgendaConfig(site);
-      const { snapshots, duracaoTotalMin, precoTotal } = resolverServicosSnapshot(
-        site,
-        params.servicoIds,
-        agendaCfg.intervalo_entre_min,
-      );
+      const equipe = garantirSeedLegadoLocal(site);
+      const todos = lerAgendamentosLocais();
+      const doSite = todos.filter((ag) => ag.site_id === site.id && ag.status !== 'cancelado');
+
+      let profEscolhida: Profissional | null = null;
+      if (profReq) {
+        const encontrada = equipe.find((p) => p.id === profReq || p.codigo_publico === profReq);
+        if (!encontrada || encontrada.site_id !== site.id || !encontrada.ativo || encontrada.excluido_em) {
+          throw new Error('Profissional indisponível ou pertencente a outro site.');
+        }
+        if (
+          !profissionalRealizaTodosServicos(
+            encontrada.servicos.map((v) => v.servico_id),
+            params.servicoIds,
+          )
+        ) {
+          throw new Error('A profissional selecionada não realiza todos os serviços escolhidos.');
+        }
+        profEscolhida = encontrada;
+      } else if (equipe.length > 0) {
+        const equipeAtiva = equipe
+          .filter((p) => p.ativo && !p.excluido_em)
+          .sort((a, b) => a.ordem - b.ordem);
+        const candidatas = equipeAtiva.filter((p) =>
+          profissionalRealizaTodosServicos(
+            p.servicos.map((v) => v.servico_id),
+            params.servicoIds,
+          ),
+        );
+        if (candidatas.length === 0) {
+          throw new Error('Nenhuma profissional ativa realiza todos os serviços selecionados.');
+        }
+        for (const cand of candidatas) {
+          const resCand = resolverServicosComOverrides({
+            servicosSite: site.config.servicos,
+            servicoIds: params.servicoIds,
+            intervaloEntreMin: agendaCfg.intervalo_entre_min,
+            profissional: cand,
+          });
+          const fimCand = calcularFim(inicioDate, resCand.duracaoTotalMin);
+          if (
+            validarEscalaIntervaloProfissional({
+              horariosSalao: site.config.horarios,
+              agendaCfg,
+              profissional: cand,
+              inicio: inicioDate,
+              fim: fimCand,
+            }) !== null
+          ) {
+            continue;
+          }
+          if (
+            !doSite.some((ag) =>
+              conflitaComProfissional(ag, cand, { inicio: inicioDate, fim: fimCand }),
+            )
+          ) {
+            profEscolhida = cand;
+            break;
+          }
+        }
+        if (!profEscolhida) {
+          throw new Error('Nenhuma profissional disponível neste horário (verifique escala ou conflitos).');
+        }
+      }
+
+      const { snapshots, duracaoTotalMin, precoTotal } = resolverServicosComOverrides({
+        servicosSite: site.config.servicos,
+        servicoIds: params.servicoIds,
+        intervaloEntreMin: agendaCfg.intervalo_entre_min,
+        profissional: profEscolhida,
+      });
       const fimDate = calcularFim(inicioDate, duracaoTotalMin);
 
-      validarJanelaExpedienteEPausas({
-        site,
+      const erroEscala = validarEscalaIntervaloProfissional({
+        horariosSalao: site.config.horarios,
         agendaCfg,
+        profissional: profEscolhida,
         inicio: inicioDate,
         fim: fimDate,
-        agora: new Date(),
-        exigirAntecedencia: false,
       });
+      if (erroEscala) {
+        throw new Error(erroEscala);
+      }
 
-      const todos = lerAgendamentosLocais();
-      const conflito = todos.some(
-        (ag) =>
-          ag.site_id === site.id &&
-          ag.status !== 'cancelado' &&
-          (ag.profissional_id ?? null) === profId &&
-          temConflito({ inicio: inicioDate, fim: fimDate }, ag),
-      );
+      const conflito = profEscolhida
+        ? doSite.some((ag) =>
+            conflitaComProfissional(ag, profEscolhida!, { inicio: inicioDate, fim: fimDate }),
+          )
+        : doSite.some(
+            (ag) =>
+              (ag.profissional_id ?? null) === null &&
+              temConflito({ inicio: inicioDate, fim: fimDate }, ag),
+          );
       if (conflito) {
         throw new Error('Esse horário acabou de ser ocupado, escolha outro.');
       }
-
-      const profObj = profId
-        ? agendaCfg.profissionais.find((p) => p.id === profId) ?? null
-        : null;
 
       const codigo = gerarCodigoSecreto();
       const novo: Agendamento = {
         id: gerarIdLocal(),
         site_id: site.id,
-        profissional_id: profId,
-        profissional_nome: profObj?.nome ?? null,
+        profissional_id: profEscolhida ? profEscolhida.id : null,
+        profissional_nome: profEscolhida ? profEscolhida.nome : null,
         nome_cliente: nomeCliente,
         telefone,
         servicos: snapshots,
         duracao_total_min: duracaoTotalMin,
         preco_total: precoTotal,
+        valor_servico: null,
+        comissao_percent: null,
+        comissao_valor: null,
+        comissao_paga: false,
         inicio: inicioDate.toISOString(),
         fim: fimDate.toISOString(),
         status: 'confirmado',
@@ -828,74 +1150,28 @@ export async function criarAgendamentoAdmin(params: {
     throw new Error('Serviço indisponível no momento.');
   }
 
-  const { data: siteRow, error: siteErr } = await supabase
-    .from('sites_gerados')
-    .select('id, cliente_id, slug, config')
-    .eq('id', params.siteId)
-    .single();
-
-  if (siteErr || !siteRow) {
-    throw new Error('Site não encontrado.');
-  }
-
-  const parsedCfg = SiteConfigSchema.parse(siteRow.config);
-  const fakeSite: SiteGerado = {
-    id: siteRow.id,
-    cliente_id: siteRow.cliente_id,
-    user_id: null,
-    slug: siteRow.slug,
-    template_id: 'barbearia',
-    template_version: 1,
-    config: parsedCfg,
-    publicado: true,
-    dominio_proprio: null,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  };
-
-  const agendaCfg = obterAgendaConfig(fakeSite);
-  const { snapshots, duracaoTotalMin, precoTotal } = resolverServicosSnapshot(
-    fakeSite,
-    params.servicoIds,
-    agendaCfg.intervalo_entre_min,
-  );
-  const fimDate = calcularFim(inicioDate, duracaoTotalMin);
-  const profId = params.profissionalId ?? null;
-
-  const { data, error } = await supabase
-    .from('agendamentos')
-    .insert({
-      site_id: params.siteId,
-      cliente_id: siteRow.cliente_id,
-      profissional_id: profId,
-      nome_cliente: nomeCliente,
-      nome_contato: nomeCliente,
-      telefone,
-      servicos: snapshots,
-      duracao_total_min: duracaoTotalMin,
-      preco_total: precoTotal,
-      inicio: inicioDate.toISOString(),
-      fim: fimDate.toISOString(),
-      data_hora: inicioDate.toISOString(),
-      status: 'confirmado',
-      observacao,
-      token_hash: await hashCodigoSecreto(gerarCodigoSecreto()),
-    })
-    .select(
-      'id, site_id, profissional_id, nome_cliente, telefone, servicos, duracao_total_min, preco_total, inicio, fim, status, observacao, created_at',
-    )
-    .single();
+  const { data, error } = await supabase.rpc('admin_criar_agendamento', {
+    _site_id: params.siteId,
+    _servico_ids: params.servicoIds,
+    _inicio: inicioDate.toISOString(),
+    _nome: nomeCliente,
+    _telefone: telefone,
+    _profissional_id: params.profissionalId === 'qualquer' ? null : (params.profissionalId ?? null),
+    _observacao: observacao,
+  });
 
   if (error || !data) {
     if ((error as { code?: string } | null)?.code === '23P01') {
       throw new Error('Esse horário acabou de ser ocupado, escolha outro.');
     }
     throw new Error(
-      obterMensagemErroSegura(error, 'Não foi possível criar o agendamento.'),
+      (error as { message?: string } | null)?.message ||
+        obterMensagemErroSegura(error, 'Não foi possível criar o agendamento.'),
     );
   }
 
-  return AgendamentoArmazenadoSchema.parse(data);
+  const row = Array.isArray(data) ? data[0] : data;
+  return AgendamentoArmazenadoSchema.parse(row);
 }
 
 export async function alterarStatusAgendamento(
@@ -906,7 +1182,37 @@ export async function alterarStatusAgendamento(
     const todos = lerAgendamentosLocais();
     const idx = todos.findIndex((ag) => ag.id === id);
     if (idx === -1) throw new Error('Agendamento não encontrado.');
-    const atualizado: Agendamento = { ...todos[idx], status };
+    const atual = todos[idx];
+
+    let atualizado: Agendamento = { ...atual, status };
+
+    if (status === 'concluido') {
+      // Idempotente: se já estava concluído com snapshot válido, mantém os valores históricos gravados
+      if (atual.status === 'concluido' && atual.comissao_valor !== null && atual.comissao_valor !== undefined) {
+        return atual;
+      }
+      const profs = lerProfissionaisLocais().filter((p) => p.site_id === atual.site_id);
+      const prof = atual.profissional_id
+        ? profs.find((p) => p.id === atual.profissional_id || p.codigo_publico === atual.profissional_id) ?? null
+        : null;
+      const snap = calcularSnapshotComissao({ agendamento: atual, profissional: prof });
+      atualizado = {
+        ...atualizado,
+        valor_servico: snap.valor_servico,
+        comissao_percent: snap.comissao_percent,
+        comissao_valor: snap.comissao_valor,
+        comissao_paga: false,
+      };
+    } else {
+      atualizado = {
+        ...atualizado,
+        valor_servico: null,
+        comissao_percent: null,
+        comissao_valor: null,
+        comissao_paga: false,
+      };
+    }
+
     const proximos = [...todos];
     proximos[idx] = atualizado;
     salvarAgendamentosLocais(proximos);
@@ -917,22 +1223,63 @@ export async function alterarStatusAgendamento(
     throw new Error('Serviço indisponível no momento.');
   }
 
-  const { data, error } = await supabase
-    .from('agendamentos')
-    .update({ status })
-    .eq('id', id)
-    .select(
-      'id, site_id, profissional_id, nome_cliente, telefone, servicos, duracao_total_min, preco_total, inicio, fim, status, observacao, created_at',
-    )
-    .single();
+  const { data, error } = await supabase.rpc('admin_alterar_status_agendamento', {
+    _agendamento_id: id,
+    _status: status,
+  });
 
   if (error || !data) {
     throw new Error(
-      obterMensagemErroSegura(error, 'Não foi possível atualizar o status do agendamento.'),
+      (error as { message?: string } | null)?.message ||
+        obterMensagemErroSegura(error, 'Não foi possível atualizar o status do agendamento.'),
     );
   }
 
-  return AgendamentoArmazenadoSchema.parse(data);
+  const row = Array.isArray(data) ? data[0] : data;
+  return AgendamentoArmazenadoSchema.parse(row);
+}
+
+export async function marcarComissaoPaga(
+  agendamentoIds: string[],
+  siteId: string,
+  paga = true,
+): Promise<Agendamento[]> {
+  if (agendamentoIds.length === 0) return [];
+  const alvoSet = new Set(agendamentoIds);
+
+  if (appMode === 'local') {
+    const todos = lerAgendamentosLocais();
+    const atualizados: Agendamento[] = [];
+    const proximos = todos.map((ag) => {
+      if (ag.site_id !== siteId || !alvoSet.has(ag.id) || ag.status !== 'concluido') {
+        return ag;
+      }
+      const novo: Agendamento = { ...ag, comissao_paga: Boolean(paga) };
+      atualizados.push(novo);
+      return novo;
+    });
+    salvarAgendamentosLocais(proximos);
+    return atualizados;
+  }
+
+  if (!supabase) {
+    throw new Error('Serviço indisponível no momento.');
+  }
+
+  const { data, error } = await supabase.rpc('admin_marcar_comissao_paga', {
+    _site_id: siteId,
+    _agendamento_ids: agendamentoIds,
+    _paga: Boolean(paga),
+  });
+
+  if (error) {
+    throw new Error(
+      obterMensagemErroSegura(error, 'Não foi possível atualizar o pagamento da comissão.'),
+    );
+  }
+
+  const rows = Array.isArray(data) ? data : [];
+  return rows.map((r) => AgendamentoArmazenadoSchema.parse(r));
 }
 
 export async function remarcarAgendamentoAdmin(
@@ -954,27 +1301,86 @@ export async function remarcarAgendamentoAdmin(
     const site = buscarSiteLocalPorSlugOuId({ siteId: atual.site_id });
     if (!site) throw new Error('Site não encontrado.');
 
-    const profId = profissionalId !== undefined ? profissionalId : atual.profissional_id;
-    const novoFim = calcularFim(novoInicio, atual.duracao_total_min);
+    const agendaCfg = obterAgendaConfig(site);
+    const equipe = garantirSeedLegadoLocal(site);
+    const servicosIds = atual.servicos.map((s) => s.id);
+    const profIdReq =
+      profissionalId !== undefined
+        ? profissionalId === 'qualquer'
+          ? null
+          : profissionalId
+        : atual.profissional_id;
 
-    const conflito = todos.some(
-      (ag) =>
-        ag.id !== atual.id &&
-        ag.site_id === atual.site_id &&
-        ag.status !== 'cancelado' &&
-        (ag.profissional_id ?? null) === (profId ?? null) &&
-        temConflito({ inicio: novoInicio, fim: novoFim }, ag),
-    );
+    let profEscolhida: Profissional | null = null;
+    if (profIdReq) {
+      const encontrada = equipe.find((p) => p.id === profIdReq || p.codigo_publico === profIdReq);
+      if (!encontrada || encontrada.site_id !== site.id || !encontrada.ativo || encontrada.excluido_em) {
+        throw new Error('Profissional indisponível ou pertencente a outro site.');
+      }
+      if (
+        !profissionalRealizaTodosServicos(
+          encontrada.servicos.map((v) => v.servico_id),
+          servicosIds,
+        )
+      ) {
+        throw new Error('A profissional selecionada não realiza os serviços deste agendamento.');
+      }
+      profEscolhida = encontrada;
+    }
+
+    const resSrv = profEscolhida
+      ? resolverServicosComOverrides({
+          servicosSite: site.config.servicos,
+          servicoIds: servicosIds,
+          intervaloEntreMin: agendaCfg.intervalo_entre_min,
+          profissional: profEscolhida,
+        })
+      : {
+          snapshots: atual.servicos,
+          duracaoTotalMin: atual.duracao_total_min,
+          precoTotal: atual.preco_total,
+        };
+    const novoFim = calcularFim(novoInicio, resSrv.duracaoTotalMin);
+
+    const erroEscala = validarEscalaIntervaloProfissional({
+      horariosSalao: site.config.horarios,
+      agendaCfg,
+      profissional: profEscolhida,
+      inicio: novoInicio,
+      fim: novoFim,
+    });
+    if (erroEscala) {
+      throw new Error(erroEscala);
+    }
+
+    const outros = todos.filter((ag) => ag.id !== atual.id && ag.site_id === atual.site_id && ag.status !== 'cancelado');
+    const conflito = profEscolhida
+      ? outros.some((ag) =>
+          conflitaComProfissional(ag, profEscolhida!, { inicio: novoInicio, fim: novoFim }),
+        )
+      : outros.some(
+          (ag) =>
+            (ag.profissional_id ?? null) === null &&
+            temConflito({ inicio: novoInicio, fim: novoFim }, ag),
+        );
     if (conflito) {
       throw new Error('Esse horário acabou de ser ocupado, escolha outro.');
     }
 
     const atualizado: Agendamento = {
       ...atual,
-      profissional_id: profId ?? null,
+      profissional_id: profEscolhida ? profEscolhida.id : null,
+      profissional_nome: profEscolhida ? profEscolhida.nome : null,
+      servicos: resSrv.snapshots,
+      duracao_total_min: resSrv.duracaoTotalMin,
+      preco_total: resSrv.precoTotal,
       inicio: novoInicio.toISOString(),
       fim: novoFim.toISOString(),
       status: 'confirmado',
+      valor_servico: null,
+      comissao_percent: null,
+      comissao_valor: null,
+      comissao_paga: false,
     };
 
     const proximos = [...todos];
@@ -987,42 +1393,30 @@ export async function remarcarAgendamentoAdmin(
     throw new Error('Serviço indisponível no momento.');
   }
 
-  const { data: atualRow, error: getErr } = await supabase
-    .from('agendamentos')
-    .select('id, duracao_total_min, profissional_id')
-    .eq('id', id)
-    .single();
-
-  if (getErr || !atualRow) {
-    throw new Error('Agendamento não encontrado.');
-  }
-
-  const novoFim = calcularFim(novoInicio, Number(atualRow.duracao_total_min));
-  const { data, error } = await supabase
-    .from('agendamentos')
-    .update({
-      inicio: novoInicio.toISOString(),
-      fim: novoFim.toISOString(),
-      data_hora: novoInicio.toISOString(),
-      profissional_id: profissionalId !== undefined ? profissionalId : atualRow.profissional_id,
-      status: 'confirmado',
-    })
-    .eq('id', id)
-    .select(
-      'id, site_id, profissional_id, nome_cliente, telefone, servicos, duracao_total_min, preco_total, inicio, fim, status, observacao, created_at',
-    )
-    .single();
+  const { data, error } = await supabase.rpc('admin_remarcar_agendamento', {
+    _agendamento_id: id,
+    _novo_inicio: novoInicio.toISOString(),
+    _profissional_id:
+      profissionalId !== undefined
+        ? profissionalId === 'qualquer'
+          ? null
+          : profissionalId
+        : null,
+    _alterar_profissional: profissionalId !== undefined,
+  });
 
   if (error || !data) {
     if ((error as { code?: string } | null)?.code === '23P01') {
       throw new Error('Esse horário acabou de ser ocupado, escolha outro.');
     }
     throw new Error(
-      obterMensagemErroSegura(error, 'Não foi possível remarcar o agendamento.'),
+      (error as { message?: string } | null)?.message ||
+        obterMensagemErroSegura(error, 'Não foi possível remarcar o agendamento.'),
     );
   }
 
-  return AgendamentoArmazenadoSchema.parse(data);
+  const row = Array.isArray(data) ? data[0] : data;
+  return AgendamentoArmazenadoSchema.parse(row);
 }
 
 export function removerAgendamentosDoSiteLocal(siteId: string): void {

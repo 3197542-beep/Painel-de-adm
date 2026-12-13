@@ -69,6 +69,7 @@ export function SitesProvider({ children }: { children: React.ReactNode }) {
   const contagemPorTemplate = useMemo<Record<TemplateId, number>>(() => {
     const base: Record<TemplateId, number> = {
       barbearia: 0,
+      salao: 0,
       restaurante: 0,
       clinica: 0,
       academia: 0,

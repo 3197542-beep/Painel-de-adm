@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 import {
   AGENDA_CONFIG_PADRAO,
-  calcularDuracaoTotalMin,
   clampDuracaoMin,
   formatarDataSP,
   formatarHoraSP,
@@ -21,13 +20,16 @@ import {
   gerarHorariosLivres,
   obterExpedienteParaData,
   obterPartesSaoPaulo,
+  profissionalRealizaTodosServicos,
   resolverHorariosComHoje,
+  resolverServicosComOverrides,
 } from '../../lib/agenda';
 export { resolverHorariosComHoje };
 import {
   cancelarAgendamentoPorCodigo,
   criarAgendamentoPublico,
   listarHorariosLivresPublico,
+  listarHorariosLivresPublicoDetalhado,
   remarcarAgendamentoPorCodigo,
 } from '../../data/agendamentosRepo';
 import { aplicarMascaraWhatsApp, extrairDigitos } from '../../lib/metricas';
@@ -35,6 +37,7 @@ import { HEX_COR_REGEX, linkHttpsSeguro, linkWhatsappSite } from '../schema';
 import type {
   Agendamento,
   HorarioLivreSlot,
+  ProfissionalPublico,
   SiteConfig,
   SiteHorarioItem,
   SiteTema,
@@ -44,6 +47,7 @@ export interface SiteTemplateProps {
   siteId: string;
   siteSlug?: string;
   config: SiteConfig;
+  profissionais?: ProfissionalPublico[];
   modoPreview?: boolean;
 }
 
@@ -263,6 +267,7 @@ export function SecaoAgendamentoSite(props: {
   siteId: string;
   siteSlug?: string;
   config: SiteConfig;
+  profissionais?: ProfissionalPublico[];
   modoPreview?: boolean;
 }) {
   const agendaAtiva = props.config.agenda?.ativa === true;
@@ -276,17 +281,35 @@ function SecaoAgendamentoSiteConteudo({
   siteId,
   siteSlug,
   config,
+  profissionais,
   modoPreview = false,
 }: {
   siteId: string;
   siteSlug?: string;
   config: SiteConfig;
+  profissionais?: ProfissionalPublico[];
   modoPreview?: boolean;
 }) {
   const agendaCfg = useMemo(
     () => ({ ...AGENDA_CONFIG_PADRAO, ...(config.agenda ?? {}) }),
     [config.agenda],
   );
+
+  const equipePublica = useMemo<ProfissionalPublico[]>(() => {
+    if (profissionais !== undefined) {
+      return [...profissionais].sort((a, b) => a.ordem - b.ordem);
+    }
+    const todosIds = config.servicos.map((s) => s.id);
+    return (agendaCfg.profissionais ?? []).map((pr, idx) => ({
+      codigo: pr.id,
+      nome: pr.nome,
+      especialidade: pr.especialidade ?? '',
+      foto: pr.foto,
+      fotoAlt: pr.fotoAlt,
+      ordem: idx,
+      servicos_ids: todosIds,
+    }));
+  }, [agendaCfg.profissionais, config.servicos, profissionais]);
 
   const hojeSP = obterPartesSaoPaulo(new Date()).dataIso;
   const maxDataSP = somarDiasIsoSP(hojeSP, agendaCfg.limite_dias);
@@ -295,10 +318,12 @@ function SecaoAgendamentoSiteConteudo({
     config.servicos[0] ? [config.servicos[0].id] : [],
   );
   const [profissionalId, setProfissionalId] = useState<string>(
-    () => agendaCfg.profissionais[0]?.id ?? '',
+    () => (equipePublica.length > 0 ? 'qualquer' : ''),
   );
   const [dataEscolhida, setDataEscolhida] = useState<string>(hojeSP);
   const [slots, setSlots] = useState<HorarioLivreSlot[]>([]);
+  const [motivoIndisponivel, setMotivoIndisponivel] = useState<string | null>(null);
+  const [semProfCompativel, setSemProfCompativel] = useState<boolean>(false);
   const [loadingSlots, setLoadingSlots] = useState<boolean>(false);
   const [slotEscolhido, setSlotEscolhido] = useState<HorarioLivreSlot | null>(null);
 
@@ -329,34 +354,81 @@ function SecaoAgendamentoSiteConteudo({
     return validos;
   }, [config.servicos, selecionadosIds]);
 
-  const duracaoTotalMin = useMemo(
-    () => calcularDuracaoTotalMin(servicosSelecionados, agendaCfg.intervalo_entre_min),
-    [agendaCfg.intervalo_entre_min, servicosSelecionados],
+  const equipeCompativel = useMemo(
+    () =>
+      equipePublica.filter(
+        (p) =>
+          selecionadosIds.length === 0 ||
+          profissionalRealizaTodosServicos(p.servicos_ids, selecionadosIds),
+      ),
+    [equipePublica, selecionadosIds],
   );
 
-  const precoTotal = useMemo(
-    () =>
-      Math.round(
-        servicosSelecionados.reduce(
-          (acc, s) => acc + (typeof s.preco === 'number' ? s.preco : 0),
-          0,
-        ) * 100,
-      ) / 100,
-    [servicosSelecionados],
-  );
+  useEffect(() => {
+    if (
+      profissionalId &&
+      profissionalId !== 'qualquer' &&
+      !equipeCompativel.some((p) => p.codigo === profissionalId)
+    ) {
+      setProfissionalId('qualquer');
+    }
+  }, [equipeCompativel, profissionalId]);
 
   const profParaConsulta =
-    agendaCfg.profissionais.length > 0 ? profissionalId || agendaCfg.profissionais[0].id : null;
+    equipePublica.length > 0 ? profissionalId || 'qualquer' : null;
+  const profParaBackend = profParaConsulta === 'qualquer' ? null : profParaConsulta;
+
+  const profSelecionadoPublico = useMemo(
+    () =>
+      profParaBackend
+        ? equipePublica.find((p) => p.codigo === profParaBackend) ?? null
+        : null,
+    [equipePublica, profParaBackend],
+  );
+
+  const { duracaoTotalMin, precoTotal } = useMemo(() => {
+    if (servicosSelecionados.length === 0) {
+      return { duracaoTotalMin: 0, precoTotal: 0 };
+    }
+    try {
+      return resolverServicosComOverrides({
+        servicosSite: config.servicos,
+        servicoIds: servicosSelecionados.map((s) => s.id),
+        intervaloEntreMin: agendaCfg.intervalo_entre_min,
+        profissionalPublico: profSelecionadoPublico,
+      });
+    } catch {
+      return { duracaoTotalMin: 0, precoTotal: 0 };
+    }
+  }, [
+    agendaCfg.intervalo_entre_min,
+    config.servicos,
+    profSelecionadoPublico,
+    servicosSelecionados,
+  ]);
 
   useEffect(() => {
     setSlotEscolhido(null);
     if (servicosSelecionados.length === 0) {
       setSlots([]);
+      setMotivoIndisponivel(null);
+      setSemProfCompativel(false);
+      return;
+    }
+
+    if (equipePublica.length > 0 && equipeCompativel.length === 0) {
+      setSlots([]);
+      setSemProfCompativel(true);
+      setMotivoIndisponivel(
+        'Nenhuma profissional realiza todos os serviços selecionados juntos.',
+      );
       return;
     }
 
     if (modoPreview) {
       const expediente = obterExpedienteParaData(config.horarios, dataEscolhida);
+      setMotivoIndisponivel(null);
+      setSemProfCompativel(false);
       setSlots(
         gerarHorariosLivres({
           data: dataEscolhida,
@@ -368,7 +440,8 @@ function SecaoAgendamentoSiteConteudo({
           antecedencia: agendaCfg.antecedencia_min,
           limiteDias: agendaCfg.limite_dias,
           bloqueios: agendaCfg.dias_bloqueados,
-          profissionalId: profParaConsulta,
+          profissionalId: profParaBackend,
+          profissionaisIds: equipeCompativel.map((p) => p.codigo),
         }),
       );
       return;
@@ -377,17 +450,21 @@ function SecaoAgendamentoSiteConteudo({
     let ativo = true;
     setLoadingSlots(true);
     setErro(null);
+    setMotivoIndisponivel(null);
+    setSemProfCompativel(false);
 
-    void listarHorariosLivresPublico({
+    void listarHorariosLivresPublicoDetalhado({
       slug: siteSlug,
       siteId,
       data: dataEscolhida,
       servicoIds: servicosSelecionados.map((s) => s.id),
-      profissionalId: profParaConsulta,
+      profissionalId: profParaBackend,
     })
       .then((res) => {
         if (ativo) {
-          setSlots(res);
+          setSlots(res.slots);
+          setSemProfCompativel(res.semProfissionalCompativel);
+          setMotivoIndisponivel(res.motivoIndisponivel ?? null);
           setLoadingSlots(false);
         }
       })
@@ -410,8 +487,10 @@ function SecaoAgendamentoSiteConteudo({
     config.horarios,
     dataEscolhida,
     duracaoTotalMin,
+    equipeCompativel,
+    equipePublica.length,
     modoPreview,
-    profParaConsulta,
+    profParaBackend,
     servicosSelecionados,
     siteId,
     siteSlug,
@@ -438,7 +517,7 @@ function SecaoAgendamentoSiteConteudo({
       siteId,
       data: remarcarData,
       servicoIds: idsConsulta,
-      profissionalId: profParaConsulta,
+      profissionalId: profParaBackend,
     })
       .then((res) => {
         if (ativo) {
@@ -501,7 +580,7 @@ function SecaoAgendamentoSiteConteudo({
         inicioIso: slotEscolhido.inicioIso,
         nomeCliente,
         telefone,
-        profissionalId: profParaConsulta,
+        profissionalId: profParaBackend,
         observacao,
       });
 
@@ -513,7 +592,7 @@ function SecaoAgendamentoSiteConteudo({
         siteId,
         data: dataEscolhida,
         servicoIds: servicosSelecionados.map((s) => s.id),
-        profissionalId: profParaConsulta,
+        profissionalId: profParaBackend,
       });
       setSlots(atualizados);
       setSlotEscolhido(null);
@@ -524,7 +603,7 @@ function SecaoAgendamentoSiteConteudo({
         siteId,
         data: dataEscolhida,
         servicoIds: servicosSelecionados.map((s) => s.id),
-        profissionalId: profParaConsulta,
+        profissionalId: profParaBackend,
       });
       setSlots(atualizados);
     } finally {
@@ -555,7 +634,7 @@ function SecaoAgendamentoSiteConteudo({
           siteId,
           data: dataEscolhida,
           servicoIds: servicosSelecionados.map((s) => s.id),
-          profissionalId: profParaConsulta,
+          profissionalId: profParaBackend,
         });
         setSlots(atualizados);
       }
@@ -581,7 +660,7 @@ function SecaoAgendamentoSiteConteudo({
         siteId,
         codigo: codigoInput,
         novoInicioIso: remarcarInicioIso,
-        profissionalId: profParaConsulta,
+        profissionalId: profParaBackend,
       });
       setAcaoCodigoMsg(
         `Remarcado com sucesso para ${formatarDataSP(ag.inicio)}, ${formatarIntervaloSP(ag.inicio, ag.fim)}.`,
@@ -734,7 +813,7 @@ function SecaoAgendamentoSiteConteudo({
 
                 {/* Profissional opcional + Data */}
                 <div className="vw-site-agenda-row2">
-                  {agendaCfg.profissionais.length > 0 && (
+                  {equipePublica.length > 0 && (
                     <div>
                       <label className="vw-site-agenda-label" htmlFor={`prof-${siteId}`}>
                         <User className="vw-site-icon" aria-hidden="true" />
@@ -742,17 +821,23 @@ function SecaoAgendamentoSiteConteudo({
                       </label>
                       <select
                         id={`prof-${siteId}`}
-                        value={profParaConsulta ?? ''}
+                        value={profParaConsulta ?? 'qualquer'}
                         onChange={(e) => setProfissionalId(e.target.value)}
                         className="vw-site-input"
                       >
-                        {agendaCfg.profissionais.map((pr, idx) => (
-                          <option key={`${pr.id}-${idx}`} value={pr.id}>
+                        <option value="qualquer">Qualquer profissional (primeiro disponível)</option>
+                        {equipeCompativel.map((pr, idx) => (
+                          <option key={`${pr.codigo}-${idx}`} value={pr.codigo}>
                             {pr.nome}
                             {pr.especialidade ? ` (${pr.especialidade})` : ''}
                           </option>
                         ))}
                       </select>
+                      {equipeCompativel.length === 0 && selecionadosIds.length > 0 && (
+                        <p className="vw-site-agenda-error">
+                          Nenhuma profissional realiza todos os serviços selecionados juntos.
+                        </p>
+                      )}
                     </div>
                   )}
 
@@ -789,9 +874,12 @@ function SecaoAgendamentoSiteConteudo({
                     <p className="vw-site-sec-sub">
                       Selecione ao menos um serviço acima para ver os horários disponíveis.
                     </p>
+                  ) : semProfCompativel && motivoIndisponivel ? (
+                    <p className="vw-site-agenda-error">{motivoIndisponivel}</p>
                   ) : slots.length === 0 ? (
                     <p className="vw-site-sec-sub">
-                      Nenhum horário livre comporta {duracaoTotalMin} min nesta data. Escolha outro dia.
+                      {motivoIndisponivel ||
+                        `Nenhum horário livre comporta ${duracaoTotalMin} min nesta data. Escolha outro dia.`}
                     </p>
                   ) : (
                     <div className="vw-site-slots-grid">
@@ -878,7 +966,12 @@ function SecaoAgendamentoSiteConteudo({
 
                 <button
                   type="submit"
-                  disabled={submitting || servicosSelecionados.length === 0 || !slotEscolhido}
+                  disabled={
+                    submitting ||
+                    servicosSelecionados.length === 0 ||
+                    !slotEscolhido ||
+                    semProfCompativel
+                  }
                   className="vw-site-btn vw-site-btn-accent vw-site-btn-lg"
                 >
                   {submitting ? 'Confirmando...' : 'Confirmar agendamento'}

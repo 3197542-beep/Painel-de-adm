@@ -6,8 +6,17 @@ import {
   projetarBrasil,
 } from '../../data/brasilGeo';
 import {
-  MUNICIPIOS_BRASIL,
+  LAT_BR_MAX,
+  LAT_BR_MIN,
+  LNG_BR_MAX,
+  LNG_BR_MIN,
   UFS_BRASIL,
+  buscarMunicipioLocal,
+  buscarMunicipiosPorPrefixo,
+  carregarMunicipiosBrasil,
+  normalizarTextoGeo,
+  obterCapitaisCarregadas,
+  obterMunicipiosCarregados,
   resolverLocalizacaoCliente,
 } from '../../data/municipiosBr';
 import {
@@ -85,24 +94,76 @@ function makeCliente(overrides: Partial<Cliente> = {}): Cliente {
 const DATA_REF = new Date('2026-12-10T12:00:00.000Z');
 
 describe('Mapa de Clientes — Sede Jequeri, Rotas, Rótulos, Busca Achar e Regras', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     const storage = criarMemoryStorage();
     Object.defineProperty(globalThis, 'localStorage', {
       value: storage,
       configurable: true,
       writable: true,
     });
+    await carregarMunicipiosBrasil();
   });
 
   afterEach(() => {
     limparDadosLocais();
   });
 
-  it('define Jequeri - MG como sede padrão da empresa e permite alterar e restaurar', () => {
+  it('carrega base completa IBGE (> 5.000 municípios), sem duplicados nome+UF, dentro da faixa BR e com Jequeri em -20.4558 / -42.6658', () => {
+    const todos = obterMunicipiosCarregados();
+    expect(todos.length).toBeGreaterThan(5000);
+    expect(todos.length).toBe(5570);
+
+    const chaves = new Set<string>();
+    for (const m of todos) {
+      expect(m.lat).toBeGreaterThanOrEqual(LAT_BR_MIN);
+      expect(m.lat).toBeLessThanOrEqual(LAT_BR_MAX);
+      expect(m.lon).toBeGreaterThanOrEqual(LNG_BR_MIN);
+      expect(m.lon).toBeLessThanOrEqual(LNG_BR_MAX);
+
+      const chave = `${normalizarTextoGeo(m.cidade)}|${m.uf}`;
+      expect(chaves.has(chave)).toBe(false);
+      chaves.add(chave);
+    }
+
+    // Capitais marcadas (27 UFs)
+    expect(obterCapitaisCarregadas()).toHaveLength(27);
+
+    // Coordenadas exatas da sede de Jequeri - MG
+    const jequeri = buscarMunicipioLocal('Jequeri', 'MG');
+    expect(jequeri).not.toBeNull();
+    expect(jequeri!.lat).toBeCloseTo(-20.4558, 4);
+    expect(jequeri!.lon).toBeCloseTo(-42.6658, 4);
+
+    // Amostragem de cidades da região e capitais
+    const amostragem: Array<[string, string]> = [
+      ['Belo Horizonte', 'MG'],
+      ['São Paulo', 'SP'],
+      ['Ponte Nova', 'MG'],
+      ['Urucânia', 'MG'],
+      ['Oratórios', 'MG'],
+      ['Rio Casca', 'MG'],
+      ['Amparo do Serra', 'MG'],
+      ['Sericita', 'MG'],
+      ['Canaã', 'MG'],
+    ];
+    for (const [cidade, uf] of amostragem) {
+      const encontrado = buscarMunicipioLocal(cidade, uf);
+      expect(encontrado, `Município ausente: ${cidade}-${uf}`).not.toBeNull();
+      expect(encontrado!.uf).toBe(uf);
+    }
+
+    // Busca rápida por prefixo limitada para o seletor de cidades
+    const prefixoJeq = buscarMunicipiosPorPrefixo('Jeq', 'MG', 30);
+    expect(prefixoJeq.some((m) => m.cidade === 'Jequeri')).toBe(true);
+    expect(prefixoJeq.every((m) => normalizarTextoGeo(m.cidade).startsWith('jeq'))).toBe(true);
+    expect(buscarMunicipiosPorPrefixo('', 'MG', 30).length).toBeLessThanOrEqual(30);
+  });
+
+  it('define Jequeri - MG (-20.4558 / -42.6658) como sede padrão da empresa e permite alterar', () => {
     expect(SEDE_PADRAO.cidade).toBe('Jequeri');
     expect(SEDE_PADRAO.uf).toBe('MG');
-    expect(SEDE_PADRAO.lat).toBeCloseTo(-20.4222, 3);
-    expect(SEDE_PADRAO.lon).toBeCloseTo(-42.4828, 3);
+    expect(SEDE_PADRAO.lat).toBeCloseTo(-20.4558, 4);
+    expect(SEDE_PADRAO.lon).toBeCloseTo(-42.6658, 4);
 
     expect(carregarSedeEmpresaLocal().cidade).toBe('Jequeri');
 
@@ -385,8 +446,9 @@ describe('Mapa de Clientes — Sede Jequeri, Rotas, Rótulos, Busca Achar e Regr
     expect(listados[0].cidade).toBe('Belém');
     expect(listados[0].uf).toBe('PA');
 
+    const todos = obterMunicipiosCarregados();
     const milClientes: Cliente[] = Array.from({ length: 1000 }, (_, i) => {
-      const m = MUNICIPIOS_BRASIL[i % MUNICIPIOS_BRASIL.length];
+      const m = todos[i % todos.length];
       return makeCliente({
         id: `mil-${i}`,
         nome: `Cliente ${i}`,

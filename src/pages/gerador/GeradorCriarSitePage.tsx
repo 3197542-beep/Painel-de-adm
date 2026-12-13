@@ -116,9 +116,10 @@ function construirConfigParaPreview(draft: SiteConfig, fallbackTemplate: Templat
       preco: typeof s.preco === 'number' && Number.isFinite(s.preco) && s.preco >= 0 ? s.preco : null,
       duracao_min: clampDuracaoMin(s.duracao_min, 30),
       intervalo_min:
-        typeof s.intervalo_min === 'number' && s.intervalo_min >= 0 && s.intervalo_min <= 60
+        typeof s.intervalo_min === 'number' && s.intervalo_min >= 0 && s.intervalo_min <= 30
           ? Math.round(s.intervalo_min)
           : 0,
+      preco_a_partir: Boolean(s.preco_a_partir),
       categoria: s.categoria?.trim().slice(0, 40) || undefined,
       esgotado: Boolean(s.esgotado),
       destaque: Boolean(s.destaque),
@@ -128,6 +129,7 @@ function construirConfigParaPreview(draft: SiteConfig, fallbackTemplate: Templat
 
   const candidato: SiteConfig = {
     nomeNegocio: nome.slice(0, 120),
+    slogan: draft.slogan?.trim().slice(0, 80) || undefined,
     heroSelo: draft.heroSelo?.trim().slice(0, 80) || undefined,
     heroPalavraDestaque: draft.heroPalavraDestaque?.trim().slice(0, 60) || undefined,
     fraseDestaque: frase.slice(0, 220),
@@ -473,9 +475,10 @@ export function GeradorCriarSitePage({ onAddCliente }: GeradorCriarSitePageProps
       preco: s.preco === null || s.preco === undefined ? null : Math.round(s.preco * 100) / 100,
       duracao_min: clampDuracaoMin(s.duracao_min, 30),
       intervalo_min:
-        typeof s.intervalo_min === 'number' && s.intervalo_min >= 0 && s.intervalo_min <= 60
+        typeof s.intervalo_min === 'number' && s.intervalo_min >= 0 && s.intervalo_min <= 30
           ? Math.round(s.intervalo_min)
           : 0,
+      preco_a_partir: Boolean(s.preco_a_partir),
       categoria: s.categoria?.trim() || undefined,
       esgotado: Boolean(s.esgotado),
       destaque: Boolean(s.destaque),
@@ -486,6 +489,7 @@ export function GeradorCriarSitePage({ onAddCliente }: GeradorCriarSitePageProps
     const candidato: SiteConfig = {
       ...config,
       nomeNegocio: config.nomeNegocio.trim(),
+      slogan: config.slogan?.trim() || undefined,
       heroSelo: config.heroSelo?.trim() || undefined,
       heroPalavraDestaque: config.heroPalavraDestaque?.trim() || undefined,
       fraseDestaque: config.fraseDestaque.trim(),
@@ -1024,6 +1028,20 @@ export function GeradorCriarSitePage({ onAddCliente }: GeradorCriarSitePageProps
                     maxLength={120}
                     value={config.nomeNegocio}
                     onChange={(e) => updateConfigField('nomeNegocio', e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-violet-400 focus:outline-none dark:border-white/15 dark:bg-slate-950/70 dark:text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Slogan abaixo do nome (opcional)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={80}
+                    value={config.slogan ?? ''}
+                    onChange={(e) => updateConfigField('slogan', e.target.value)}
+                    placeholder="Ex.: Beleza · Autoestima · Você"
                     className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-violet-400 focus:outline-none dark:border-white/15 dark:bg-slate-950/70 dark:text-white"
                   />
                 </div>
@@ -1766,6 +1784,27 @@ export function GeradorCriarSitePage({ onAddCliente }: GeradorCriarSitePageProps
                         </div>
                       )}
 
+                      {templateId === 'salao' && (
+                        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <input
+                            type="text"
+                            maxLength={40}
+                            value={item.categoria ?? ''}
+                            onChange={(e) => updateServico(idx, { categoria: e.target.value })}
+                            placeholder="Categoria (ex.: Unhas, Sobrancelhas)"
+                            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                          />
+                          <label className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(item.preco_a_partir)}
+                              onChange={(e) => updateServico(idx, { preco_a_partir: e.target.checked })}
+                            />
+                            <span>Mostrar &ldquo;A partir de&rdquo;</span>
+                          </label>
+                        </div>
+                      )}
+
                       <div className="mt-2">
                         <ImagemSiteField
                           label="Foto do item (opcional)"
@@ -2132,9 +2171,19 @@ export function GeradorCriarSitePage({ onAddCliente }: GeradorCriarSitePageProps
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-300">
-                          Profissionais / Especialistas (agendas separadas)
-                        </label>
+                        <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                          <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                            Profissionais / Especialistas (agendas separadas)
+                          </label>
+                          {(editingId || savedSite?.id) && (
+                            <Link
+                              to={`/gerador/profissionais/${encodeURIComponent(editingId ?? savedSite?.id ?? '')}`}
+                              className="text-[11px] font-semibold text-violet-600 hover:underline dark:text-violet-300"
+                            >
+                              Gerenciar turnos, serviços e comissões →
+                            </Link>
+                          )}
+                        </div>
                         <div className="flex flex-col gap-1.5 sm:flex-row">
                           <input
                             type="text"

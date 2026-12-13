@@ -1,26 +1,49 @@
-import { ExternalLink, Instagram, MapPin, MessageCircle, Quote } from 'lucide-react';
-import { obterPartesSaoPaulo } from '../../lib/agenda';
+import { Clock, ExternalLink, Instagram, MapPin, MessageCircle, Quote } from 'lucide-react';
+import { obterPartesSaoPaulo, resolverHorariosComHoje, resumirHorariosCompacto } from '../../lib/agenda';
 import { resolverSrcImagemSite } from '../../lib/midia';
-import type { SiteConfig } from '../types';
+import type { ProfissionalPublico, SiteConfig } from '../types';
 import {
   extrairIniciaisSite,
   formatarWhatsappSite,
   obterLinksSeguros,
   SecaoHorarios,
 } from '../templates/shared';
+import { BrandEmblemSvg, type SiteModeloVisual } from './SiteHeader';
 
 export function SiteEspecialistas({
   config,
+  profissionais,
+  modelo = 'padrao',
   titulo = 'Nossos Especialistas',
   subtitulo = 'Profissionais dedicados ao seu atendimento.',
 }: {
   config: SiteConfig;
+  profissionais?: ProfissionalPublico[];
+  modelo?: SiteModeloVisual;
   titulo?: string;
   subtitulo?: string;
 }) {
   if (config.secoes?.especialistas === false) return null;
-  const profissionais = config.agenda?.profissionais ?? [];
-  if (profissionais.length === 0) return null;
+  const lista =
+    profissionais !== undefined
+      ? [...profissionais]
+          .sort((a, b) => a.ordem - b.ordem)
+          .map((p) => ({
+            key: p.codigo,
+            nome: p.nome,
+            especialidade: p.especialidade,
+            foto: p.foto,
+            fotoAlt: p.fotoAlt,
+          }))
+      : (config.agenda?.profissionais ?? []).map((p, idx) => ({
+          key: `${p.id}-${idx}`,
+          nome: p.nome,
+          especialidade: p.especialidade ?? '',
+          foto: p.foto,
+          fotoAlt: p.fotoAlt,
+        }));
+
+  if (lista.length === 0) return null;
 
   return (
     <section id="especialistas" className="vw-site-section">
@@ -31,11 +54,11 @@ export function SiteEspecialistas({
         </div>
 
         <div className="vw-site-team-grid">
-          {profissionais.map((pr, idx) => {
+          {lista.map((pr, idx) => {
             const src = resolverSrcImagemSite(pr.foto);
             const iniciais = extrairIniciaisSite(pr.nome);
             return (
-              <article key={`${pr.id}-${idx}`} className="vw-site-card vw-site-team-card">
+              <article key={`${pr.key}-${idx}`} className="vw-site-card vw-site-team-card">
                 <div className="vw-site-team-avatar-wrap">
                   {src ? (
                     <img
@@ -48,8 +71,20 @@ export function SiteEspecialistas({
                       className="vw-site-team-avatar-img"
                     />
                   ) : (
-                    <div className="vw-site-team-avatar-fallback" aria-hidden="true">
-                      <span>{iniciais}</span>
+                    <div
+                      className={`vw-site-team-avatar-fallback ${
+                        modelo === 'salao' ? 'vw-site-team-avatar-salao' : ''
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {modelo === 'salao' ? (
+                        <div className="vw-site-team-lotus-stack">
+                          <BrandEmblemSvg modelo="salao" iniciais={iniciais} />
+                          <span>{iniciais}</span>
+                        </div>
+                      ) : (
+                        <span>{iniciais}</span>
+                      )}
                     </div>
                   )}
                 </div>
@@ -68,6 +103,80 @@ export function SiteEspecialistas({
               </article>
             );
           })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Faixa compacta de informações (Horário de Funcionamento, Nossa Localização e Fale Conosco).
+ */
+export function SiteFaixaInfoRapida({ config }: { config: SiteConfig }) {
+  const mostrarHorarios = config.secoes?.horarios !== false;
+  const mostrarLocal = config.secoes?.localizacao !== false;
+  const mostrarContato = config.secoes?.contato !== false;
+
+  if (!mostrarHorarios && !mostrarLocal && !mostrarContato) return null;
+
+  const links = obterLinksSeguros(config);
+  const foneFormatado = formatarWhatsappSite(config.whatsapp);
+  const { abertoAgora } = resolverHorariosComHoje(config.horarios);
+  const resumoHorarios = resumirHorariosCompacto(config.horarios);
+
+  return (
+    <section aria-label="Informações rápidas" className="vw-site-section vw-site-section-tight">
+      <div className="vw-site-container">
+        <div className="vw-site-card vw-site-info-strip">
+          {mostrarHorarios && (
+            <div className="vw-site-info-strip-item">
+              <span className="vw-site-info-strip-ico" aria-hidden="true">
+                <Clock className="vw-site-icon vw-site-accent-icon" />
+              </span>
+              <div>
+                <p className="vw-site-info-strip-title">
+                  Horário de Funcionamento{' '}
+                  {abertoAgora && <span className="vw-site-info-open-tag">Aberto agora</span>}
+                </p>
+                <p className="vw-site-info-strip-sub vw-site-tabular">{resumoHorarios}</p>
+              </div>
+            </div>
+          )}
+
+          {mostrarLocal && (
+            <div className="vw-site-info-strip-item">
+              <span className="vw-site-info-strip-ico" aria-hidden="true">
+                <MapPin className="vw-site-icon vw-site-accent-icon" />
+              </span>
+              <div>
+                <p className="vw-site-info-strip-title">Nossa Localização</p>
+                <p className="vw-site-info-strip-sub">{config.endereco}</p>
+              </div>
+            </div>
+          )}
+
+          {mostrarContato && (
+            <div className="vw-site-info-strip-cta">
+              {links.whatsapp ? (
+                <a
+                  href={links.whatsapp}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="vw-site-btn vw-site-btn-accent vw-site-info-strip-btn"
+                >
+                  <MessageCircle className="vw-site-icon" aria-hidden="true" />
+                  <span>
+                    Fale Conosco{foneFormatado ? ` · ${foneFormatado}` : ''}
+                  </span>
+                </a>
+              ) : (
+                <a href="#contato" className="vw-site-btn vw-site-btn-accent vw-site-info-strip-btn">
+                  <MessageCircle className="vw-site-icon" aria-hidden="true" />
+                  <span>Fale Conosco</span>
+                </a>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </section>

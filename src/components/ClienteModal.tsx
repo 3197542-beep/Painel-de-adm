@@ -1,12 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import {
   UFS_BRASIL,
   buscarMunicipioLocal,
-  listarMunicipiosPorUf,
   normalizarUf,
   validarUf,
 } from '../data/municipiosBr';
+import { SeletorCidadePrefixo } from './SeletorCidadePrefixo';
 import {
   MAX_CIDADE_LEN,
   MAX_ENDERECO_LEN,
@@ -49,8 +49,6 @@ export function ClienteModal({
   const [status, setStatus] = useState<ClienteStatus>('ativo');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const municipiosSugestoes = useMemo(() => listarMunicipiosPorUf(uf), [uf]);
 
   useEffect(() => {
     if (!open) return;
@@ -307,25 +305,19 @@ export function ClienteModal({
               <label className="mb-1.5 block text-xs font-medium text-slate-300">
                 Cidade
               </label>
-              <select
+              <SeletorCidadePrefixo
                 value={cidade}
-                onChange={(e) => handleCidadeChange(e.target.value)}
-                aria-label="Cidade do cliente"
-                className="w-full rounded-xl border border-sky-400/20 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none"
-              >
-                <option value="">
-                  {uf ? 'Selecione a cidade...' : 'Selecione o estado ou escolha a cidade...'}
-                </option>
-                {cidade &&
-                  !municipiosSugestoes.some(
-                    (m) => m.cidade.toLowerCase() === cidade.toLowerCase(),
-                  ) && <option value={cidade}>{cidade}</option>}
-                {municipiosSugestoes.map((m) => (
-                  <option key={`${m.cidade}-${m.uf}`} value={m.cidade}>
-                    {m.cidade} ({m.uf})
-                  </option>
-                ))}
-              </select>
+                uf={uf}
+                ariaLabel="Cidade do cliente"
+                placeholder={uf ? 'Digite o início da cidade...' : 'Digite o início da cidade...'}
+                onChangeTexto={handleCidadeChange}
+                onSelectMunicipio={(m) => {
+                  setCidade(m.cidade);
+                  setUf(m.uf);
+                  setLatitude(m.lat);
+                  setLongitude(m.lon);
+                }}
+              />
               {latitude !== null && longitude !== null && (
                 <p className="font-mono-tabular mt-1 text-[11px] text-sky-300/80">
                   Coordenadas da cidade: {latitude.toFixed(4)}, {longitude.toFixed(4)}

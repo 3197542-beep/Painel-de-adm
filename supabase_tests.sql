@@ -18,6 +18,7 @@ declare
   v_site_a_id uuid;
   v_site_b_id uuid;
   v_site_clinica_id uuid;
+  v_site_salao_id uuid;
   v_count integer;
   v_status text;
   v_cfg jsonb;
@@ -34,6 +35,12 @@ declare
   v_ini_1400 timestamptz;
   v_ag_res jsonb;
   v_codigo_ag text;
+  v_prof1_id uuid;
+  v_prof2_id uuid;
+  v_prof_pub_cod text;
+  v_site_eq_id uuid;
+  v_ag_id uuid;
+  v_res_json jsonb;
 begin
   -- ---------------------------------------------------------------------------
   -- SETUP DE FIXTURES (como owner/postgres antes de trocar de role)
@@ -480,13 +487,22 @@ begin
   v_ini_1120 := ((v_data_util::text || ' 11:20:00')::timestamp at time zone 'America/Sao_Paulo');
   v_ini_1400 := ((v_data_util::text || ' 14:00:00')::timestamp at time zone 'America/Sao_Paulo');
 
+  select id into v_prof1_id
+    from public.profissionais
+    where site_id = v_site_ag_id and codigo_publico = 'prof-1'
+    limit 1;
+
+  if v_prof1_id is null then
+    raise exception 'FALHA (l): trigger não migrou prof-1 para public.profissionais';
+  end if;
+
   -- Inserção direta ocupando [08:00, 08:30)
   insert into public.agendamentos (
-    site_id, cliente_id, profissional_id, nome_cliente, nome_contato, telefone,
+    site_id, cliente_id, profissional_id, profissional_nome, nome_cliente, nome_contato, telefone,
     duracao_total_min, preco_total, inicio, fim, data_hora, status
   )
   values (
-    v_site_ag_id, v_cli_a_id, 'prof-1', 'Cliente 1', 'Cliente 1', '11999990001',
+    v_site_ag_id, v_cli_a_id, v_prof1_id, 'Carlos', 'Cliente 1', 'Cliente 1', '11999990001',
     30, 25, v_ini_0800, v_ini_0830, v_ini_0800, 'confirmado'
   );
 
@@ -494,11 +510,11 @@ begin
   v_blocked := false;
   begin
     insert into public.agendamentos (
-      site_id, cliente_id, profissional_id, nome_cliente, nome_contato, telefone,
+      site_id, cliente_id, profissional_id, profissional_nome, nome_cliente, nome_contato, telefone,
       duracao_total_min, preco_total, inicio, fim, data_hora, status
     )
     values (
-      v_site_ag_id, v_cli_a_id, 'prof-1', 'Invasor', 'Invasor', '11999990002',
+      v_site_ag_id, v_cli_a_id, v_prof1_id, 'Carlos', 'Invasor', 'Invasor', '11999990002',
       30, 25, v_ini_0820, v_ini_0820 + interval '30 minutes', v_ini_0820, 'confirmado'
     );
   exception when exclusion_violation then
@@ -510,11 +526,11 @@ begin
 
   -- Fronteira exata às 08:30 deve ser ACEITA ([08:00, 08:30) não colide com [08:30, 09:10))
   insert into public.agendamentos (
-    site_id, cliente_id, profissional_id, nome_cliente, nome_contato, telefone,
+    site_id, cliente_id, profissional_id, profissional_nome, nome_cliente, nome_contato, telefone,
     duracao_total_min, preco_total, inicio, fim, data_hora, status
   )
   values (
-    v_site_ag_id, v_cli_a_id, 'prof-1', 'Cliente 2', 'Cliente 2', '11999990003',
+    v_site_ag_id, v_cli_a_id, v_prof1_id, 'Carlos', 'Cliente 2', 'Cliente 2', '11999990003',
     40, 55, v_ini_0830, v_ini_0830 + interval '40 minutes', v_ini_0830, 'confirmado'
   );
   raise notice 'PASSOU (l): servicos_site sincronizado e trava GIST bloqueia sobreposição mas libera 08:30 exato.';
@@ -707,7 +723,7 @@ begin
 
   -- Coordenada válida (Jequeri - MG) funciona
   update public.clientes
-    set cidade = 'Jequeri', uf = 'MG', latitude = -20.4222, longitude = -42.4828
+    set cidade = 'Jequeri', uf = 'MG', latitude = -20.4558, longitude = -42.6658
     where id = v_cli_a_id;
 
   -- Latitude fora da faixa do Brasil (-35..6) deve falhar
@@ -747,6 +763,406 @@ begin
   end if;
 
   raise notice 'PASSOU (q): checks de faixa geográfica, nulos padrão e RLS de coordenadas validados.';
+
+  -- ---------------------------------------------------------------------------
+  -- (r) TESTE MODELO SALÃO + ALOCAÇÃO "QUALQUER PROFISSIONAL" NO BANCO
+  -- ---------------------------------------------------------------------------
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
+
+  v_cfg := jsonb_build_object(
+    'nomeNegocio', 'Studio Flor Teste',
+    'servicos', jsonb_build_array(
+      jsonb_build_object('id', 'salao-1', 'nome', 'Alongamento de Unhas', 'duracao_min', 90, 'intervalo_min', 0, 'preco', 140),
+      jsonb_build_object('id', 'salao-2', 'nome', 'Manicure e Pedicure', 'duracao_min', 45, 'intervalo_min', 0, 'preco', 49.90),
+      jsonb_build_object('id', 'salao-3', 'nome', 'Design de Sobrancelhas', 'duracao_min', 40, 'intervalo_min', 0, 'preco', 39.90),
+      jsonb_build_object('id', 'salao-4', 'nome', 'Maquiagem Profissional', 'duracao_min', 60, 'intervalo_min', 0, 'preco', 99.90)
+    ),
+    'horarios', jsonb_build_array(
+      jsonb_build_object('dia', 'Segunda', 'aberto', true, 'abre', '08:00', 'fecha', '20:00'),
+      jsonb_build_object('dia', 'Terça', 'aberto', true, 'abre', '08:00', 'fecha', '20:00'),
+      jsonb_build_object('dia', 'Quarta', 'aberto', true, 'abre', '08:00', 'fecha', '20:00'),
+      jsonb_build_object('dia', 'Quinta', 'aberto', true, 'abre', '08:00', 'fecha', '20:00'),
+      jsonb_build_object('dia', 'Sexta', 'aberto', true, 'abre', '08:00', 'fecha', '20:00'),
+      jsonb_build_object('dia', 'Sábado', 'aberto', true, 'abre', '08:00', 'fecha', '20:00'),
+      jsonb_build_object('dia', 'Domingo', 'aberto', false, 'abre', '', 'fecha', '')
+    ),
+    'agenda', jsonb_build_object(
+      'ativa', true,
+      'passo_min', 15,
+      'intervalo_entre_min', 0,
+      'antecedencia_min', 0,
+      'limite_dias', 30,
+      'pausas', '[]'::jsonb,
+      'dias_bloqueados', '[]'::jsonb,
+      'profissionais', jsonb_build_array(
+        jsonb_build_object('id', 'salao-p1', 'nome', 'Profissional 1'),
+        jsonb_build_object('id', 'salao-p2', 'nome', 'Profissional 2')
+      )
+    )
+  );
+
+  insert into public.sites_gerados (cliente_id, user_id, slug, template_id, template_version, config, publicado)
+  values (v_cli_a_id, v_admin_id, 'studio-flor-teste', 'salao', 1, v_cfg, true)
+  returning id into v_site_salao_id;
+
+  select count(*) into v_count from public.servicos_site where site_id = v_site_salao_id;
+  if v_count <> 4 then
+    raise exception 'FALHA (r): salao deveria sincronizar 4 serviços, encontrou %', v_count;
+  end if;
+
+  select count(*) into v_count from public.profissionais where site_id = v_site_salao_id and excluido_em is null;
+  if v_count <> 2 then
+    raise exception 'FALHA (r): salao deveria sincronizar 2 profissionais em public.profissionais, encontrou %', v_count;
+  end if;
+
+  -- Como anônimo, agenda 2 atendimentos no mesmo horário 08:00 usando 'qualquer'
+  set local role anon;
+  perform set_config('request.jwt.claims', '{}', true);
+
+  select agendamento into v_ag_res
+    from public.criar_agendamento_publico('studio-flor-teste', array['salao-2'], v_ini_0800, 'Cliente A', '31999990001', 'qualquer', '');
+  if v_ag_res->>'profissional_id' is distinct from 'salao-p1' then
+    raise exception 'FALHA (r): esperado salao-p1 na 1a reserva qualquer, veio %', v_ag_res->>'profissional_id';
+  end if;
+
+  -- Com 1 profissional ocupada, 08:00 continua livre para 'qualquer'
+  select count(*) into v_count
+    from public.get_horarios_livres('studio-flor-teste', v_data_util, array['salao-2'], 'qualquer')
+    where hora = '08:00';
+  if v_count <> 1 then
+    raise exception 'FALHA (r): 08:00 deveria seguir livre com 1 das 2 profissionais disponível';
+  end if;
+
+  select agendamento into v_ag_res
+    from public.criar_agendamento_publico('studio-flor-teste', array['salao-2'], v_ini_0800, 'Cliente B', '31999990002', null, '');
+  if v_ag_res->>'profissional_id' is distinct from 'salao-p2' then
+    raise exception 'FALHA (r): esperado salao-p2 na 2a reserva qualquer, veio %', v_ag_res->>'profissional_id';
+  end if;
+
+  -- Agora ambas ocupadas em [08:00, 08:45): 08:00 some e 3a reserva falha com 23P01
+  select count(*) into v_count
+    from public.get_horarios_livres('studio-flor-teste', v_data_util, array['salao-2'], null)
+    where hora = '08:00';
+  if v_count <> 0 then
+    raise exception 'FALHA (r): 08:00 deveria estar esgotado após ocupar ambas as profissionais';
+  end if;
+
+  v_blocked := false;
+  begin
+    perform * from public.criar_agendamento_publico(
+      'studio-flor-teste', array['salao-2'], v_ini_0800, 'Cliente C', '31999990003', 'qualquer', ''
+    );
+  exception when sqlstate '23P01' then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (r): permitiu 3a reserva em 08:00 mesmo com todas as profissionais ocupadas';
+  end if;
+
+  raise notice 'PASSOU (r): modelo salao, sincronização e alocação automática de Qualquer profissional validados.';
+
+  -- ---------------------------------------------------------------------------
+  -- (s) TESTE ISOLAMENTO MULTI-TENANT E IDOR EM PROFISSIONAIS
+  -- ---------------------------------------------------------------------------
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
+
+  insert into public.sites_gerados (cliente_id, user_id, slug, template_id, template_version, config, publicado)
+  values (
+    v_cli_a_id,
+    v_admin_id,
+    'salao-equipe-sec',
+    'salao',
+    1,
+    jsonb_build_object(
+      'nomeNegocio', 'Salão Equipe Segurança',
+      'servicos', jsonb_build_array(
+        jsonb_build_object('id', 'srv-unha', 'nome', 'Unha em Gel', 'duracao_min', 60, 'intervalo_min', 0, 'preco', 33.33),
+        jsonb_build_object('id', 'srv-sobr', 'nome', 'Sobrancelha', 'duracao_min', 30, 'intervalo_min', 0, 'preco', 40.00)
+      ),
+      'horarios', jsonb_build_array(
+        jsonb_build_object('dia', 'Segunda', 'aberto', true, 'abre', '08:00', 'fecha', '20:00'),
+        jsonb_build_object('dia', 'Terça', 'aberto', true, 'abre', '08:00', 'fecha', '20:00'),
+        jsonb_build_object('dia', 'Quarta', 'aberto', true, 'abre', '08:00', 'fecha', '20:00'),
+        jsonb_build_object('dia', 'Quinta', 'aberto', true, 'abre', '08:00', 'fecha', '20:00'),
+        jsonb_build_object('dia', 'Sexta', 'aberto', true, 'abre', '08:00', 'fecha', '20:00'),
+        jsonb_build_object('dia', 'Sábado', 'aberto', true, 'abre', '08:00', 'fecha', '20:00'),
+        jsonb_build_object('dia', 'Domingo', 'aberto', false, 'abre', '', 'fecha', '')
+      ),
+      'agenda', jsonb_build_object(
+        'ativa', true,
+        'passo_min', 30,
+        'intervalo_entre_min', 0,
+        'antecedencia_min', 0,
+        'limite_dias', 30,
+        'pausas', '[]'::jsonb,
+        'dias_bloqueados', '[]'::jsonb,
+        'profissionais', '[]'::jsonb
+      )
+    ),
+    true
+  )
+  returning id into v_site_eq_id;
+
+  -- Salva Profissional Ana com escala própria de 2 turnos (09:00-12:00 e 14:00-18:00) e comissão 15% (25% em Sobrancelha)
+  v_res_json := public.admin_salvar_profissional(
+    null,
+    v_site_eq_id,
+    'Ana Clara',
+    'Manicure',
+    '',
+    '',
+    true,
+    0,
+    jsonb_build_object(
+      'usar_horario_salao', false,
+      'dias', jsonb_build_array(
+        jsonb_build_object('dia', 'Segunda', 'aberto', true, 'turnos', jsonb_build_array(jsonb_build_object('inicio', '09:00', 'fim', '12:00'), jsonb_build_object('inicio', '14:00', 'fim', '18:00'))),
+        jsonb_build_object('dia', 'Terça', 'aberto', true, 'turnos', jsonb_build_array(jsonb_build_object('inicio', '09:00', 'fim', '12:00'), jsonb_build_object('inicio', '14:00', 'fim', '18:00'))),
+        jsonb_build_object('dia', 'Quarta', 'aberto', true, 'turnos', jsonb_build_array(jsonb_build_object('inicio', '09:00', 'fim', '12:00'), jsonb_build_object('inicio', '14:00', 'fim', '18:00'))),
+        jsonb_build_object('dia', 'Quinta', 'aberto', true, 'turnos', jsonb_build_array(jsonb_build_object('inicio', '09:00', 'fim', '12:00'), jsonb_build_object('inicio', '14:00', 'fim', '18:00'))),
+        jsonb_build_object('dia', 'Sexta', 'aberto', true, 'turnos', jsonb_build_array(jsonb_build_object('inicio', '09:00', 'fim', '12:00'), jsonb_build_object('inicio', '14:00', 'fim', '18:00'))),
+        jsonb_build_object('dia', 'Sábado', 'aberto', true, 'turnos', jsonb_build_array(jsonb_build_object('inicio', '09:00', 'fim', '12:00'), jsonb_build_object('inicio', '14:00', 'fim', '18:00'))),
+        jsonb_build_object('dia', 'Domingo', 'aberto', false, 'turnos', '[]'::jsonb)
+      ),
+      'pausas', '[]'::jsonb,
+      'dias_bloqueados', jsonb_build_array(to_char(v_data_util + 2, 'YYYY-MM-DD'))
+    ),
+    15.00,
+    jsonb_build_array(
+      jsonb_build_object('servico_id', 'srv-unha', 'duracao_min', null, 'preco', null, 'comissao_percent', null),
+      jsonb_build_object('servico_id', 'srv-sobr', 'duracao_min', 45, 'preco', 50.00, 'comissao_percent', 25.00)
+    )
+  );
+  v_prof1_id := (v_res_json->>'id')::uuid;
+  v_prof_pub_cod := v_res_json->>'codigo_publico';
+
+  -- Salva Profissional Bia que faz apenas srv-unha (override de 30 min)
+  v_res_json := public.admin_salvar_profissional(
+    null,
+    v_site_eq_id,
+    'Bia Souza',
+    'Designer',
+    '',
+    '',
+    true,
+    1,
+    public._agenda_default_horarios_profissional(
+      (select config->'horarios' from public.sites_gerados where id = v_site_eq_id)
+    ),
+    20.00,
+    jsonb_build_array(
+      jsonb_build_object('servico_id', 'srv-unha', 'duracao_min', 30, 'preco', null, 'comissao_percent', null)
+    )
+  );
+  v_prof2_id := (v_res_json->>'id')::uuid;
+
+  -- IDOR: vincular serviço do site_ag_id em profissional do site_eq_id deve falhar
+  v_blocked := false;
+  begin
+    perform public.admin_salvar_profissional(
+      v_prof1_id,
+      v_site_eq_id,
+      'Ana Clara',
+      'Manicure',
+      '',
+      '',
+      true,
+      0,
+      v_res_json->'horarios',
+      15.00,
+      jsonb_build_array(jsonb_build_object('servico_id', 'corte'))
+    );
+  exception when raise_exception then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (s): permitiu vincular serviço de outro site na profissional';
+  end if;
+
+  -- Cliente comum não pode invocar RPC admin_*
+  perform set_config('request.jwt.claims', json_build_object('sub', v_client_a_id, 'role', 'authenticated')::text, true);
+  v_blocked := false;
+  begin
+    perform * from public.admin_listar_profissionais(v_site_eq_id, false);
+  exception when raise_exception then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (s): não-admin conseguiu executar admin_listar_profissionais';
+  end if;
+
+  raise notice 'PASSOU (s): isolamento cruzado entre sites e bloqueio de RPC admin para não-admin validados.';
+
+  -- ---------------------------------------------------------------------------
+  -- (t) TESTE INTERSEÇÃO 2 TURNOS + BLOQUEIO + CONCORRÊNCIA ENTRE PROFISSIONAIS
+  -- ---------------------------------------------------------------------------
+  set local role anon;
+  perform set_config('request.jwt.claims', '{}', true);
+
+  -- Para Ana: 08:00 (antes do turno 09:00) e 12:30 (entre os 2 turnos) NÃO podem aparecer
+  select count(*) into v_count
+    from public.get_horarios_livres('salao-equipe-sec', v_data_util, array['srv-unha'], v_prof_pub_cod)
+    where hora in ('08:00', '12:00', '12:30', '13:00', '13:30');
+  if v_count <> 0 then
+    raise exception 'FALHA (t): get_horarios_livres ofereceu horário fora dos 2 turnos de Ana';
+  end if;
+
+  -- No dia bloqueado de Ana (v_data_util + 2), Ana não tem horários
+  select count(*) into v_count
+    from public.get_horarios_livres('salao-equipe-sec', v_data_util + 2, array['srv-unha'], v_prof_pub_cod);
+  if v_count <> 0 then
+    raise exception 'FALHA (t): get_horarios_livres retornou horário em dia bloqueado da profissional';
+  end if;
+
+  -- Reserva simultânea às 10:00 com Ana e depois com Bia (ambas às 10:00 -> GIST permite profissionais distintas!)
+  select agendamento into v_ag_res
+    from public.criar_agendamento_publico(
+      'salao-equipe-sec',
+      array['srv-unha'],
+      ((v_data_util::text || ' 10:00:00')::timestamp at time zone 'America/Sao_Paulo'),
+      'Cliente Ana 10h',
+      '31988880001',
+      v_prof_pub_cod,
+      ''
+    );
+  v_ag_id := (v_ag_res->>'id')::uuid;
+
+  -- Reserva às 10:00 com 'qualquer' deve cair em Bia (Ana ocupada, Bia livre às 10:00 e duração override 30 min!)
+  select agendamento into v_ag_res
+    from public.criar_agendamento_publico(
+      'salao-equipe-sec',
+      array['srv-unha'],
+      ((v_data_util::text || ' 10:00:00')::timestamp at time zone 'America/Sao_Paulo'),
+      'Cliente Bia 10h',
+      '31988880002',
+      'qualquer',
+      ''
+    );
+  if (v_ag_res->>'duracao_total_min')::integer <> 30 then
+    raise exception 'FALHA (t): override de duração (30 min) da Bia não foi aplicado';
+  end if;
+
+  -- Privacidade pública: payload público não pode expor UUID interno nem comissões nem token_hash
+  if v_ag_res ? 'comissao_valor' or v_ag_res ? 'comissao_percent' or v_ag_res ? 'token_hash'
+     or (v_ag_res->>'profissional_id') = v_prof2_id::text then
+    raise exception 'FALHA (w): resposta pública vazou UUID interno ou campos financeiros: %', v_ag_res;
+  end if;
+
+  -- get_equipe_publica nunca expõe UUID nem comissão
+  select to_jsonb(eq) into v_res_json
+    from public.get_equipe_publica('salao-equipe-sec') as eq
+    limit 1;
+  if v_res_json ? 'id' or v_res_json ? 'comissao_percent' then
+    raise exception 'FALHA (w): get_equipe_publica vazou UUID ou comissão: %', v_res_json;
+  end if;
+
+  raise notice 'PASSOU (t)+(w): interseção de 2 turnos, concorrência entre profissionais, overrides e privacidade pública validados.';
+
+  -- ---------------------------------------------------------------------------
+  -- (u) TESTE EXCLUSÃO PROTEGIDA (COM FUTUROS x SEM FUTUROS)
+  -- ---------------------------------------------------------------------------
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
+
+  -- Exclusão com agendamento futuro confirmado deve falhar com mensagem exata
+  v_blocked := false;
+  begin
+    perform public.admin_excluir_profissional(v_prof1_id, v_site_eq_id);
+  exception when raise_exception then
+    if sqlerrm like '%Há agendamentos futuros; desative ou remarque antes%' then
+      v_blocked := true;
+    end if;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (u): permitiu excluir profissional com agendamento futuro ativo';
+  end if;
+
+  -- Exclusão física direta também deve falhar
+  v_blocked := false;
+  begin
+    delete from public.profissionais where id = v_prof1_id;
+  exception when raise_exception then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (u): permitiu DELETE físico em public.profissionais';
+  end if;
+
+  -- ---------------------------------------------------------------------------
+  -- (v) TESTE COMISSÕES: CONGELAMENTO NO CONCLUÍDO, ARREDONDAMENTO, PAGAMENTO E REVOKE
+  -- ---------------------------------------------------------------------------
+  -- Seleção direta da coluna comissao_valor por authenticated deve falhar com insufficient_privilege
+  v_blocked := false;
+  begin
+    execute 'select comissao_valor from public.agendamentos limit 1';
+  exception when insufficient_privilege then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (v): tabela agendamentos permitiu SELECT direto em comissao_valor';
+  end if;
+
+  v_blocked := false;
+  begin
+    execute 'select comissao_percent from public.profissionais limit 1';
+  exception when insufficient_privilege then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (v): tabela profissionais permitiu SELECT direto em comissao_percent';
+  end if;
+
+  -- Concluir agendamento de R$ 33,33 com comissão 15% -> R$ 5,00 exato
+  v_res_json := public.admin_alterar_status_agendamento(v_ag_id, 'concluido');
+  if (v_res_json->>'valor_servico')::numeric <> 33.33
+     or (v_res_json->>'comissao_percent')::numeric <> 15.00
+     or (v_res_json->>'comissao_valor')::numeric <> 5.00
+     or (v_res_json->>'comissao_paga')::boolean <> false then
+    raise exception 'FALHA (v): snapshot de comissão esperado 33.33 / 15%% / 5.00, veio %', v_res_json;
+  end if;
+
+  -- Alterar comissão da Ana para 40% depois não pode alterar snapshot histórico!
+  perform public.admin_salvar_profissional(
+    v_prof1_id,
+    v_site_eq_id,
+    'Ana Clara',
+    'Manicure',
+    '',
+    '',
+    true,
+    0,
+    (select public._agenda_serializar_profissional(p)->'horarios' from public.profissionais p where id = v_prof1_id),
+    40.00,
+    jsonb_build_array(jsonb_build_object('servico_id', 'srv-unha'))
+  );
+
+  v_res_json := public.admin_alterar_status_agendamento(v_ag_id, 'concluido');
+  if (v_res_json->>'comissao_valor')::numeric <> 5.00 then
+    raise exception 'FALHA (v): snapshot histórico foi recalculado indevidamente: %', v_res_json;
+  end if;
+
+  -- Marcar comissão como paga
+  select to_jsonb(r) into v_res_json
+    from public.admin_marcar_comissao_paga(v_site_eq_id, array[v_ag_id], true) as r
+    limit 1;
+  if (v_res_json->>'comissao_paga')::boolean <> true then
+    raise exception 'FALHA (v): admin_marcar_comissao_paga não marcou como paga';
+  end if;
+
+  -- Ao cancelar após concluir, zera comissão e agora a exclusão lógica de Ana deve funcionar preservando histórico!
+  v_res_json := public.admin_alterar_status_agendamento(v_ag_id, 'cancelado');
+  if (v_res_json->>'comissao_valor') is not null or (v_res_json->>'comissao_paga')::boolean <> false then
+    raise exception 'FALHA (v): cancelar agendamento concluído não limpou comissão';
+  end if;
+
+  v_res_json := public.admin_excluir_profissional(v_prof1_id, v_site_eq_id);
+  if (v_res_json->>'excluido_em') is null or (v_res_json->>'ativo')::boolean <> false then
+    raise exception 'FALHA (u): exclusão lógica após cancelar futuro não gravou excluido_em';
+  end if;
+
+  raise notice 'PASSOU (u)+(v): proteção de exclusão, REVOKE de colunas financeiras, snapshot congelado e pagamento validados.';
 end
 $$;
 

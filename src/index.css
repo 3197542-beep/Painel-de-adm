@@ -353,9 +353,17 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site] .vw-site-hero-box {
+  position: relative;
+  overflow: hidden;
   padding: 26px 20px;
   background-image: linear-gradient(135deg, rgba(var(--site-principal-rgb, 30, 58, 95), 0.24), transparent 64%);
   box-shadow: var(--site-shadow);
+}
+
+.vw-site-root[data-site] .vw-site-hero-col-copy,
+.vw-site-root[data-site] .vw-site-hero-col-media {
+  position: relative;
+  z-index: 1;
 }
 
 .vw-site-root[data-site] .vw-site-hero-monogram {
@@ -1904,9 +1912,14 @@ html.dark .vw-gen-card {
   }
 
   .vw-site-root[data-site] .vw-site-mob-steps,
-  .vw-site-root[data-site] .vw-site-mob-step-nav,
+  .vw-site-root[data-site] .vw-site-mob-step-nav:not(.vw-site-mob-step-nav-single),
   .vw-site-root[data-site] .vw-site-mob-only-btn {
     display: none;
+  }
+
+  .vw-site-root[data-site] .vw-site-mob-step-nav-single {
+    display: flex;
+    justify-content: flex-end;
   }
 }
 
@@ -1940,5 +1953,262 @@ html.dark .vw-gen-card {
   .vw-site-root[data-site] .vw-site-reserva-grid {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
+
+  .vw-site-root[data-site] .vw-site-info-strip {
+    grid-template-columns: 1fr 1fr auto;
+    gap: 20px;
+  }
 }
+
+/* =========================================================
+   MODELO SALÃO DE BELEZA + SEÇÕES REUTILIZÁVEIS COMPLEMENTARES
+   ========================================================= */
+
+.vw-site-root[data-site] .vw-site-brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.vw-site-root[data-site] .vw-site-brand-sub {
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--site-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vw-site-root[data-site] .vw-site-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vw-site-root[data-site] .vw-site-prof-box {
+  margin-top: 4px;
+}
+
+.vw-site-root[data-site] .vw-site-salao-petals {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  color: var(--site-destaque, #ff6fa5);
+  overflow: hidden;
+}
+
+.vw-site-root[data-site] .vw-site-salao-petals-svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vw-site-root[data-site] .vw-site-hero-fallback-initials {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--site-destaque-texto, #ff6fa5);
+  opacity: 0.9;
+}
+
+.vw-site-root[data-site] .vw-site-srv-lotus-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vw-site-root[data-site] .vw-site-srv-lotus-wrap .vw-site-brand-svg {
+  width: 40px;
+  height: 40px;
+}
+
+.vw-site-root[data-site] .vw-site-team-avatar-salao {
+  background: linear-gradient(
+    145deg,
+    rgba(var(--site-principal-rgb, 14, 7, 9), 0.95),
+    rgba(var(--site-destaque-rgb, 255, 111, 165), 0.25)
+  );
+  color: var(--site-destaque-texto, #ff6fa5);
+}
+
+.vw-site-root[data-site] .vw-site-team-lotus-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.vw-site-root[data-site] .vw-site-team-lotus-stack .vw-site-brand-svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* Faixa rápida de informações */
+.vw-site-root[data-site] .vw-site-info-strip {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 18px 20px;
+}
+
+.vw-site-root[data-site] .vw-site-info-strip-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.vw-site-root[data-site] .vw-site-info-strip-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background-color: rgba(var(--site-destaque-rgb, 255, 111, 165), 0.14);
+  border: 1px solid rgba(var(--site-destaque-rgb, 255, 111, 165), 0.28);
+  flex-shrink: 0;
+}
+
+.vw-site-root[data-site] .vw-site-info-strip-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--site-text);
+}
+
+.vw-site-root[data-site] .vw-site-info-open-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background-color: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.vw-site-root[data-site][data-site-tema="claro"] .vw-site-info-open-tag {
+  color: #047857;
+}
+
+.vw-site-root[data-site] .vw-site-info-strip-sub {
+  margin-top: 2px;
+  font-size: 0.82rem;
+  color: var(--site-muted);
+}
+
+.vw-site-root[data-site] .vw-site-info-strip-btn {
+  width: 100%;
+}
+
+/* Tema dedicado Salão de Beleza (#0E0709 ameixa-escuro + rosa #FF6FA5 -> #E0457B) */
+.vw-site-root[data-site-modelo="salao"][data-site-tema="escuro"] {
+  --site-bg: #0e0709;
+  --site-surface: #180c11;
+  --site-surface-alt: #241119;
+  --site-border: rgba(255, 111, 165, 0.16);
+  --site-border-strong: rgba(255, 111, 165, 0.32);
+  --site-text: #fff5f8;
+  --site-muted: #e3bdcc;
+  --site-subtle: #b5879b;
+  --site-shadow: 0 20px 44px -20px rgba(224, 69, 123, 0.34);
+  background-image:
+    radial-gradient(circle at 14% 4%, rgba(var(--site-destaque-rgb, 255, 111, 165), 0.18), transparent 44%),
+    radial-gradient(circle at 86% 12%, rgba(224, 69, 123, 0.16), transparent 42%);
+}
+
+.vw-site-root[data-site-modelo="salao"][data-site-tema="claro"] {
+  --site-bg: #fff7fa;
+  --site-surface: #ffffff;
+  --site-surface-alt: #fdf0f5;
+  --site-border: rgba(224, 69, 123, 0.16);
+  --site-border-strong: rgba(224, 69, 123, 0.3);
+  --site-text: #2a0e19;
+  --site-muted: #6e3b50;
+  --site-subtle: #965d74;
+}
+
+.vw-site-root[data-site-modelo="salao"] .vw-site-hero-title-editorial,
+.vw-site-root[data-site-modelo="salao"] .vw-site-sec-title,
+.vw-site-root[data-site-modelo="salao"] .vw-site-brand-name {
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.vw-site-root[data-site-modelo="salao"] .vw-site-hero-hl-salao {
+  font-style: italic;
+  color: var(--site-destaque-texto, #ff6fa5);
+}
+
+.vw-site-root[data-site-modelo="salao"][data-site-tema="escuro"] .vw-site-card {
+  background-color: rgba(24, 12, 17, 0.84);
+  border-color: rgba(255, 111, 165, 0.22);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.vw-site-root[data-site-modelo="salao"] .vw-site-monogram {
+  background-color: rgba(var(--site-destaque-rgb, 255, 111, 165), 0.14);
+  color: var(--site-destaque-texto, #ff6fa5);
+  border-color: rgba(var(--site-destaque-rgb, 255, 111, 165), 0.38);
+}
+
+.vw-site-root[data-site-modelo="salao"][data-salao-padrao="true"] .vw-site-btn-accent,
+.vw-site-root[data-site-modelo="salao"][data-salao-padrao="true"] .vw-site-srv-action-circle,
+.vw-site-root[data-site-modelo="salao"][data-salao-padrao="true"] .vw-site-wa-float {
+  background-image: linear-gradient(135deg, #ff6fa5 0%, #e0457b 100%);
+  color: #0e0709;
+}
+
+/* Destaque roxo suave exclusivamente para status "Pendente" */
+.vw-site-root[data-site-modelo="salao"] .vw-site-status-pendente {
+  background-color: rgba(168, 85, 247, 0.18);
+  color: #d8b4fe;
+  border: 1px solid rgba(168, 85, 247, 0.42);
+}
+
+.vw-site-root[data-site-modelo="salao"][data-site-tema="claro"] .vw-site-status-pendente {
+  color: #6b21a8;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes vwSalaoFloat {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+
+  .vw-site-root[data-site-modelo="salao"] .vw-site-salao-petals-svg {
+    animation: vwSalaoFloat 9s ease-in-out infinite;
+  }
+
+  .vw-site-root[data-site-modelo="salao"] .vw-site-service-media-card {
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+
+  .vw-site-root[data-site-modelo="salao"] .vw-site-service-media-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(var(--site-destaque-rgb, 255, 111, 165), 0.45);
+  }
+}
+
 

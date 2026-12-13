@@ -9,11 +9,13 @@ export interface SiteNavLink {
   label: string;
 }
 
+export type SiteModeloVisual = 'barbearia' | 'salao' | 'restaurante' | 'clinica' | 'padrao';
+
 export function BrandEmblemSvg({
   modelo,
   iniciais,
 }: {
-  modelo: 'barbearia' | 'restaurante' | 'clinica' | 'padrao';
+  modelo: SiteModeloVisual;
   iniciais: string;
 }) {
   if (modelo === 'barbearia') {
@@ -29,6 +31,58 @@ export function BrandEmblemSvg({
           d="M14 29 L26 35 M26 29 L14 35"
           stroke="currentColor"
           strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+  if (modelo === 'salao') {
+    return (
+      <svg viewBox="0 0 40 40" className="vw-site-brand-svg vw-site-lotus-svg" aria-hidden="true">
+        {/* Pétala central */}
+        <path
+          d="M20 7 C24.5 13 24.5 22 20 27 C15.5 22 15.5 13 20 7 Z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        {/* Pétalas internas */}
+        <path
+          d="M18.2 26.5 C12.5 23 10.5 16 12.5 10.5 C16.2 13 18.2 18.5 18.8 25.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M21.8 26.5 C27.5 23 29.5 16 27.5 10.5 C23.8 13 21.8 18.5 21.2 25.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinejoin="round"
+        />
+        {/* Pétalas externas */}
+        <path
+          d="M17.5 28 C10.5 27.2 6.5 22 6 16.2 C10.5 17 14 20.8 16.8 26.8"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M22.5 28 C29.5 27.2 33.5 22 34 16.2 C29.5 17 26 20.8 23.2 26.8"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinejoin="round"
+        />
+        {/* Base delicada */}
+        <path
+          d="M11 31.5 Q20 34 29 31.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
           strokeLinecap="round"
         />
       </svg>
@@ -80,7 +134,7 @@ export function SiteHeader({
   onCartClick,
 }: {
   config: SiteConfig;
-  modelo: 'barbearia' | 'restaurante' | 'clinica' | 'padrao';
+  modelo: SiteModeloVisual;
   navLinks: SiteNavLink[];
   ctaLabel: string;
   ctaHref?: string;
@@ -113,7 +167,12 @@ export function SiteHeader({
               <BrandEmblemSvg modelo={modelo} iniciais={iniciais} />
             </span>
           )}
-          <span className="vw-site-brand-name">{config.nomeNegocio}</span>
+          <span className="vw-site-brand-text">
+            <span className="vw-site-brand-name">{config.nomeNegocio}</span>
+            {config.slogan?.trim() && (
+              <span className="vw-site-brand-sub">{config.slogan.trim()}</span>
+            )}
+          </span>
         </a>
 
         <nav className="vw-site-nav" aria-label="Navegação do site">

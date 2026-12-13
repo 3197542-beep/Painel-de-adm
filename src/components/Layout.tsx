@@ -43,6 +43,7 @@ const NAV_GERADOR = [
   { to: '/gerador', label: 'Início', icon: Home, exact: true },
   { to: '/gerador/meus-sites', label: 'Meus Sites', icon: Layers, exact: false },
   { to: '/gerador/agenda', label: 'Agenda', icon: Calendar, exact: false },
+  { to: '/gerador/profissionais', label: 'Profissionais', icon: Users, exact: false },
   { to: '/gerador/templates', label: 'Templates', icon: LayoutGrid, exact: false },
   { to: '/gerador/dominios', label: 'Domínios', icon: Globe2, exact: false },
   { to: '/gerador/analytics', label: 'Analytics', icon: LineChart, exact: false },

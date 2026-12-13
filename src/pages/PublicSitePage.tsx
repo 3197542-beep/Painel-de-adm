@@ -96,6 +96,7 @@ export function PublicSitePage() {
         siteSlug={slug}
         templateId={resultado.template_id}
         config={resultado.config}
+        profissionais={resultado.profissionais}
         modoPreview={false}
       />
     </div>

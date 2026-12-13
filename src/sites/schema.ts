@@ -6,10 +6,16 @@ import {
   MAX_TOTAL_SITE_IMAGENS_BYTES,
   validarUrlOuCaminhoImagem,
 } from '../lib/midia';
-import type { SiteConfig, TemplateId } from './types';
+import type {
+  ProfissionalHorariosConfig,
+  SiteConfig,
+  SiteHorarioItem,
+  TemplateId,
+} from './types';
 
 export const TEMPLATE_IDS: readonly TemplateId[] = [
   'barbearia',
+  'salao',
   'restaurante',
   'clinica',
   'academia',
@@ -203,6 +209,7 @@ export const SiteServicoItemSchema = z
       .union([z.number().finite().min(0).max(100_000_000), z.null()])
       .optional()
       .transform((v) => (v === undefined ? null : v)),
+    preco_a_partir: z.boolean().optional().default(false),
     duracao_min: z.coerce
       .number()
       .int('A duração deve ser um número inteiro de minutos.')
@@ -266,6 +273,7 @@ export const SiteAgendaConfigSchema = z.object({
 export const SiteConfigSchema = z
   .object({
     nomeNegocio: z.string().trim().min(1, 'Informe o nome do negócio.').max(120),
+    slogan: z.string().trim().max(80).optional(),
     fraseDestaque: z.string().trim().min(1, 'Informe a frase de destaque.').max(220),
     heroSelo: z.string().trim().max(80).optional(),
     heroPalavraDestaque: z.string().trim().max(60).optional(),
@@ -320,6 +328,7 @@ export const SiteGeradoInputSchema = z.object({
     .refine((s) => validarSlug(s).valido, 'Slug inválido ou reservado.'),
   template_id: z.enum([
     'barbearia',
+    'salao',
     'academia',
     'loja-virtual',
     'restaurante',
@@ -342,6 +351,7 @@ export const SiteGeradoArmazenadoSchema = z.object({
     .refine((s) => validarSlug(s).valido),
   template_id: z.enum([
     'barbearia',
+    'salao',
     'academia',
     'loja-virtual',
     'restaurante',
@@ -354,6 +364,206 @@ export const SiteGeradoArmazenadoSchema = z.object({
   dominio_proprio: z.string().nullable().optional().default(null),
   created_at: z.string().min(1),
   updated_at: z.string().min(1),
+});
+
+export function validarPercentual2Casas(valor: number): boolean {
+  if (!Number.isFinite(valor) || valor < 0 || valor > 100) return false;
+  const arredondado = Math.round(valor * 100) / 100;
+  return Math.abs(valor - arredondado) < 1e-9;
+}
+
+function horaParaMinSchema(h: string): number {
+  const m = /^(\d{2}):(\d{2})$/.exec(h);
+  if (!m) return -1;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+export const ProfissionalTurnoSchema = z
+  .object({
+    inicio: z.string().trim().regex(HORA_REGEX, 'Hora inicial do turno inválida (HH:MM).'),
+    fim: z.string().trim().regex(HORA_REGEX, 'Hora final do turno inválida (HH:MM).'),
+  })
+  .refine(
+    (t) => horaParaMinSchema(t.fim) > horaParaMinSchema(t.inicio),
+    'A hora final do turno deve ser maior que a hora inicial.',
+  );
+
+export const ProfissionalHorarioDiaSchema = z
+  .object({
+    dia: z.string().trim().min(1).max(30),
+    aberto: z.boolean(),
+    turnos: z.array(ProfissionalTurnoSchema).max(2, 'Máximo de 2 turnos por dia.').default([]),
+  })
+  .refine(
+    (d) => {
+      if (d.turnos.length < 2) return true;
+      const [t1, t2] = d.turnos;
+      const aIni = horaParaMinSchema(t1.inicio);
+      const aFim = horaParaMinSchema(t1.fim);
+      const bIni = horaParaMinSchema(t2.inicio);
+      const bFim = horaParaMinSchema(t2.fim);
+      return !(aIni < bFim && bIni < aFim);
+    },
+    'Os dois turnos do mesmo dia não podem se sobrepor.',
+  );
+
+export const DIAS_SEMANA_PROFISSIONAL = [
+  'Segunda',
+  'Terça',
+  'Quarta',
+  'Quinta',
+  'Sexta',
+  'Sábado',
+  'Domingo',
+] as const;
+
+export function criarHorariosProfissionalPadrao(
+  horariosSalao?: SiteHorarioItem[],
+): ProfissionalHorariosConfig {
+  const dias = DIAS_SEMANA_PROFISSIONAL.map((diaNome, idx) => {
+    const salaoDia = horariosSalao?.[idx];
+    const aberto = salaoDia ? Boolean(salaoDia.aberto) : idx < 6;
+    const iniOk = salaoDia && HORA_REGEX.test(salaoDia.abre) ? salaoDia.abre : '09:00';
+    const fimOk = salaoDia && HORA_REGEX.test(salaoDia.fecha) ? salaoDia.fecha : '18:00';
+    const iniMin = horaParaMinSchema(iniOk);
+    const fimMin = horaParaMinSchema(fimOk);
+    const turno =
+      fimMin > iniMin ? { inicio: iniOk, fim: fimOk } : { inicio: '09:00', fim: '18:00' };
+    return {
+      dia: diaNome,
+      aberto,
+      turnos: aberto ? [turno] : [],
+    };
+  });
+
+  return {
+    usar_horario_salao: true,
+    dias,
+    pausas: [],
+    dias_bloqueados: [],
+  };
+}
+
+export const ProfissionalPausaSchema = z
+  .object({
+    inicio: z.string().trim().regex(HORA_REGEX, 'Hora de início da pausa inválida (HH:MM).'),
+    fim: z.string().trim().regex(HORA_REGEX, 'Hora de fim da pausa inválida (HH:MM).'),
+  })
+  .refine(
+    (p) => horaParaMinSchema(p.fim) > horaParaMinSchema(p.inicio),
+    'O fim da pausa deve ser maior que o início.',
+  );
+
+export const ProfissionalHorariosConfigSchema = z
+  .object({
+    usar_horario_salao: z.boolean().default(true),
+    dias: z.array(ProfissionalHorarioDiaSchema).length(7, 'Informe os 7 dias da semana.'),
+    pausas: z.array(ProfissionalPausaSchema).max(6).default([]),
+    dias_bloqueados: z
+      .array(z.string().trim().regex(DATA_ISO_REGEX, 'Data bloqueada inválida (AAAA-MM-DD).'))
+      .max(120)
+      .default([]),
+  })
+  .refine(
+    (cfg) =>
+      cfg.usar_horario_salao ||
+      cfg.dias.every((d) => !d.aberto || (d.turnos && d.turnos.length >= 1)),
+    'Todo dia aberto no horário próprio precisa ter pelo menos 1 turno válido.',
+  );
+
+export const ProfissionalServicoVinculoSchema = z.object({
+  servico_id: z.string().trim().min(1).max(60),
+  duracao_min: z
+    .union([
+      z.null(),
+      z.coerce
+        .number()
+        .int('A duração deve ser um número inteiro de minutos.')
+        .min(5, 'Duração mínima de 5 minutos.')
+        .max(480, 'Duração máxima de 480 minutos.'),
+    ])
+    .optional()
+    .transform((v) => (v === undefined ? null : v)),
+  preco: z
+    .union([z.null(), z.coerce.number().finite().min(0).max(100_000_000)])
+    .optional()
+    .transform((v) => (v === undefined ? null : v === null ? null : Math.round(v * 100) / 100)),
+  comissao_percent: z
+    .union([
+      z.null(),
+      z.coerce
+        .number()
+        .finite()
+        .min(0, 'Comissão mínima é 0%.')
+        .max(100, 'Comissão máxima é 100%.')
+        .refine(validarPercentual2Casas, 'A comissão pode ter no máximo 2 casas decimais.'),
+    ])
+    .optional()
+    .transform((v) => (v === undefined ? null : v)),
+});
+
+export const ProfissionalInputSchema = z
+  .object({
+    site_id: z.string().trim().min(1, 'Site inválido.').max(100),
+    nome: z.string().trim().min(1, 'Informe o nome da profissional.').max(80, 'Máximo de 80 caracteres.'),
+    especialidade: z.string().trim().max(60, 'Especialidade deve ter no máximo 60 caracteres.').optional().default(''),
+    foto_path: ImagemValorSchema.optional().default(''),
+    foto_alt: z.string().trim().max(140).optional().default(''),
+    ativo: z.boolean().optional().default(true),
+    ordem: z.coerce.number().int().min(0).max(1000).optional().default(0),
+    horarios: ProfissionalHorariosConfigSchema.optional().default(() =>
+      criarHorariosProfissionalPadrao(),
+    ),
+    comissao_percent: z.coerce
+      .number()
+      .finite()
+      .min(0, 'A comissão mínima é 0%.')
+      .max(100, 'A comissão máxima é 100%.')
+      .refine(validarPercentual2Casas, 'A comissão pode ter no máximo 2 casas decimais.')
+      .optional()
+      .default(0),
+    servicos: z.array(ProfissionalServicoVinculoSchema).max(30).optional().default([]),
+  })
+  .refine(
+    (p) => !p.foto_path || (p.foto_alt && p.foto_alt.trim().length > 0),
+    'Informe o texto alternativo (alt) da foto da profissional.',
+  );
+
+export const ProfissionalArmazenadoSchema = z.object({
+  id: z.string().min(1).max(100),
+  site_id: z.string().min(1).max(100),
+  codigo_publico: z.string().min(1).max(64),
+  nome: z.string().trim().min(1).max(80),
+  especialidade: z.string().trim().max(60).default(''),
+  foto_path: ImagemValorSchema.optional().default(''),
+  foto_alt: z.string().trim().max(140).default(''),
+  ativo: z.boolean().default(true),
+  ordem: z.coerce.number().int().min(0).default(0),
+  horarios: ProfissionalHorariosConfigSchema.default(() => criarHorariosProfissionalPadrao()),
+  comissao_percent: z.coerce.number().finite().min(0).max(100).default(0),
+  servicos: z.array(ProfissionalServicoVinculoSchema).default([]),
+  excluido_em: z.string().nullable().optional().default(null),
+  created_at: z.string().min(1),
+  updated_at: z.string().min(1),
+});
+
+export const ProfissionalPublicoSchema = z.object({
+  codigo: z.string().trim().min(1).max(64),
+  nome: z.string().trim().min(1).max(80),
+  especialidade: z.string().trim().max(60).default(''),
+  foto: ImagemValorSchema.optional(),
+  fotoAlt: z.string().trim().max(140).optional(),
+  ordem: z.coerce.number().int().min(0).default(0),
+  servicos_ids: z.array(z.string().trim().min(1).max(60)).default([]),
+  servicos_override: z
+    .record(
+      z.string().min(1),
+      z.object({
+        duracao_min: z.number().int().min(5).max(480).nullable().optional(),
+        preco: z.number().finite().min(0).nullable().optional(),
+      }),
+    )
+    .optional(),
 });
 
 export function clonarConfig(config: SiteConfig): SiteConfig {

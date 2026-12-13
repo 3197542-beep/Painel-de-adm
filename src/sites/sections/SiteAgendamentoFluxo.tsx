@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -12,13 +12,13 @@ import {
   MessageCircle,
   RefreshCw,
   Scissors,
+  Sparkles,
   Stethoscope,
   User,
   XCircle,
 } from 'lucide-react';
 import {
   AGENDA_CONFIG_PADRAO,
-  calcularDuracaoTotalMin,
   clampDuracaoMin,
   formatarDataSP,
   formatarHoraSP,
@@ -26,18 +26,27 @@ import {
   gerarHorariosLivres,
   obterExpedienteParaData,
   obterPartesSaoPaulo,
+  profissionalRealizaTodosServicos,
+  resolverServicosComOverrides,
 } from '../../lib/agenda';
 import {
   cancelarAgendamentoPorCodigo,
   criarAgendamentoPublico,
   listarHorariosLivresPublico,
+  listarHorariosLivresPublicoDetalhado,
   remarcarAgendamentoPorCodigo,
 } from '../../data/agendamentosRepo';
 import { resolverSrcImagemSite } from '../../lib/midia';
 import { aplicarMascaraWhatsApp, extrairDigitos } from '../../lib/metricas';
 import { linkWhatsappSite } from '../schema';
-import type { Agendamento, HorarioLivreSlot, SiteConfig } from '../types';
+import type {
+  Agendamento,
+  HorarioLivreSlot,
+  ProfissionalPublico,
+  SiteConfig,
+} from '../types';
 import { formatarPrecoSite } from '../templates/shared';
+import type { SiteModeloVisual } from './SiteHeader';
 
 const MESES_PT = [
   'Janeiro',
@@ -93,6 +102,7 @@ export function SiteAgendamentoFluxo({
   siteId,
   siteSlug,
   config,
+  profissionais,
   modelo = 'padrao',
   titulo = 'Agende seu horário',
   subtitulo = 'Escolha o serviço, data e horário que deseja.',
@@ -101,7 +111,8 @@ export function SiteAgendamentoFluxo({
   siteId: string;
   siteSlug?: string;
   config: SiteConfig;
-  modelo?: 'barbearia' | 'restaurante' | 'clinica' | 'padrao';
+  profissionais?: ProfissionalPublico[];
+  modelo?: SiteModeloVisual;
   titulo?: string;
   subtitulo?: string;
   modoPreview?: boolean;
@@ -114,6 +125,7 @@ export function SiteAgendamentoFluxo({
       siteId={siteId}
       siteSlug={siteSlug}
       config={config}
+      profissionais={profissionais}
       modelo={modelo}
       titulo={titulo}
       subtitulo={subtitulo}
@@ -122,10 +134,19 @@ export function SiteAgendamentoFluxo({
   );
 }
 
+const MIN_SUBMIT_DELAY_MS = 1200;
+
+function IconeServicoFallback({ modelo }: { modelo: SiteModeloVisual }) {
+  if (modelo === 'clinica') return <Stethoscope className="vw-site-icon vw-site-accent-icon" aria-hidden="true" />;
+  if (modelo === 'salao') return <Sparkles className="vw-site-icon vw-site-accent-icon" aria-hidden="true" />;
+  return <Scissors className="vw-site-icon vw-site-accent-icon" aria-hidden="true" />;
+}
+
 function SiteAgendamentoFluxoConteudo({
   siteId,
   siteSlug,
   config,
+  profissionais,
   modelo,
   titulo,
   subtitulo,
@@ -134,7 +155,8 @@ function SiteAgendamentoFluxoConteudo({
   siteId: string;
   siteSlug?: string;
   config: SiteConfig;
-  modelo: 'barbearia' | 'restaurante' | 'clinica' | 'padrao';
+  profissionais?: ProfissionalPublico[];
+  modelo: SiteModeloVisual;
   titulo: string;
   subtitulo: string;
   modoPreview?: boolean;
@@ -144,6 +166,36 @@ function SiteAgendamentoFluxoConteudo({
     [config.agenda],
   );
 
+  const equipePublica = useMemo<ProfissionalPublico[]>(() => {
+    if (profissionais !== undefined) {
+      return [...profissionais].sort((a, b) => a.ordem - b.ordem);
+    }
+    const todosIds = config.servicos.map((s) => s.id);
+    return (agendaCfg.profissionais ?? []).map((pr, idx) => ({
+      codigo: pr.id,
+      nome: pr.nome,
+      especialidade: pr.especialidade ?? '',
+      foto: pr.foto,
+      fotoAlt: pr.fotoAlt,
+      ordem: idx,
+      servicos_ids: todosIds,
+    }));
+  }, [agendaCfg.profissionais, config.servicos, profissionais]);
+
+  const temProfissionais = equipePublica.length > 0;
+  const etapasMobile = useMemo(
+    () =>
+      temProfissionais
+        ? ['Serviço', 'Profissional', 'Data', 'Horário', 'Confirmar']
+        : ['Serviço', 'Data', 'Horário', 'Confirmar'],
+    [temProfissionais],
+  );
+  const totalPassosMobile = etapasMobile.length;
+  const passoProfissional = temProfissionais ? 2 : 0;
+  const passoData = temProfissionais ? 3 : 2;
+  const passoHorario = temProfissionais ? 4 : 3;
+  const passoConfirmar = temProfissionais ? 5 : 4;
+
   const hojePartes = obterPartesSaoPaulo(new Date());
   const hojeSP = hojePartes.dataIso;
   const maxDataSP = somarDiasIsoSP(hojeSP, agendaCfg.limite_dias);
@@ -152,7 +204,7 @@ function SiteAgendamentoFluxoConteudo({
     config.servicos[0] ? [config.servicos[0].id] : [],
   );
   const [profissionalId, setProfissionalId] = useState<string>(
-    () => agendaCfg.profissionais[0]?.id ?? '',
+    () => (equipePublica.length > 0 ? 'qualquer' : ''),
   );
   const [dataEscolhida, setDataEscolhida] = useState<string>(hojeSP);
   const [mesVisivel, setMesVisivel] = useState<{ ano: number; mesZero: number }>({
@@ -161,13 +213,17 @@ function SiteAgendamentoFluxoConteudo({
   });
 
   const [slots, setSlots] = useState<HorarioLivreSlot[]>([]);
+  const [motivoIndisponivel, setMotivoIndisponivel] = useState<string | null>(null);
+  const [semProfCompativel, setSemProfCompativel] = useState<boolean>(false);
   const [loadingSlots, setLoadingSlots] = useState<boolean>(false);
   const [slotEscolhido, setSlotEscolhido] = useState<HorarioLivreSlot | null>(null);
-  const [passoMobile, setPassoMobile] = useState<1 | 2 | 3 | 4>(1);
+  const [passoMobile, setPassoMobile] = useState<number>(1);
 
   const [nomeCliente, setNomeCliente] = useState('');
   const [telefone, setTelefone] = useState('');
   const [observacao, setObservacao] = useState('');
+  const [honeypot, setHoneypot] = useState('');
+  const formMountedAtRef = useRef<number>(Date.now());
   const [submitting, setSubmitting] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -189,29 +245,58 @@ function SiteAgendamentoFluxoConteudo({
     [config.servicos, selecionadosIds],
   );
 
-  const duracaoTotalMin = useMemo(
-    () => calcularDuracaoTotalMin(servicosSelecionados, agendaCfg.intervalo_entre_min),
-    [agendaCfg.intervalo_entre_min, servicosSelecionados],
-  );
-
-  const precoTotal = useMemo(
+  const equipeCompativel = useMemo(
     () =>
-      Math.round(
-        servicosSelecionados.reduce(
-          (acc, s) => acc + (typeof s.preco === 'number' ? s.preco : 0),
-          0,
-        ) * 100,
-      ) / 100,
-    [servicosSelecionados],
+      equipePublica.filter(
+        (p) =>
+          selecionadosIds.length === 0 ||
+          profissionalRealizaTodosServicos(p.servicos_ids, selecionadosIds),
+      ),
+    [equipePublica, selecionadosIds],
   );
 
-  const profParaConsulta =
-    agendaCfg.profissionais.length > 0 ? profissionalId || agendaCfg.profissionais[0].id : null;
+  useEffect(() => {
+    if (
+      profissionalId &&
+      profissionalId !== 'qualquer' &&
+      !equipeCompativel.some((p) => p.codigo === profissionalId)
+    ) {
+      setProfissionalId('qualquer');
+    }
+  }, [equipeCompativel, profissionalId]);
+
+  const profParaConsulta = temProfissionais ? profissionalId || 'qualquer' : null;
+  const profParaBackend =
+    profParaConsulta === 'qualquer' ? null : profParaConsulta;
 
   const profissionalSelecionado = useMemo(
-    () => agendaCfg.profissionais.find((p) => p.id === profParaConsulta) ?? null,
-    [agendaCfg.profissionais, profParaConsulta],
+    () =>
+      profParaBackend
+        ? equipePublica.find((p) => p.codigo === profParaBackend) ?? null
+        : null,
+    [equipePublica, profParaBackend],
   );
+
+  const { duracaoTotalMin, precoTotal } = useMemo(() => {
+    if (servicosSelecionados.length === 0) {
+      return { duracaoTotalMin: 0, precoTotal: 0 };
+    }
+    try {
+      return resolverServicosComOverrides({
+        servicosSite: config.servicos,
+        servicoIds: servicosSelecionados.map((s) => s.id),
+        intervaloEntreMin: agendaCfg.intervalo_entre_min,
+        profissionalPublico: profissionalSelecionado,
+      });
+    } catch {
+      return { duracaoTotalMin: 0, precoTotal: 0 };
+    }
+  }, [
+    agendaCfg.intervalo_entre_min,
+    config.servicos,
+    profissionalSelecionado,
+    servicosSelecionados,
+  ]);
 
   const celulasMes = useMemo(
     () => obterGradeMes(mesVisivel.ano, mesVisivel.mesZero),
@@ -222,11 +307,24 @@ function SiteAgendamentoFluxoConteudo({
     setSlotEscolhido(null);
     if (servicosSelecionados.length === 0) {
       setSlots([]);
+      setMotivoIndisponivel(null);
+      setSemProfCompativel(false);
+      return;
+    }
+
+    if (temProfissionais && equipeCompativel.length === 0) {
+      setSlots([]);
+      setSemProfCompativel(true);
+      setMotivoIndisponivel(
+        'Nenhuma profissional realiza todos os serviços selecionados juntos.',
+      );
       return;
     }
 
     if (modoPreview) {
       const expediente = obterExpedienteParaData(config.horarios, dataEscolhida);
+      setMotivoIndisponivel(null);
+      setSemProfCompativel(false);
       setSlots(
         gerarHorariosLivres({
           data: dataEscolhida,
@@ -238,7 +336,8 @@ function SiteAgendamentoFluxoConteudo({
           antecedencia: agendaCfg.antecedencia_min,
           limiteDias: agendaCfg.limite_dias,
           bloqueios: agendaCfg.dias_bloqueados,
-          profissionalId: profParaConsulta,
+          profissionalId: profParaBackend,
+          profissionaisIds: equipeCompativel.map((p) => p.codigo),
         }),
       );
       return;
@@ -247,17 +346,21 @@ function SiteAgendamentoFluxoConteudo({
     let ativo = true;
     setLoadingSlots(true);
     setErro(null);
+    setMotivoIndisponivel(null);
+    setSemProfCompativel(false);
 
-    void listarHorariosLivresPublico({
+    void listarHorariosLivresPublicoDetalhado({
       slug: siteSlug,
       siteId,
       data: dataEscolhida,
       servicoIds: servicosSelecionados.map((s) => s.id),
-      profissionalId: profParaConsulta,
+      profissionalId: profParaBackend,
     })
       .then((res) => {
         if (ativo) {
-          setSlots(res);
+          setSlots(res.slots);
+          setSemProfCompativel(res.semProfissionalCompativel);
+          setMotivoIndisponivel(res.motivoIndisponivel ?? null);
           setLoadingSlots(false);
         }
       })
@@ -280,11 +383,13 @@ function SiteAgendamentoFluxoConteudo({
     config.horarios,
     dataEscolhida,
     duracaoTotalMin,
+    equipeCompativel,
     modoPreview,
-    profParaConsulta,
+    profParaBackend,
     servicosSelecionados,
     siteId,
     siteSlug,
+    temProfissionais,
   ]);
 
   useEffect(() => {
@@ -306,7 +411,7 @@ function SiteAgendamentoFluxoConteudo({
       siteId,
       data: remarcarData,
       servicoIds: idsConsulta,
-      profissionalId: profParaConsulta,
+      profissionalId: profParaBackend,
     })
       .then((res) => {
         if (ativo) {
@@ -325,7 +430,7 @@ function SiteAgendamentoFluxoConteudo({
     abaGerenciar,
     config.servicos,
     modoPreview,
-    profParaConsulta,
+    profParaBackend,
     remarcarData,
     servicosSelecionados,
     siteId,
@@ -360,6 +465,16 @@ function SiteAgendamentoFluxoConteudo({
     e.preventDefault();
     setErro(null);
 
+    if (honeypot.trim().length > 0) {
+      setErro('Não foi possível enviar o formulário.');
+      return;
+    }
+
+    if (Date.now() - formMountedAtRef.current < MIN_SUBMIT_DELAY_MS) {
+      setErro('Aguarde um instante antes de confirmar o agendamento.');
+      return;
+    }
+
     if (modoPreview) {
       setErro(
         'Modo pré-visualização: publique o site para habilitar agendamentos reais.',
@@ -385,8 +500,9 @@ function SiteAgendamentoFluxoConteudo({
         inicioIso: slotEscolhido.inicioIso,
         nomeCliente,
         telefone,
-        profissionalId: profParaConsulta,
+        profissionalId: profParaBackend,
         observacao,
+        honeypot,
       });
 
       setConfirmado({ agendamento: res.agendamento, codigo: res.codigo_cancelamento });
@@ -397,7 +513,7 @@ function SiteAgendamentoFluxoConteudo({
         siteId,
         data: dataEscolhida,
         servicoIds: servicosSelecionados.map((s) => s.id),
-        profissionalId: profParaConsulta,
+        profissionalId: profParaBackend,
       });
       setSlots(atualizados);
       setSlotEscolhido(null);
@@ -408,7 +524,7 @@ function SiteAgendamentoFluxoConteudo({
         siteId,
         data: dataEscolhida,
         servicoIds: servicosSelecionados.map((s) => s.id),
-        profissionalId: profParaConsulta,
+        profissionalId: profParaBackend,
       });
       setSlots(atualizados);
     } finally {
@@ -439,7 +555,7 @@ function SiteAgendamentoFluxoConteudo({
           siteId,
           data: dataEscolhida,
           servicoIds: servicosSelecionados.map((s) => s.id),
-          profissionalId: profParaConsulta,
+          profissionalId: profParaBackend,
         });
         setSlots(atualizados);
       }
@@ -465,7 +581,7 @@ function SiteAgendamentoFluxoConteudo({
         siteId,
         codigo: codigoInput,
         novoInicioIso: remarcarInicioIso,
-        profissionalId: profParaConsulta,
+        profissionalId: profParaBackend,
       });
       setAcaoCodigoMsg(
         `Remarcado com sucesso para ${formatarDataSP(ag.inicio)}, ${formatarIntervaloSP(ag.inicio, ag.fim)}.`,
@@ -597,145 +713,197 @@ function SiteAgendamentoFluxoConteudo({
                 {/* Barra de passos visível no mobile (1 passo por vez em <= 639px) */}
                 <div className="vw-site-mob-steps" aria-label="Etapas do agendamento">
                   <div className="vw-site-mob-steps-top">
-                    <span>Passo {passoMobile} de 4</span>
                     <span>
-                      {passoMobile === 1
-                        ? 'Serviço'
-                        : passoMobile === 2
-                          ? 'Data'
-                          : passoMobile === 3
-                            ? 'Horário'
-                            : 'Confirmar'}
+                      Passo {passoMobile} de {totalPassosMobile}
                     </span>
+                    <span>{etapasMobile[passoMobile - 1] ?? 'Serviço'}</span>
                   </div>
                   <div className="vw-site-mob-progress">
                     <div
                       className="vw-site-mob-progress-fill"
-                      style={{ width: `${passoMobile * 25}%` }}
+                      style={{ width: `${(passoMobile / totalPassosMobile) * 100}%` }}
                     />
                   </div>
-                  <div className="vw-site-mob-step-dots">
-                    {([1, 2, 3, 4] as const).map((n) => (
-                      <button
-                        key={n}
-                        type="button"
-                        onClick={() => setPassoMobile(n)}
-                        className={`vw-site-mob-step-btn ${
-                          passoMobile === n ? 'vw-site-mob-step-btn-active' : ''
-                        }`}
-                      >
-                        {n}
-                      </button>
-                    ))}
+                  <div
+                    className="vw-site-mob-step-dots"
+                    style={{ gridTemplateColumns: `repeat(${totalPassosMobile}, minmax(0, 1fr))` }}
+                  >
+                    {etapasMobile.map((nomeEtapa, idx) => {
+                      const n = idx + 1;
+                      return (
+                        <button
+                          key={nomeEtapa}
+                          type="button"
+                          aria-label={`Etapa ${n}: ${nomeEtapa}`}
+                          onClick={() => setPassoMobile(n)}
+                          className={`vw-site-mob-step-btn ${
+                            passoMobile === n ? 'vw-site-mob-step-btn-active' : ''
+                          }`}
+                        >
+                          {n}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
+                {/* Campo honeypot anti-spam (invisível para usuários reais) */}
+                <input
+                  type="text"
+                  name="website_url"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                  className="vw-site-hp"
+                />
+
                 <div className="vw-site-agenda-cols">
-                  {/* COLUNA 1: Escolha o Serviço (+ profissional) */}
-                  <div
-                    className="vw-site-agenda-col vw-site-agenda-step-panel"
-                    data-ativo={passoMobile === 1 ? 'true' : 'false'}
-                  >
-                    <div className="vw-site-agenda-label-row">
-                      <span className="vw-site-agenda-step">1. Escolha o Serviço</span>
-                      <span className="vw-site-agenda-summary vw-site-tabular">
-                        {servicosSelecionados.length > 0
-                          ? `${duracaoTotalMin} min · ${formatarPrecoSite(precoTotal)}`
-                          : 'Selecione'}
-                      </span>
+                  {/* COLUNA 1: Escolha o Serviço + Profissional (etapas 1 e 2 separadas no mobile) */}
+                  <div className="vw-site-agenda-col">
+                    <div
+                      className="vw-site-agenda-step-panel vw-site-agenda-col"
+                      data-ativo={passoMobile === 1 ? 'true' : 'false'}
+                    >
+                      <div className="vw-site-agenda-label-row">
+                        <span className="vw-site-agenda-step">1. Escolha o Serviço</span>
+                        <span className="vw-site-agenda-summary vw-site-tabular">
+                          {servicosSelecionados.length > 0
+                            ? `${duracaoTotalMin} min · ${formatarPrecoSite(precoTotal)}`
+                            : 'Selecione'}
+                        </span>
+                      </div>
+
+                      <div className="vw-site-agenda-srv-cards">
+                        {config.servicos.map((srv, idx) => {
+                          const marcado = selecionadosIds.includes(srv.id);
+                          const override = profissionalSelecionado?.servicos_override?.[srv.id];
+                          const dur = clampDuracaoMin(
+                            override?.duracao_min ?? srv.duracao_min,
+                            30,
+                          );
+                          const precoExibicao =
+                            override?.preco !== null && override?.preco !== undefined
+                              ? override.preco
+                              : srv.preco;
+                          const fotoSrc = resolverSrcImagemSite(srv.foto);
+
+                          return (
+                            <button
+                              key={`${srv.id}-${idx}`}
+                              type="button"
+                              onClick={() => toggleServico(srv.id)}
+                              aria-pressed={marcado}
+                              className={`vw-site-agenda-srv-card ${
+                                marcado ? 'vw-site-agenda-srv-selected' : ''
+                              }`}
+                            >
+                              <div className="vw-site-agenda-srv-thumb">
+                                {fotoSrc ? (
+                                  <img
+                                    src={fotoSrc}
+                                    alt={srv.fotoAlt || srv.nome}
+                                    width={64}
+                                    height={64}
+                                    loading="lazy"
+                                    decoding="async"
+                                  />
+                                ) : (
+                                  <IconeServicoFallback modelo={modelo} />
+                                )}
+                              </div>
+
+                              <div className="vw-site-agenda-srv-info">
+                                <strong>{srv.nome}</strong>
+                                <span className="vw-site-tabular">
+                                  {formatarPrecoSite(precoExibicao)} · {dur} min
+                                </span>
+                              </div>
+
+                              <span className="vw-site-agenda-srv-check" aria-hidden="true">
+                                {marcado && <Check className="vw-site-icon" />}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="vw-site-mob-step-nav">
+                        <button
+                          type="button"
+                          disabled={servicosSelecionados.length === 0}
+                          onClick={() => setPassoMobile(temProfissionais ? passoProfissional : passoData)}
+                          className="vw-site-btn vw-site-btn-accent"
+                        >
+                          <span>{temProfissionais ? 'Próximo: Profissional' : 'Próximo: Data'}</span>
+                          <ArrowRight className="vw-site-icon" aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
 
-                    {agendaCfg.profissionais.length > 0 && (
-                      <div className="vw-site-prof-box">
+                    {temProfissionais && (
+                      <div
+                        className="vw-site-agenda-step-panel vw-site-prof-box"
+                        data-ativo={passoMobile === passoProfissional ? 'true' : 'false'}
+                      >
                         <label className="vw-site-agenda-label" htmlFor={`prof-fluxo-${siteId}`}>
                           <User className="vw-site-icon" aria-hidden="true" />
-                          <span>Especialista</span>
+                          <span>2. Profissional</span>
                         </label>
                         <select
                           id={`prof-fluxo-${siteId}`}
-                          value={profParaConsulta ?? ''}
+                          value={profParaConsulta ?? 'qualquer'}
                           onChange={(e) => setProfissionalId(e.target.value)}
                           className="vw-site-input"
                         >
-                          {agendaCfg.profissionais.map((pr, idx) => (
-                            <option key={`${pr.id}-${idx}`} value={pr.id}>
+                          <option value="qualquer">Qualquer profissional (primeiro disponível)</option>
+                          {equipeCompativel.map((pr, idx) => (
+                            <option key={`${pr.codigo}-${idx}`} value={pr.codigo}>
                               {pr.nome}
                               {pr.especialidade ? ` (${pr.especialidade})` : ''}
                             </option>
                           ))}
                         </select>
+                        {equipeCompativel.length === 0 && selecionadosIds.length > 0 && (
+                          <p className="vw-site-agenda-error">
+                            Nenhuma profissional realiza todos os serviços selecionados juntos. Ajuste os serviços escolhidos.
+                          </p>
+                        )}
+
+                        <div className="vw-site-mob-step-nav">
+                          <button
+                            type="button"
+                            onClick={() => setPassoMobile(1)}
+                            className="vw-site-btn vw-site-btn-secondary"
+                          >
+                            <ArrowLeft className="vw-site-icon" aria-hidden="true" />
+                            <span>Voltar</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={equipeCompativel.length === 0 && selecionadosIds.length > 0}
+                            onClick={() => setPassoMobile(passoData)}
+                            className="vw-site-btn vw-site-btn-accent"
+                          >
+                            <span>Próximo: Data</span>
+                            <ArrowRight className="vw-site-icon" aria-hidden="true" />
+                          </button>
+                        </div>
                       </div>
                     )}
-
-                    <div className="vw-site-agenda-srv-cards">
-                      {config.servicos.map((srv, idx) => {
-                        const marcado = selecionadosIds.includes(srv.id);
-                        const dur = clampDuracaoMin(srv.duracao_min, 30);
-                        const fotoSrc = resolverSrcImagemSite(srv.foto);
-
-                        return (
-                          <button
-                            key={`${srv.id}-${idx}`}
-                            type="button"
-                            onClick={() => toggleServico(srv.id)}
-                            aria-pressed={marcado}
-                            className={`vw-site-agenda-srv-card ${
-                              marcado ? 'vw-site-agenda-srv-selected' : ''
-                            }`}
-                          >
-                            <div className="vw-site-agenda-srv-thumb">
-                              {fotoSrc ? (
-                                <img
-                                  src={fotoSrc}
-                                  alt={srv.fotoAlt || srv.nome}
-                                  width={64}
-                                  height={64}
-                                  loading="lazy"
-                                  decoding="async"
-                                />
-                              ) : modelo === 'clinica' ? (
-                                <Stethoscope className="vw-site-icon vw-site-accent-icon" aria-hidden="true" />
-                              ) : (
-                                <Scissors className="vw-site-icon vw-site-accent-icon" aria-hidden="true" />
-                              )}
-                            </div>
-
-                            <div className="vw-site-agenda-srv-info">
-                              <strong>{srv.nome}</strong>
-                              <span className="vw-site-tabular">
-                                {formatarPrecoSite(srv.preco)} · {dur} min
-                              </span>
-                            </div>
-
-                            <span className="vw-site-agenda-srv-check" aria-hidden="true">
-                              {marcado && <Check className="vw-site-icon" />}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <div className="vw-site-mob-step-nav">
-                      <button
-                        type="button"
-                        disabled={servicosSelecionados.length === 0}
-                        onClick={() => setPassoMobile(2)}
-                        className="vw-site-btn vw-site-btn-accent"
-                      >
-                        <span>Próximo: Data</span>
-                        <ArrowRight className="vw-site-icon" aria-hidden="true" />
-                      </button>
-                    </div>
                   </div>
 
                   {/* COLUNA 2: Escolha a Data + Horários Disponíveis */}
                   <div className="vw-site-agenda-col vw-site-agenda-col-mid">
                     <div
                       className="vw-site-agenda-step-panel"
-                      data-ativo={passoMobile === 2 ? 'true' : 'false'}
+                      data-ativo={passoMobile === passoData ? 'true' : 'false'}
                     >
                       <div className="vw-site-agenda-label-row">
-                        <span className="vw-site-agenda-step">2. Escolha a Data</span>
+                        <span className="vw-site-agenda-step">
+                          {temProfissionais ? '3. Escolha a Data' : '2. Escolha a Data'}
+                        </span>
                         <span className="vw-site-agenda-tz">Brasília</span>
                       </div>
 
@@ -800,7 +968,7 @@ function SiteAgendamentoFluxoConteudo({
                       <div className="vw-site-mob-step-nav">
                         <button
                           type="button"
-                          onClick={() => setPassoMobile(1)}
+                          onClick={() => setPassoMobile(temProfissionais ? passoProfissional : 1)}
                           className="vw-site-btn vw-site-btn-secondary"
                         >
                           <ArrowLeft className="vw-site-icon" aria-hidden="true" />
@@ -808,7 +976,7 @@ function SiteAgendamentoFluxoConteudo({
                         </button>
                         <button
                           type="button"
-                          onClick={() => setPassoMobile(3)}
+                          onClick={() => setPassoMobile(passoHorario)}
                           className="vw-site-btn vw-site-btn-accent"
                         >
                           <span>Próximo: Horário</span>
@@ -819,7 +987,7 @@ function SiteAgendamentoFluxoConteudo({
 
                     <div
                       className="vw-site-agenda-step-panel vw-site-slots-panel"
-                      data-ativo={passoMobile === 3 ? 'true' : 'false'}
+                      data-ativo={passoMobile === passoHorario ? 'true' : 'false'}
                     >
                       <div className="vw-site-agenda-label-row">
                         <span className="vw-site-agenda-step">
@@ -832,9 +1000,12 @@ function SiteAgendamentoFluxoConteudo({
                         <p className="vw-site-sec-sub">Calculando horários...</p>
                       ) : servicosSelecionados.length === 0 ? (
                         <p className="vw-site-sec-sub">Selecione pelo menos um serviço.</p>
+                      ) : semProfCompativel && motivoIndisponivel ? (
+                        <p className="vw-site-agenda-error">{motivoIndisponivel}</p>
                       ) : slots.length === 0 ? (
                         <p className="vw-site-sec-sub">
-                          Nenhum horário livre comporta {duracaoTotalMin} min nesta data.
+                          {motivoIndisponivel ||
+                            `Nenhum horário livre comporta ${duracaoTotalMin} min nesta data.`}
                         </p>
                       ) : (
                         <div className="vw-site-slots-grid">
@@ -860,7 +1031,7 @@ function SiteAgendamentoFluxoConteudo({
                       <div className="vw-site-mob-step-nav">
                         <button
                           type="button"
-                          onClick={() => setPassoMobile(2)}
+                          onClick={() => setPassoMobile(passoData)}
                           className="vw-site-btn vw-site-btn-secondary"
                         >
                           <ArrowLeft className="vw-site-icon" aria-hidden="true" />
@@ -869,7 +1040,7 @@ function SiteAgendamentoFluxoConteudo({
                         <button
                           type="button"
                           disabled={!slotEscolhido}
-                          onClick={() => setPassoMobile(4)}
+                          onClick={() => setPassoMobile(passoConfirmar)}
                           className="vw-site-btn vw-site-btn-accent"
                         >
                           <span>Próximo: Confirmar</span>
@@ -882,10 +1053,12 @@ function SiteAgendamentoFluxoConteudo({
                   {/* COLUNA 3: Resumo "Seu Agendamento" + Dados do Cliente */}
                   <div
                     className="vw-site-agenda-col vw-site-agenda-step-panel"
-                    data-ativo={passoMobile === 4 ? 'true' : 'false'}
+                    data-ativo={passoMobile === passoConfirmar ? 'true' : 'false'}
                   >
                     <div className="vw-site-agenda-label-row">
-                      <span className="vw-site-agenda-step">3. Confirme seu Agendamento</span>
+                      <span className="vw-site-agenda-step">
+                        {temProfissionais ? '4. Confirme seu Agendamento' : '3. Confirme seu Agendamento'}
+                      </span>
                     </div>
 
                     <div className="vw-site-seu-agendamento">
@@ -903,10 +1076,8 @@ function SiteAgendamentoFluxoConteudo({
                                 loading="lazy"
                                 decoding="async"
                               />
-                            ) : modelo === 'clinica' ? (
-                              <Stethoscope className="vw-site-icon vw-site-accent-icon" aria-hidden="true" />
                             ) : (
-                              <Scissors className="vw-site-icon vw-site-accent-icon" aria-hidden="true" />
+                              <IconeServicoFallback modelo={modelo} />
                             )}
                           </div>
                           <div>
@@ -933,10 +1104,14 @@ function SiteAgendamentoFluxoConteudo({
                               : 'Selecione um horário'}
                           </dd>
                         </div>
-                        {profissionalSelecionado && (
+                        {temProfissionais && (
                           <div>
-                            <dt>Especialista</dt>
-                            <dd>{profissionalSelecionado.nome}</dd>
+                            <dt>Profissional</dt>
+                            <dd>
+                              {profissionalSelecionado
+                                ? profissionalSelecionado.nome
+                                : 'Qualquer profissional'}
+                            </dd>
                           </div>
                         )}
                       </dl>
@@ -994,7 +1169,7 @@ function SiteAgendamentoFluxoConteudo({
                     <div className="vw-site-mob-step-nav vw-site-mob-step-nav-single">
                       <button
                         type="button"
-                        onClick={() => setPassoMobile(3)}
+                        onClick={() => setPassoMobile(passoHorario)}
                         className="vw-site-btn vw-site-btn-secondary vw-site-mob-only-btn"
                       >
                         <ArrowLeft className="vw-site-icon" aria-hidden="true" />
@@ -1002,7 +1177,12 @@ function SiteAgendamentoFluxoConteudo({
                       </button>
                       <button
                         type="submit"
-                        disabled={submitting || servicosSelecionados.length === 0 || !slotEscolhido}
+                        disabled={
+                          submitting ||
+                          servicosSelecionados.length === 0 ||
+                          !slotEscolhido ||
+                          semProfCompativel
+                        }
                         className="vw-site-btn vw-site-btn-accent vw-site-btn-lg"
                       >
                         <span>{submitting ? 'Confirmando...' : 'Confirmar Agendamento →'}</span>

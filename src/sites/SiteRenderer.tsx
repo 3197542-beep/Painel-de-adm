@@ -1,12 +1,13 @@
 import { SiteConfigSchema } from '../sites/schema';
 import { obterTemplate } from './templates';
-import type { SiteConfig, TemplateId } from './types';
+import type { ProfissionalPublico, SiteConfig, TemplateId } from './types';
 
 interface SiteRendererProps {
   siteId: string;
   siteSlug?: string;
   templateId: TemplateId;
   config: SiteConfig;
+  profissionais?: ProfissionalPublico[];
   modoPreview?: boolean;
 }
 
@@ -19,6 +20,7 @@ export function SiteRenderer({
   siteSlug,
   templateId,
   config,
+  profissionais,
   modoPreview = false,
 }: SiteRendererProps) {
   const registro = obterTemplate(templateId);
@@ -38,6 +40,7 @@ export function SiteRenderer({
       siteId={siteId}
       siteSlug={siteSlug}
       config={validado.data}
+      profissionais={profissionais}
       modoPreview={modoPreview}
     />
   );
