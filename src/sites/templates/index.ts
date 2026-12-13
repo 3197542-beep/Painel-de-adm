@@ -134,11 +134,11 @@ export const TEMPLATES_LISTA: TemplateRegistro[] = [
   },
   {
     id: 'academia',
-    version: 1,
+    version: 2,
     nome: 'Academia',
     categoria: 'Esporte e Saúde',
     descricao:
-      'Ideal para academias, estúdios de treino, pilates e personal trainers com foco em planos.',
+      'Premium preto energético e verde-limão: foto de capa, planos e modalidades com fotos e preços, treinadores e galeria de treino.',
     labelItens: 'Planos e modalidades',
     palavrasChave: [
       'academia',

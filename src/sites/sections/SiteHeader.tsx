@@ -9,7 +9,15 @@ export interface SiteNavLink {
   label: string;
 }
 
-export type SiteModeloVisual = 'barbearia' | 'salao' | 'restaurante' | 'clinica' | 'padrao';
+export type SiteModeloVisual =
+  | 'barbearia'
+  | 'salao'
+  | 'restaurante'
+  | 'clinica'
+  | 'academia'
+  | 'loja-virtual'
+  | 'imobiliaria'
+  | 'padrao';
 
 export function BrandEmblemSvg({
   modelo,
@@ -116,6 +124,59 @@ export function BrandEmblemSvg({
           d="M20 15 V21 M17 18 H23"
           stroke="currentColor"
           strokeWidth="2"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+  if (modelo === 'academia') {
+    return (
+      <svg viewBox="0 0 40 40" className="vw-site-brand-svg" aria-hidden="true">
+        <path
+          d="M6 15 V25 M11 11 V29 M29 11 V29 M34 15 V25 M11 20 H29"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+  if (modelo === 'loja-virtual') {
+    return (
+      <svg viewBox="0 0 40 40" className="vw-site-brand-svg" aria-hidden="true">
+        <path
+          d="M9 14 H31 L29.5 31 H10.5 Z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M15 17 V12 a5 5 0 0 1 10 0 v5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+  if (modelo === 'imobiliaria') {
+    return (
+      <svg viewBox="0 0 40 40" className="vw-site-brand-svg" aria-hidden="true">
+        <path
+          d="M11 32 V9 H25 V32 M25 18 H31 V32 M7 32 H34"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M15 14 H21 M15 19 H21 M15 24 H21"
+          stroke="currentColor"
+          strokeWidth="2.2"
           strokeLinecap="round"
         />
       </svg>

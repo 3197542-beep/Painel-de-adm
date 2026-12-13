@@ -1,5 +1,14 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Scissors, Sparkles, Stethoscope, UtensilsCrossed } from 'lucide-react';
+import {
+  ArrowRight,
+  Building2,
+  Dumbbell,
+  Scissors,
+  ShoppingBag,
+  Sparkles,
+  Stethoscope,
+  UtensilsCrossed,
+} from 'lucide-react';
 import { clampDuracaoMin } from '../../lib/agenda';
 import { resolverSrcImagemSite } from '../../lib/midia';
 import type { SiteConfig, SiteServicoItem } from '../types';
@@ -22,6 +31,9 @@ function FallbackIconeServico({
   }
   if (modelo === 'restaurante') return <UtensilsCrossed className={cls} aria-hidden="true" />;
   if (modelo === 'clinica') return <Stethoscope className={cls} aria-hidden="true" />;
+  if (modelo === 'academia') return <Dumbbell className={cls} aria-hidden="true" />;
+  if (modelo === 'loja-virtual') return <ShoppingBag className={cls} aria-hidden="true" />;
+  if (modelo === 'imobiliaria') return <Building2 className={cls} aria-hidden="true" />;
   return <Sparkles className={cls} aria-hidden="true" />;
 }
 
