@@ -157,11 +157,11 @@ export const TEMPLATES_LISTA: TemplateRegistro[] = [
   },
   {
     id: 'loja-virtual',
-    version: 1,
+    version: 2,
     nome: 'Loja Virtual',
     categoria: 'Comércio',
     descricao:
-      'Vitrine clara para comércios locais exibirem produtos em destaque e receberem pedidos no WhatsApp.',
+      'Premium em vitrine clara e índigo: foto de capa, catálogo com fotos, preços e categorias, galeria da loja e pedidos no WhatsApp.',
     labelItens: 'Produtos do catálogo',
     palavrasChave: [
       'loja',

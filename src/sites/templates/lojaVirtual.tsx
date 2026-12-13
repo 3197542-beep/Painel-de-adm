@@ -1,70 +1,204 @@
-import { MessageCircle, ShoppingBag } from 'lucide-react';
 import { AGENDA_CONFIG_PADRAO } from '../../lib/agenda';
-import type { SiteConfig } from '../types';
 import {
-  SecaoAgendamentoSite,
-  SecaoHorarios,
-  SecaoLocalizacaoEContato,
-  SiteTituloHero,
-  construirVariaveisSite,
-  extrairIniciaisSite,
-  formatarPrecoSite,
-  obterLinksSeguros,
-  resolverHorariosComHoje,
-  type SiteTemplateProps,
-} from './shared';
+  SiteAgendamentoFluxo,
+  SiteDepoimentos,
+  SiteDestaques,
+  SiteFaixaInfoRapida,
+  SiteGaleriaCarousel,
+  SiteHeader,
+  SiteHero,
+  SiteNumeros,
+  SiteServicosGrid,
+  SiteSobreHorariosContatoRodape,
+} from '../sections';
+import type { SiteConfig } from '../types';
+import { construirVariaveisSite, type SiteTemplateProps } from './shared';
 
+/**
+ * Template Loja Virtual — nível premium (vitrine clara + índigo).
+ * Catálogo com fotos, preços e categorias; pedido e retirada pelo WhatsApp.
+ * Fotos de demonstração servidas do próprio app em
+ * /assets/templates/loja-virtual/, sem imagem externa. Números e
+ * depoimentos nascem desligados/vazios de propósito.
+ */
 export const LOJA_DEFAULT_CONFIG: SiteConfig = {
   nomeNegocio: 'TechPrime Store',
+  slogan: 'Tecnologia com garantia local',
+  heroSelo: 'Loja de tecnologia · Pronta entrega',
+  heroPalavraDestaque: 'rotina.',
   fraseDestaque:
-    'Tecnologia selecionada com garantia local, pronta entrega no bairro e atendimento rápido pelo WhatsApp.',
+    'Áudio, setup, wearables e acessórios selecionados com garantia local, pronta entrega e atendimento rápido pelo WhatsApp.',
   sobre:
-    'Selecionamos acessórios, áudio e eletrônicos testados para entregar desempenho real no dia a dia. Compre com retirada na loja ou receba no mesmo dia com pagamento facilitado.',
+    'A TechPrime Store seleciona tecnologia para o dia a dia com curadoria de verdade: produtos testados, garantia local e suporte de quem entende do assunto. Compre pelo catálogo, tire dúvidas no WhatsApp e escolha entre retirada na loja ou entrega rápida na região, com pagamento facilitado e troca assistida.',
   corPrincipal: '#0F172A',
   corDestaque: '#4F46E5',
   tema: 'claro',
+  logo: null,
+  heroFoto: {
+    url: '/assets/templates/loja-virtual/hero.webp',
+    alt: 'Produtos de tecnologia organizados em mesa clara: celular, fone e relógio',
+  },
+  galeria: [
+    {
+      id: 'loja-g1',
+      url: '/assets/templates/loja-virtual/galeria-1.webp',
+      alt: 'Mesa de trabalho com notebook, monitor e acessórios de tecnologia',
+    },
+    {
+      id: 'loja-g2',
+      url: '/assets/templates/loja-virtual/galeria-2.webp',
+      alt: 'Equipe trabalhando com notebooks e acessórios em mesa compartilhada',
+    },
+    {
+      id: 'loja-g3',
+      url: '/assets/templates/loja-virtual/galeria-3.webp',
+      alt: 'Caixas de produtos organizadas no estoque para envio',
+    },
+    {
+      id: 'loja-g4',
+      url: '/assets/templates/loja-virtual/galeria-4.webp',
+      alt: 'Fone de ouvido premium em close sobre mesa de madeira',
+    },
+    {
+      id: 'loja-g5',
+      url: '/assets/templates/loja-virtual/galeria-5.webp',
+      alt: 'Atendimento ao cliente no balcão da loja de tecnologia',
+    },
+    {
+      id: 'loja-g6',
+      url: '/assets/templates/loja-virtual/galeria-6.webp',
+      alt: 'Clientes conversando com notebooks em ambiente acolhedor',
+    },
+  ],
+  secoes: {
+    destaques: true,
+    servicos: true,
+    especialistas: false,
+    agendamento: false,
+    sobre: true,
+    galeria: true,
+    horarios: true,
+    localizacao: true,
+    contato: true,
+    depoimentos: false,
+    numeros: false,
+    cardapio: false,
+  },
+  destaques: [
+    {
+      id: 'loja-d1',
+      ativo: true,
+      titulo: 'Entrega e Retirada',
+      subtitulo: 'Retire na loja ou receba rápido na região',
+      icone: 'truck',
+    },
+    {
+      id: 'loja-d2',
+      ativo: true,
+      titulo: 'Garantia Local',
+      subtitulo: 'Suporte e troca assistida sem burocracia',
+      icone: 'shield',
+    },
+    {
+      id: 'loja-d3',
+      ativo: true,
+      titulo: 'Produtos Testados',
+      subtitulo: 'Curadoria de áudio, setup e acessórios',
+      icone: 'star',
+    },
+    {
+      id: 'loja-d4',
+      ativo: true,
+      titulo: 'Atendimento no WhatsApp',
+      subtitulo: 'Tire dúvidas e reserve seu produto em minutos',
+      icone: 'headphones',
+    },
+  ],
+  numeros: [],
+  depoimentos: [],
   servicos: [
     {
       id: 'loja-1',
       nome: 'Headphone Bluetooth ANC',
-      descricao: 'Cancelamento ativo de ruído, bateria de 40h e carregamento rápido USB-C.',
+      descricao: 'Cancelamento ativo de ruído, bateria de longa duração e carregamento rápido USB-C.',
       preco: 349.9,
       duracao_min: 30,
+      categoria: 'Áudio',
+      destaque: true,
+      foto: '/assets/templates/loja-virtual/produto-1.webp',
+      fotoAlt: 'Headphone bluetooth preto sobre mesa clara com teclado e mouse',
     },
     {
       id: 'loja-2',
       nome: 'Teclado Mecânico Compacto',
-      descricao: 'Switches silenciosos, layout ABNT2 e estrutura reforçada em alumínio.',
+      descricao: 'Switches silenciosos, layout compacto e estrutura reforçada para trabalho e jogos.',
       preco: 289,
       duracao_min: 30,
+      categoria: 'Setup',
+      foto: '/assets/templates/loja-virtual/produto-2.webp',
+      fotoAlt: 'Teclado mecânico compacto preto sobre superfície de mármore',
     },
     {
       id: 'loja-3',
       nome: 'Carregador Turbo GaN 65W',
-      descricao: 'Duas portas USB-C compatíveis com notebooks, tablets e smartphones.',
+      descricao: 'Carregamento rápido USB-C para smartphone, tablet e notebook em um só carregador.',
       preco: 159,
       duracao_min: 30,
+      categoria: 'Acessórios',
+      foto: '/assets/templates/loja-virtual/produto-3.webp',
+      fotoAlt: 'Carregador rápido branco com cabo USB-C enrolado',
     },
     {
       id: 'loja-4',
       nome: 'Smartwatch Esportivo',
-      descricao: 'Tela AMOLED, monitoramento cardíaco e resistência à água.',
+      descricao: 'Tela brilhante, monitoramento de atividades e resistência à água para o dia a dia.',
       preco: 429,
       duracao_min: 30,
+      categoria: 'Wearables',
+      destaque: true,
+      foto: '/assets/templates/loja-virtual/produto-4.webp',
+      fotoAlt: 'Smartwatch no pulso exibindo aplicativos na tela',
     },
     {
       id: 'loja-5',
-      nome: 'Suporte Ergonômico Dobrável',
-      descricao: 'Ajuste de altura em 6 níveis para notebooks de 11 a 17 polegadas.',
-      preco: 89.9,
+      nome: 'Suporte Elevado para Setup',
+      descricao: 'Eleva monitor ou notebook, organiza a mesa e melhora a postura no home office.',
+      preco: 149.9,
       duracao_min: 30,
+      categoria: 'Setup',
+      foto: '/assets/templates/loja-virtual/produto-5.webp',
+      fotoAlt: 'Setup de trabalho com monitor elevado, teclado e iluminação ambiente',
     },
     {
       id: 'loja-6',
       nome: 'Mouse Sem Fio Silencioso',
-      descricao: 'Sensor de alta precisão, recarregável e conexão dupla Bluetooth/USB.',
+      descricao: 'Sensor de alta precisão, clique silencioso e conexão sem fio para máxima produtividade.',
       preco: 119,
       duracao_min: 30,
+      categoria: 'Setup',
+      foto: '/assets/templates/loja-virtual/produto-6.webp',
+      fotoAlt: 'Mouse sem fio ergonômico sobre fundo claro',
+    },
+    {
+      id: 'loja-7',
+      nome: 'Caixa de Som Bluetooth',
+      descricao: 'Som potente e portátil, resistente a respingos e com bateria para o dia inteiro.',
+      preco: 249.9,
+      duracao_min: 30,
+      categoria: 'Áudio',
+      destaque: true,
+      foto: '/assets/templates/loja-virtual/produto-7.webp',
+      fotoAlt: 'Caixa de som bluetooth portátil preta sobre mesa de madeira',
+    },
+    {
+      id: 'loja-8',
+      nome: 'Mochila Tech',
+      descricao: 'Compartimento acolchoado para notebook, bolsos organizadores e tecido resistente.',
+      preco: 199.9,
+      duracao_min: 30,
+      categoria: 'Acessórios',
+      foto: '/assets/templates/loja-virtual/produto-8.webp',
+      fotoAlt: 'Mochila tech preta apoiada em parede clara',
     },
   ],
   horarios: [
@@ -76,7 +210,7 @@ export const LOJA_DEFAULT_CONFIG: SiteConfig = {
     { dia: 'Sábado', aberto: true, abre: '09:00', fecha: '14:00' },
     { dia: 'Domingo', aberto: false, abre: '', fecha: '' },
   ],
-  whatsapp: '5531977776666',
+  whatsapp: '5531999999999',
   mensagemWhatsapp: 'Olá! Vi o catálogo da loja e gostaria de consultar disponibilidade.',
   endereco: 'Av. Afonso Pena, 2150 — Centro, Belo Horizonte - MG',
   linkMapa: 'https://maps.google.com/?q=Av.+Afonso+Pena,+2150,+Belo+Horizonte+-+MG',
@@ -94,151 +228,89 @@ export function LojaVirtualTemplate({
   profissionais,
   modoPreview = false,
 }: SiteTemplateProps) {
-  const iniciais = extrairIniciaisSite(config.nomeNegocio);
-  const links = obterLinksSeguros(config);
-  const { resumoHoje } = resolverHorariosComHoje(config.horarios);
-  const agendaAtiva = config.agenda?.ativa === true;
+  const agendaAtiva = config.agenda?.ativa === true && config.secoes?.agendamento !== false;
+  const temGaleria = (config.galeria?.length ?? 0) > 0 && config.secoes?.galeria !== false;
+  const temDepo = (config.depoimentos?.length ?? 0) > 0 && config.secoes?.depoimentos === true;
+
+  const navLinks = [
+    { href: '#topo', label: 'Início' },
+    ...(config.secoes?.servicos !== false ? [{ href: '#servicos', label: 'Catálogo' }] : []),
+    ...(agendaAtiva ? [{ href: '#agendamento', label: 'Agendar' }] : []),
+    ...(temGaleria ? [{ href: '#galeria', label: 'A Loja' }] : []),
+    ...(config.secoes?.sobre !== false ? [{ href: '#sobre', label: 'Sobre' }] : []),
+    ...(temDepo ? [{ href: '#avaliacoes', label: 'Avaliações' }] : []),
+    ...(config.secoes?.contato !== false ? [{ href: '#contato', label: 'Pedidos' }] : []),
+  ];
+
+  const tituloHero =
+    config.nomeNegocio === LOJA_DEFAULT_CONFIG.nomeNegocio
+      ? 'Tecnologia que cabe na sua rotina.'
+      : config.nomeNegocio;
 
   return (
     <div
       data-site={siteId}
       data-site-tema={config.tema}
-      className="vw-site-root"
+      data-site-modelo="loja-virtual"
+      className="vw-site-root vw-site-modelo-loja-virtual"
       style={construirVariaveisSite(config)}
     >
-      <header className="vw-site-header">
-        <div className="vw-site-container vw-site-header-inner">
-          <a href="#topo" className="vw-site-brand">
-            <span className="vw-site-monogram" aria-hidden="true">
-              {iniciais}
-            </span>
-            <span className="vw-site-brand-name">{config.nomeNegocio}</span>
-          </a>
-
-          <nav className="vw-site-nav" aria-label="Navegação do site">
-            <a href="#sobre">A Loja</a>
-            <a href="#servicos">Catálogo</a>
-            {agendaAtiva && <a href="#agendamento">Agendar</a>}
-            <a href="#horarios">Horários</a>
-            <a href="#localizacao">Retirada</a>
-            <a href="#contato">Pedidos</a>
-          </nav>
-
-          {links.whatsapp && (
-            <a
-              href={links.whatsapp}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="vw-site-btn vw-site-btn-accent vw-site-btn-sm"
-            >
-              <ShoppingBag className="vw-site-icon" aria-hidden="true" />
-              <span>Pedir agora</span>
-            </a>
-          )}
-        </div>
-      </header>
+      <SiteHeader
+        config={config}
+        modelo="loja-virtual"
+        navLinks={navLinks}
+        ctaLabel={agendaAtiva ? 'Agendar' : 'Pedir agora'}
+        ctaHref={agendaAtiva ? '#agendamento' : undefined}
+      />
 
       <main id="topo">
-        <section className="vw-site-hero">
-          <div className="vw-site-container">
-            <div className="vw-site-card vw-site-hero-box">
-              <div className="vw-site-hero-monogram" aria-hidden="true">
-                <ShoppingBag className="vw-site-icon" />
-              </div>
-              <SiteTituloHero nome={config.nomeNegocio} modoPreview={modoPreview} />
-              <p className="vw-site-hero-desc">{config.fraseDestaque}</p>
+        <SiteHero
+          config={config}
+          modelo="loja-virtual"
+          tituloPrincipal={tituloHero}
+          ctaPrimarioLabel={agendaAtiva ? 'Agendar atendimento' : 'Pedir no WhatsApp'}
+          ctaPrimarioHref={agendaAtiva ? '#agendamento' : undefined}
+          ctaSecundarioLabel="Explorar catálogo"
+          ctaSecundarioHref="#servicos"
+          modoPreview={modoPreview}
+        />
 
-              <div className="vw-site-hero-actions">
-                {links.whatsapp && (
-                  <a
-                    href={links.whatsapp}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="vw-site-btn vw-site-btn-accent"
-                  >
-                    <MessageCircle className="vw-site-icon" aria-hidden="true" />
-                    <span>Chamar no WhatsApp</span>
-                  </a>
-                )}
-                <a href="#servicos" className="vw-site-btn vw-site-btn-secondary">
-                  Explorar catálogo
-                </a>
-              </div>
-              <p className="vw-site-hero-meta">{resumoHoje}</p>
-            </div>
-          </div>
-        </section>
+        <SiteDestaques config={config} />
 
-        <section id="sobre" className="vw-site-section">
-          <div className="vw-site-container">
-            <div className="vw-site-sec-head">
-              <h2 className="vw-site-sec-title">Sobre a loja</h2>
-            </div>
-            <div className="vw-site-card vw-site-sobre-card">
-              <p className="vw-site-sobre-text">{config.sobre}</p>
-            </div>
-          </div>
-        </section>
+        <SiteServicosGrid
+          config={config}
+          modelo="loja-virtual"
+          titulo="Catálogo da Loja"
+          subtitulo="Produtos em destaque com preço na vitrine. Consulte disponibilidade e reserve pelo WhatsApp."
+          mostrarFiltrosCategoria
+          acaoHref={agendaAtiva ? '#agendamento' : '#contato'}
+          acaoLabel={agendaAtiva ? 'Agendar' : 'Pedir'}
+        />
 
-        <section id="servicos" className="vw-site-section">
-          <div className="vw-site-container">
-            <div className="vw-site-sec-head">
-              <h2 className="vw-site-sec-title">Produtos em destaque</h2>
-              <p className="vw-site-sec-sub">Consulte disponibilidade e reserve pelo WhatsApp.</p>
-            </div>
-
-            {config.servicos.length === 0 ? (
-              <div className="vw-site-card vw-site-empty-card">
-                Nenhum produto em destaque no momento. Consulte nosso catálogo completo pelo WhatsApp.
-              </div>
-            ) : (
-              <div className="vw-site-grid">
-                {config.servicos.map((item, idx) => (
-                  <article
-                    key={`${item.id || 'loja'}-${idx}`}
-                    className="vw-site-card vw-site-service-card"
-                  >
-                    <div>
-                      <div className="vw-site-service-head">
-                        <h3 className="vw-site-service-title">{item.nome}</h3>
-                        <span className="vw-site-service-idx vw-site-tabular">
-                          {String(idx + 1).padStart(2, '0')}
-                        </span>
-                      </div>
-                      {item.descricao && <p className="vw-site-service-desc">{item.descricao}</p>}
-                    </div>
-                    <div className="vw-site-product-footer">
-                      <p className="vw-site-product-price vw-site-tabular">
-                        {formatarPrecoSite(item.preco)}
-                      </p>
-                      {links.whatsapp && (
-                        <a
-                          href={links.whatsapp}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="vw-site-inline-link"
-                        >
-                          Consultar →
-                        </a>
-                      )}
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-
-        <SecaoAgendamentoSite
+        <SiteAgendamentoFluxo
           siteId={siteId}
           siteSlug={siteSlug}
           config={config}
           profissionais={profissionais}
+          modelo="loja-virtual"
+          titulo="Agende seu atendimento"
+          subtitulo="Escolha o produto ou serviço, a data e o melhor horário para retirar ou receber orientação."
           modoPreview={modoPreview}
         />
-        <SecaoHorarios horarios={config.horarios} />
-        <SecaoLocalizacaoEContato
+
+        <SiteGaleriaCarousel
           config={config}
+          titulo="Por dentro da loja"
+          subtitulo="Produtos, atendimento e bastidores da TechPrime."
+        />
+
+        <SiteNumeros config={config} />
+        <SiteDepoimentos config={config} />
+        <SiteFaixaInfoRapida config={config} />
+
+        <SiteSobreHorariosContatoRodape
+          config={config}
+          tituloSobre="Sobre a loja"
           tituloContato="Fazer pedido"
           subtituloContato="Envie o item escolhido pelo WhatsApp para combinar entrega ou retirada na loja."
           modoPreview={modoPreview}
@@ -251,23 +323,55 @@ export function LojaVirtualTemplate({
 export function LojaVirtualThumbnail() {
   return (
     <svg viewBox="0 0 320 180" className="h-full w-full" aria-hidden="true">
-      <rect width="320" height="180" fill="#f8fafc" />
-      <circle cx="255" cy="95" r="72" fill="#4f46e5" opacity="0.12" />
-      <rect x="14" y="14" width="292" height="20" rx="5" fill="#ffffff" stroke="#e2e8f0" />
-      <rect x="24" y="21" width="52" height="6" rx="3" fill="#0f172a" />
-      <rect x="248" y="18" width="48" height="12" rx="4" fill="#4f46e5" />
+      <defs>
+        <linearGradient id="thumbLojaBg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="55%" stopColor="#eef2ff" />
+          <stop offset="100%" stopColor="#e0e7ff" />
+        </linearGradient>
+        <linearGradient id="thumbIndigo" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#818cf8" />
+          <stop offset="55%" stopColor="#4f46e5" />
+          <stop offset="100%" stopColor="#3730a3" />
+        </linearGradient>
+        <radialGradient id="thumbLojaGlow" cx="0.8" cy="0.22" r="0.55">
+          <stop offset="0%" stopColor="#818cf8" stopOpacity="0.34" />
+          <stop offset="100%" stopColor="#818cf8" stopOpacity="0" />
+        </radialGradient>
+      </defs>
 
-      <rect x="22" y="54" width="126" height="12" rx="4" fill="#0f172a" />
-      <rect x="22" y="72" width="102" height="10" rx="4" fill="#334155" />
-      <rect x="22" y="92" width="132" height="6" rx="3" fill="#64748b" opacity="0.65" />
-      <rect x="22" y="118" width="84" height="22" rx="6" fill="#4f46e5" />
+      <rect width="320" height="180" fill="url(#thumbLojaBg)" />
+      <rect width="320" height="180" fill="url(#thumbLojaGlow)" />
+      <rect x="6" y="6" width="308" height="168" rx="10" fill="none" stroke="#4f46e5" strokeOpacity="0.36" />
 
-      <g transform="translate(205, 56)">
-        <rect x="0" y="18" width="76" height="68" rx="10" fill="#e2e8f0" />
-        <path d="M18 22 C18 4, 58 4, 58 22" fill="none" stroke="#4f46e5" strokeWidth="4" />
-        <circle cx="38" cy="52" r="14" fill="#4f46e5" opacity="0.22" />
-        <rect x="26" y="48" width="24" height="8" rx="4" fill="#4f46e5" />
+      <g transform="translate(16, 14)" stroke="#4f46e5" strokeWidth="2.4" fill="none" strokeLinejoin="round">
+        <path d="M7 12 H27 L25.5 29 H8.5 Z" />
+        <path d="M13 15 V10 a4 4 0 0 1 8 0 v5" strokeLinecap="round" />
       </g>
+      <rect x="54" y="22" width="72" height="7" rx="3.5" fill="#0f172a" opacity="0.94" />
+      <rect x="54" y="33" width="46" height="4" rx="2" fill="#64748b" opacity="0.72" />
+      <rect x="238" y="20" width="58" height="16" rx="8" fill="url(#thumbIndigo)" />
+      <rect x="252" y="26" width="30" height="4" rx="2" fill="#ffffff" opacity="0.92" />
+
+      <rect x="22" y="58" width="142" height="13" rx="4" fill="#0f172a" />
+      <rect x="22" y="77" width="98" height="13" rx="4" fill="url(#thumbIndigo)" />
+      <rect x="22" y="99" width="140" height="5" rx="2.5" fill="#64748b" opacity="0.72" />
+      <rect x="22" y="109" width="112" height="5" rx="2.5" fill="#64748b" opacity="0.52" />
+      <rect x="22" y="124" width="88" height="20" rx="10" fill="url(#thumbIndigo)" />
+      <rect x="118" y="124" width="72" height="20" rx="10" fill="#ffffff" stroke="#c7d2fe" />
+
+      <g transform="translate(208, 52)">
+        <rect x="4" y="4" width="82" height="78" rx="14" fill="#ffffff" stroke="#c7d2fe" />
+        <g transform="translate(20, 14)" stroke="#4f46e5" strokeWidth="3" fill="none" strokeLinejoin="round">
+          <path d="M8 18 H42 L39.5 48 H10.5 Z" />
+          <path d="M18 21 V14 a7 7 0 0 1 14 0 v7" strokeLinecap="round" />
+        </g>
+        <rect x="22" y="88" width="46" height="7" rx="3.5" fill="url(#thumbIndigo)" opacity="0.92" />
+      </g>
+
+      <rect x="22" y="154" width="84" height="14" rx="5" fill="#ffffff" stroke="#c7d2fe" />
+      <rect x="114" y="154" width="84" height="14" rx="5" fill="#ffffff" stroke="#c7d2fe" />
+      <rect x="206" y="154" width="84" height="14" rx="5" fill="#ffffff" stroke="#c7d2fe" />
     </svg>
   );
 }
