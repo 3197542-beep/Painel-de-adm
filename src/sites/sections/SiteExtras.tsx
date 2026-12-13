@@ -30,6 +30,7 @@ export function SiteEspecialistas({
           .sort((a, b) => a.ordem - b.ordem)
           .map((p) => ({
             key: p.codigo,
+            codigo: p.codigo,
             nome: p.nome,
             especialidade: p.especialidade,
             foto: p.foto,
@@ -37,6 +38,7 @@ export function SiteEspecialistas({
           }))
       : (config.agenda?.profissionais ?? []).map((p, idx) => ({
           key: `${p.id}-${idx}`,
+          codigo: p.id,
           nome: p.nome,
           especialidade: p.especialidade ?? '',
           foto: p.foto,
@@ -95,7 +97,17 @@ export function SiteEspecialistas({
                     <p className="vw-site-team-spec">{pr.especialidade}</p>
                   )}
                   {config.agenda?.ativa && (
-                    <a href="#agendamento" className="vw-site-inline-link">
+                    <a
+                      href="#agendamento"
+                      className="vw-site-inline-link"
+                      onClick={() => {
+                        window.dispatchEvent(
+                          new CustomEvent('vw-agendar-profissional', {
+                            detail: { codigo: pr.codigo },
+                          }),
+                        );
+                      }}
+                    >
                       Agendar com {pr.nome.split(' ')[0]}
                     </a>
                   )}

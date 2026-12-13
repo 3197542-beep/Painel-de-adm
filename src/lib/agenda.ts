@@ -738,6 +738,27 @@ export interface GerarHorariosLivresEquipeResult {
   motivoIndisponivel?: string;
 }
 
+/**
+ * Une as listas de horários livres de vários profissionais ("Qualquer
+ * profissional"): um horário aparece se pelo menos um profissional estiver
+ * livre nele. Deduplica por início e ordena cronologicamente.
+ */
+export function unirHorariosLivres(
+  listas: Array<HorarioLivreSlot[]>,
+): HorarioLivreSlot[] {
+  const mapaSlots = new Map<string, HorarioLivreSlot>();
+  for (const lista of listas) {
+    for (const slot of lista) {
+      if (!mapaSlots.has(slot.inicioIso)) {
+        mapaSlots.set(slot.inicioIso, slot);
+      }
+    }
+  }
+  return Array.from(mapaSlots.values()).sort(
+    (a, b) => new Date(a.inicioIso).getTime() - new Date(b.inicioIso).getTime(),
+  );
+}
+
 export function gerarHorariosLivresEquipe(params: {
   data: string;
   horariosSalao: SiteHorarioItem[];
@@ -896,25 +917,16 @@ export function gerarHorariosLivresEquipe(params: {
     };
   }
 
-  const mapaSlots = new Map<string, HorarioLivreSlot>();
+  const listasPorCandidata: HorarioLivreSlot[][] = [];
   for (const cand of candidatas) {
     try {
-      const slotsCand = gerarParaProfissional(cand);
-      for (const s of slotsCand) {
-        if (!mapaSlots.has(s.inicioIso)) {
-          mapaSlots.set(s.inicioIso, s);
-        }
-      }
+      listasPorCandidata.push(gerarParaProfissional(cand));
     } catch {
       // Ignora erro de serviço inexistente na candidata
     }
   }
 
-  const slots = Array.from(mapaSlots.values()).sort(
-    (a, b) => new Date(a.inicioIso).getTime() - new Date(b.inicioIso).getTime(),
-  );
-
-  return { slots, semProfissionalCompativel: false };
+  return { slots: unirHorariosLivres(listasPorCandidata), semProfissionalCompativel: false };
 }
 
 const DIAS_CURTOS_PT: Record<string, string> = {

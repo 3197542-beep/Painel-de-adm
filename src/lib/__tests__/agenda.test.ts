@@ -8,6 +8,7 @@ import {
   resolverHorariosComHoje,
   spParaUtcDate,
   temConflito,
+  unirHorariosLivres,
 } from '../agenda';
 import {
   alterarStatusAgendamento,
@@ -929,5 +930,80 @@ describe('Módulo de Agendamento por Intervalos [inicio, fim) — T1 a T15', () 
     expect(horas).toContain('00:20');
     expect(horas).toContain('01:30');
     expect(horas).not.toContain('01:40');
+  });
+
+  it('T18: "Qualquer profissional" mostra a união dos livres e some quando todos estão ocupados', async () => {
+    const { site } = await criarCenarioBarbearia({
+      slug: 't18-qualquer-profissional',
+      profissionais: [
+        { id: 'prof-a', nome: 'Carlos', especialidade: 'Cortes' },
+        { id: 'prof-b', nome: 'Rafael', especialidade: 'Barba' },
+      ],
+    });
+    const inicio09 = spParaUtcDate(DATA_BASE, '09:00').toISOString();
+
+    // Sem nenhum agendamento, "qualquer" (null) lista horários reais
+    const livresInicial = await listarHorariosLivresPublico({
+      slug: site.slug,
+      data: DATA_BASE,
+      servicoIds: ['corte'],
+      profissionalId: null,
+      agora: AGORA_ANTES_0700,
+    });
+    expect(livresInicial.map((s) => s.hora)).toContain('09:00');
+
+    // Ocupa o Prof A às 09:00: "qualquer" continua mostrando (Prof B livre)
+    await criarAgendamentoPublico({
+      slug: site.slug,
+      servicoIds: ['corte'],
+      inicioIso: inicio09,
+      profissionalId: 'prof-a',
+      nomeCliente: 'Cliente Carlos',
+      telefone: '11999990181',
+      agora: AGORA_ANTES_0700,
+    });
+    const livresUmOcupado = await listarHorariosLivresPublico({
+      slug: site.slug,
+      data: DATA_BASE,
+      servicoIds: ['corte'],
+      profissionalId: 'qualquer',
+      agora: AGORA_ANTES_0700,
+    });
+    expect(livresUmOcupado.map((s) => s.hora)).toContain('09:00');
+
+    // Ocupa também o Prof B às 09:00: "qualquer" não mostra mais 09:00,
+    // mas mantém os demais horários livres do dia
+    await criarAgendamentoPublico({
+      slug: site.slug,
+      servicoIds: ['corte'],
+      inicioIso: inicio09,
+      profissionalId: 'prof-b',
+      nomeCliente: 'Cliente Rafael',
+      telefone: '11999990182',
+      agora: AGORA_ANTES_0700,
+    });
+    const livresTodosOcupados = await listarHorariosLivresPublico({
+      slug: site.slug,
+      data: DATA_BASE,
+      servicoIds: ['corte'],
+      profissionalId: null,
+      agora: AGORA_ANTES_0700,
+    });
+    expect(livresTodosOcupados.map((s) => s.hora)).not.toContain('09:00');
+    expect(livresTodosOcupados.length).toBeGreaterThan(0);
+
+    // unirHorariosLivres: união deduplicada e ordenada; vazio se todos vazios
+    const slot = (hora: string) => ({
+      hora,
+      inicioIso: spParaUtcDate(DATA_BASE, hora).toISOString(),
+      fimIso: spParaUtcDate(DATA_BASE, hora).toISOString(),
+    });
+    expect(unirHorariosLivres([[], []])).toEqual([]);
+    expect(
+      unirHorariosLivres([
+        [slot('10:00'), slot('09:00')],
+        [slot('09:00'), slot('11:00')],
+      ]).map((s) => s.hora),
+    ).toEqual(['09:00', '10:00', '11:00']);
   });
 });

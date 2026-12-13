@@ -9,6 +9,7 @@ import {
   profissionalRealizaTodosServicos,
   resolverServicosComOverrides,
   temConflito,
+  unirHorariosLivres,
   validarEscalaIntervaloProfissional,
   type GerarHorariosLivresEquipeResult,
 } from '../lib/agenda';
@@ -28,6 +29,7 @@ import type {
 import {
   garantirSeedLegadoLocal,
   lerProfissionaisLocais,
+  listarProfissionaisPublico,
 } from './profissionaisRepo';
 
 const STORAGE_AGENDAMENTOS_KEY = 'visaoweb:agendamentos';
@@ -336,6 +338,52 @@ export async function listarHorariosLivresPublicoDetalhado(params: {
 
   if (error) {
     registrarErroSeguro('get_horarios_livres', error);
+    // "Qualquer profissional": se a consulta agregada falhar no banco, monta a
+    // união consultando cada profissional compatível separadamente, para o
+    // cliente nunca ficar sem horários por erro interno.
+    if (profRpc === null) {
+      const equipe = await listarProfissionaisPublico({ slug: slugLimpo });
+      const compativeis = equipe.filter((p) =>
+        profissionalRealizaTodosServicos(p.servicos_ids, params.servicoIds),
+      );
+      if (equipe.length > 0 && compativeis.length === 0) {
+        return {
+          slots: [],
+          semProfissionalCompativel: true,
+          motivoIndisponivel:
+            'Nenhuma profissional realiza todos os serviços selecionados juntos.',
+        };
+      }
+      if (compativeis.length > 0) {
+        const sb = supabase;
+        const listas = await Promise.all(
+          compativeis.map(async (p) => {
+            const { data: dataProf, error: erroProf } = await sb.rpc(
+              'get_horarios_livres',
+              {
+                _slug: slugLimpo,
+                _data: params.data,
+                _servico_ids: params.servicoIds,
+                _profissional_id: p.codigo,
+              },
+            );
+            if (erroProf) {
+              registrarErroSeguro('get_horarios_livres_profissional', erroProf);
+              return [] as HorarioLivreSlot[];
+            }
+            const rowsProf = Array.isArray(dataProf) ? dataProf : [];
+            return rowsProf.map(
+              (r: { hora: string; inicio: string; fim: string }) => ({
+                hora: String(r.hora),
+                inicioIso: String(r.inicio),
+                fimIso: String(r.fim),
+              }),
+            );
+          }),
+        );
+        return { slots: unirHorariosLivres(listas), semProfissionalCompativel: false };
+      }
+    }
     return { slots: [], semProfissionalCompativel: false };
   }
 

@@ -265,6 +265,23 @@ function SiteAgendamentoFluxoConteudo({
     }
   }, [equipeCompativel, profissionalId]);
 
+  // Botão "Agendar com [profissional]" da seção de equipe: pré-seleciona a
+  // profissional no fluxo (em vez de cair no padrão "Qualquer profissional").
+  useEffect(() => {
+    const aoEscolherProfissional = (evento: Event) => {
+      const codigo = (evento as CustomEvent<{ codigo?: string }>).detail?.codigo;
+      if (!codigo) return;
+      if (!equipePublica.some((p) => p.codigo === codigo)) return;
+      setProfissionalId(codigo);
+      setAbaGerenciar('agendar');
+      setPassoMobile(passoData);
+    };
+    window.addEventListener('vw-agendar-profissional', aoEscolherProfissional);
+    return () => {
+      window.removeEventListener('vw-agendar-profissional', aoEscolherProfissional);
+    };
+  }, [equipePublica, passoData]);
+
   const profParaConsulta = temProfissionais ? profissionalId || 'qualquer' : null;
   const profParaBackend =
     profParaConsulta === 'qualquer' ? null : profParaConsulta;

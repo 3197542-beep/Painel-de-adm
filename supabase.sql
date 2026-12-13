@@ -1736,9 +1736,14 @@ begin
 
   -- Caso 2: Qualquer profissional com equipe cadastrada
   if _tem_equipe then
-    select min((public._agenda_resolver_servicos_prof(_site.id, _servicos_limpos, _intervalo_entre, p.id)).duracao_total)
+    -- LATERAL obrigatório: _agenda_resolver_servicos_prof é set-returning e o
+    -- Postgres proíbe função set-returning dentro de agregado (min(...)).
+    select min(r.duracao_total)
       into _dur_min
       from public.profissionais p
+      cross join lateral public._agenda_resolver_servicos_prof(
+        _site.id, _servicos_limpos, _intervalo_entre, p.id
+      ) as r
       where p.site_id = _site.id
         and p.ativo = true
         and p.excluido_em is null
@@ -1762,8 +1767,11 @@ begin
         for _cand in
           select
             p.id as prof_id,
-            (public._agenda_resolver_servicos_prof(_site.id, _servicos_limpos, _intervalo_entre, p.id)).duracao_total as dur
+            r.duracao_total as dur
           from public.profissionais p
+          cross join lateral public._agenda_resolver_servicos_prof(
+            _site.id, _servicos_limpos, _intervalo_entre, p.id
+          ) as r
           where p.site_id = _site.id
             and p.ativo = true
             and p.excluido_em is null
