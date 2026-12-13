@@ -32,9 +32,9 @@ export const SALAO_DEFAULT_CONFIG: SiteConfig = {
     'Unhas impecáveis, cílios marcantes e cabelo tratado por especialistas, com horário marcado e sem espera. Seu momento de beleza, do seu jeito.',
   sobre:
     'O Studio Lume nasceu para ser o seu refúgio de cuidado: um espaço acolhedor onde cada detalhe é pensado para você sair se sentindo ainda mais bonita. Trabalhamos com produtos profissionais, materiais esterilizados e profissionais especialistas em unhas, cílios, sobrancelhas e cabelo. Agende online, escolha sua profissional e chegue só para relaxar.',
-  corPrincipal: '#0E0709',
-  corDestaque: '#FF6FA5',
-  tema: 'escuro',
+  corPrincipal: '#4A3540',
+  corDestaque: '#C96A8C',
+  tema: 'claro',
   logo: null,
   heroFoto: {
     url: '/assets/templates/salao/hero.webp',
@@ -280,7 +280,7 @@ export function SalaoTemplate({
       ? 'Realce o que há de mais bonito em você!'
       : config.nomeNegocio;
 
-  const usandoDestaquePadrao = config.corDestaque.trim().toUpperCase() === '#FF6FA5';
+  const usandoDestaquePadrao = config.corDestaque.trim().toUpperCase() === '#C96A8C';
 
   return (
     <div
@@ -370,63 +370,63 @@ export function SalaoThumbnail() {
     <svg viewBox="0 0 320 180" className="h-full w-full" aria-hidden="true">
       <defs>
         <linearGradient id="thumbSalaoBg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#12080e" />
-          <stop offset="55%" stopColor="#1f0e17" />
-          <stop offset="100%" stopColor="#331423" />
+          <stop offset="0%" stopColor="#FDF9FA" />
+          <stop offset="55%" stopColor="#F7EEF1" />
+          <stop offset="100%" stopColor="#EFDCE4" />
         </linearGradient>
         <linearGradient id="thumbRose" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#ffb3cd" />
-          <stop offset="55%" stopColor="#ff6fa5" />
-          <stop offset="100%" stopColor="#e0457b" />
+          <stop offset="0%" stopColor="#D98CA9" />
+          <stop offset="55%" stopColor="#C96A8C" />
+          <stop offset="100%" stopColor="#B04E72" />
         </linearGradient>
         <radialGradient id="thumbSalaoGlow" cx="0.78" cy="0.28" r="0.55">
-          <stop offset="0%" stopColor="#ff6fa5" stopOpacity="0.38" />
-          <stop offset="100%" stopColor="#ff6fa5" stopOpacity="0" />
+          <stop offset="0%" stopColor="#C96A8C" stopOpacity="0.38" />
+          <stop offset="100%" stopColor="#C96A8C" stopOpacity="0" />
         </radialGradient>
       </defs>
 
       <rect width="320" height="180" fill="url(#thumbSalaoBg)" />
       <rect width="320" height="180" fill="url(#thumbSalaoGlow)" />
-      <rect x="6" y="6" width="308" height="168" rx="10" fill="none" stroke="#ff6fa5" strokeOpacity="0.38" />
+      <rect x="6" y="6" width="308" height="168" rx="10" fill="none" stroke="#C96A8C" strokeOpacity="0.38" />
 
       {/* topo / marca com lótus */}
-      <g transform="translate(18, 16) scale(0.55)" stroke="#ff8fb8" strokeWidth="2.4" fill="none" strokeLinejoin="round">
+      <g transform="translate(18, 16) scale(0.55)" stroke="#C96A8C" strokeWidth="2.4" fill="none" strokeLinejoin="round">
         <path d="M20 7 C24.5 13 24.5 22 20 27 C15.5 22 15.5 13 20 7 Z" />
         <path d="M18.2 26.5 C12.5 23 10.5 16 12.5 10.5 C16.2 13 18.2 18.5 18.8 25.5" />
         <path d="M21.8 26.5 C27.5 23 29.5 16 27.5 10.5 C23.8 13 21.8 18.5 21.2 25.5" />
         <path d="M11 31.5 Q20 34 29 31.5" strokeLinecap="round" />
       </g>
-      <rect x="48" y="22" width="66" height="7" rx="3.5" fill="#fff5f8" opacity="0.94" />
-      <rect x="48" y="33" width="42" height="4" rx="2" fill="#e3bdcc" opacity="0.7" />
+      <rect x="48" y="22" width="66" height="7" rx="3.5" fill="#4A3540" opacity="0.94" />
+      <rect x="48" y="33" width="42" height="4" rx="2" fill="#C4A9B4" opacity="0.7" />
       <rect x="238" y="20" width="58" height="16" rx="8" fill="url(#thumbRose)" />
-      <rect x="252" y="26" width="30" height="4" rx="2" fill="#2a0a18" opacity="0.8" />
+      <rect x="252" y="26" width="30" height="4" rx="2" fill="#FFFFFF" opacity="0.9" />
 
       {/* título editorial */}
-      <rect x="22" y="58" width="148" height="13" rx="4" fill="#fff5f8" />
+      <rect x="22" y="58" width="148" height="13" rx="4" fill="#4A3540" />
       <rect x="22" y="77" width="94" height="13" rx="4" fill="url(#thumbRose)" />
-      <rect x="22" y="99" width="138" height="5" rx="2.5" fill="#e3bdcc" opacity="0.72" />
-      <rect x="22" y="109" width="110" height="5" rx="2.5" fill="#e3bdcc" opacity="0.52" />
+      <rect x="22" y="99" width="138" height="5" rx="2.5" fill="#C4A9B4" opacity="0.72" />
+      <rect x="22" y="109" width="110" height="5" rx="2.5" fill="#C4A9B4" opacity="0.52" />
       <rect x="22" y="124" width="88" height="20" rx="10" fill="url(#thumbRose)" />
-      <rect x="118" y="124" width="72" height="20" rx="10" fill="none" stroke="#ff6fa5" strokeOpacity="0.58" />
+      <rect x="118" y="124" width="72" height="20" rx="10" fill="none" stroke="#C96A8C" strokeOpacity="0.58" />
 
       {/* espelho do studio à direita */}
       <g transform="translate(216, 52)">
-        <rect x="6" y="0" width="72" height="66" rx="10" fill="#180c11" stroke="#ff6fa5" strokeOpacity="0.45" />
-        <rect x="14" y="8" width="56" height="50" rx="7" fill="#2a1420" />
-        <g transform="translate(22, 12) scale(1.0)" stroke="#ffb3cd" strokeWidth="2" fill="none" strokeLinejoin="round">
+        <rect x="6" y="0" width="72" height="66" rx="10" fill="#FFFFFF" stroke="#C96A8C" strokeOpacity="0.45" />
+        <rect x="14" y="8" width="56" height="50" rx="7" fill="#F7EEF1" />
+        <g transform="translate(22, 12) scale(1.0)" stroke="#D98CA9" strokeWidth="2" fill="none" strokeLinejoin="round">
           <path d="M20 7 C24.5 13 24.5 22 20 27 C15.5 22 15.5 13 20 7 Z" />
           <path d="M18.2 26.5 C12.5 23 10.5 16 12.5 10.5 C16.2 13 18.2 18.5 18.8 25.5" />
           <path d="M21.8 26.5 C27.5 23 29.5 16 27.5 10.5 C23.8 13 21.8 18.5 21.2 25.5" />
         </g>
-        <rect x="18" y="72" width="48" height="8" rx="4" fill="#331423" stroke="#ff6fa5" strokeOpacity="0.38" />
-        <rect x="38" y="80" width="8" height="10" fill="#331423" />
+        <rect x="18" y="72" width="48" height="8" rx="4" fill="#EFDCE4" stroke="#C96A8C" strokeOpacity="0.38" />
+        <rect x="38" y="80" width="8" height="10" fill="#EFDCE4" />
         <rect x="24" y="90" width="36" height="5" rx="2.5" fill="url(#thumbRose)" opacity="0.9" />
       </g>
 
       {/* cartões de serviço */}
-      <rect x="22" y="154" width="84" height="14" rx="5" fill="#180c11" stroke="#ff6fa5" strokeOpacity="0.34" />
-      <rect x="114" y="154" width="84" height="14" rx="5" fill="#180c11" stroke="#ff6fa5" strokeOpacity="0.34" />
-      <rect x="206" y="154" width="84" height="14" rx="5" fill="#180c11" stroke="#ff6fa5" strokeOpacity="0.34" />
+      <rect x="22" y="154" width="84" height="14" rx="5" fill="#FFFFFF" stroke="#C96A8C" strokeOpacity="0.34" />
+      <rect x="114" y="154" width="84" height="14" rx="5" fill="#FFFFFF" stroke="#C96A8C" strokeOpacity="0.34" />
+      <rect x="206" y="154" width="84" height="14" rx="5" fill="#FFFFFF" stroke="#C96A8C" strokeOpacity="0.34" />
     </svg>
   );
 }

@@ -30,9 +30,9 @@ export const CLINICA_DEFAULT_CONFIG: SiteConfig = {
     'Implantes, lentes, alinhadores e estética do sorriso com planejamento digital, especialistas dedicados e conforto em cada etapa.',
   sobre:
     'A OdontoPrime cuida da saúde e da estética do seu sorriso com tecnologia digital, diagnóstico preciso e plano de tratamento transparente desde a primeira avaliação. Nossa equipe reúne especialistas em implantodontia, ortodontia e estética em um ambiente moderno e acolhedor, pensado para você se sentir seguro do início ao fim do tratamento.',
-  corPrincipal: '#06182E',
-  corDestaque: '#22A7C6',
-  tema: 'escuro',
+  corPrincipal: '#14344D',
+  corDestaque: '#2F6E94',
+  tema: 'claro',
   logo: null,
   heroFoto: {
     url: '/assets/templates/clinica/hero.webp',
@@ -347,60 +347,60 @@ export function ClinicaThumbnail() {
     <svg viewBox="0 0 320 180" className="h-full w-full" aria-hidden="true">
       <defs>
         <linearGradient id="thumbClinBg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#050f1f" />
-          <stop offset="55%" stopColor="#0a2244" />
-          <stop offset="100%" stopColor="#0d2f57" />
+          <stop offset="0%" stopColor="#F7FAFC" />
+          <stop offset="55%" stopColor="#EDF3F7" />
+          <stop offset="100%" stopColor="#E2EDF4" />
         </linearGradient>
         <linearGradient id="thumbCiano" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#7dd3fc" />
-          <stop offset="55%" stopColor="#22a7c6" />
-          <stop offset="100%" stopColor="#1473ad" />
+          <stop offset="0%" stopColor="#2F6E94" />
+          <stop offset="55%" stopColor="#2F6E94" />
+          <stop offset="100%" stopColor="#2F6E94" />
         </linearGradient>
         <radialGradient id="thumbClinGlow" cx="0.78" cy="0.28" r="0.55">
-          <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.38" />
-          <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+          <stop offset="0%" stopColor="#6FA6C2" stopOpacity="0.38" />
+          <stop offset="100%" stopColor="#6FA6C2" stopOpacity="0" />
         </radialGradient>
       </defs>
 
       <rect width="320" height="180" fill="url(#thumbClinBg)" />
       <rect width="320" height="180" fill="url(#thumbClinGlow)" />
-      <rect x="6" y="6" width="308" height="168" rx="10" fill="none" stroke="#38bdf8" strokeOpacity="0.38" />
+      <rect x="6" y="6" width="308" height="168" rx="10" fill="none" stroke="#6FA6C2" strokeOpacity="0.38" />
 
       {/* topo / marca com dente */}
-      <g transform="translate(16, 14)" stroke="#7dd3fc" strokeWidth="2.2" fill="none" strokeLinejoin="round">
+      <g transform="translate(16, 14)" stroke="#2F6E94" strokeWidth="2.2" fill="none" strokeLinejoin="round">
         <path d="M10 6 C7.5 6 5.5 8.5 6.5 13 C7.5 17.5 8.5 25 11.5 25 C13.5 25 14.5 18.5 17 18.5 C19.5 18.5 20.5 25 22.5 25 C25.5 25 26.5 17.5 27.5 13 C28.5 8.5 26.5 6 24 6 C21.5 6 19.5 8 17 8 C14.5 8 12.5 6 10 6 Z" />
         <path d="M17 11.5 V16.5 M14.5 14 H19.5" strokeLinecap="round" />
       </g>
-      <rect x="52" y="22" width="70" height="7" rx="3.5" fill="#f2f8ff" opacity="0.94" />
-      <rect x="52" y="33" width="46" height="4" rx="2" fill="#b9d2ea" opacity="0.7" />
+      <rect x="52" y="22" width="70" height="7" rx="3.5" fill="#16303F" opacity="0.94" />
+      <rect x="52" y="33" width="46" height="4" rx="2" fill="#A9BECB" opacity="0.7" />
       <rect x="238" y="20" width="58" height="16" rx="8" fill="url(#thumbCiano)" />
-      <rect x="252" y="26" width="30" height="4" rx="2" fill="#04182b" opacity="0.82" />
+      <rect x="252" y="26" width="30" height="4" rx="2" fill="#FFFFFF" opacity="0.9" />
 
       {/* título editorial */}
-      <rect x="22" y="58" width="150" height="13" rx="4" fill="#f2f8ff" />
+      <rect x="22" y="58" width="150" height="13" rx="4" fill="#16303F" />
       <rect x="22" y="77" width="96" height="13" rx="4" fill="url(#thumbCiano)" />
-      <rect x="22" y="99" width="140" height="5" rx="2.5" fill="#b9d2ea" opacity="0.72" />
-      <rect x="22" y="109" width="112" height="5" rx="2.5" fill="#b9d2ea" opacity="0.52" />
+      <rect x="22" y="99" width="140" height="5" rx="2.5" fill="#A9BECB" opacity="0.72" />
+      <rect x="22" y="109" width="112" height="5" rx="2.5" fill="#A9BECB" opacity="0.52" />
       <rect x="22" y="124" width="88" height="20" rx="10" fill="url(#thumbCiano)" />
-      <rect x="118" y="124" width="72" height="20" rx="10" fill="none" stroke="#38bdf8" strokeOpacity="0.6" />
+      <rect x="118" y="124" width="72" height="20" rx="10" fill="none" stroke="#6FA6C2" strokeOpacity="0.6" />
 
       {/* consultório à direita */}
       <g transform="translate(216, 52)">
-        <rect x="6" y="0" width="72" height="66" rx="10" fill="#0a1c36" stroke="#38bdf8" strokeOpacity="0.45" />
-        <rect x="14" y="8" width="56" height="50" rx="7" fill="#10294d" />
-        <g transform="translate(24, 10) scale(1.15)" stroke="#7dd3fc" strokeWidth="2" fill="none" strokeLinejoin="round">
+        <rect x="6" y="0" width="72" height="66" rx="10" fill="#FFFFFF" stroke="#6FA6C2" strokeOpacity="0.45" />
+        <rect x="14" y="8" width="56" height="50" rx="7" fill="#EDF3F7" />
+        <g transform="translate(24, 10) scale(1.15)" stroke="#2F6E94" strokeWidth="2" fill="none" strokeLinejoin="round">
           <path d="M10 6 C7.5 6 5.5 8.5 6.5 13 C7.5 17.5 8.5 25 11.5 25 C13.5 25 14.5 18.5 17 18.5 C19.5 18.5 20.5 25 22.5 25 C25.5 25 26.5 17.5 27.5 13 C28.5 8.5 26.5 6 24 6 C21.5 6 19.5 8 17 8 C14.5 8 12.5 6 10 6 Z" />
           <path d="M17 11.5 V16.5 M14.5 14 H19.5" strokeLinecap="round" />
         </g>
-        <rect x="18" y="72" width="48" height="8" rx="4" fill="#14335c" stroke="#38bdf8" strokeOpacity="0.38" />
-        <rect x="38" y="80" width="8" height="10" fill="#14335c" />
+        <rect x="18" y="72" width="48" height="8" rx="4" fill="#DCE8F0" stroke="#6FA6C2" strokeOpacity="0.38" />
+        <rect x="38" y="80" width="8" height="10" fill="#DCE8F0" />
         <rect x="24" y="90" width="36" height="5" rx="2.5" fill="url(#thumbCiano)" opacity="0.9" />
       </g>
 
       {/* cartões de serviço */}
-      <rect x="22" y="154" width="84" height="14" rx="5" fill="#0a1c36" stroke="#38bdf8" strokeOpacity="0.34" />
-      <rect x="114" y="154" width="84" height="14" rx="5" fill="#0a1c36" stroke="#38bdf8" strokeOpacity="0.34" />
-      <rect x="206" y="154" width="84" height="14" rx="5" fill="#0a1c36" stroke="#38bdf8" strokeOpacity="0.34" />
+      <rect x="22" y="154" width="84" height="14" rx="5" fill="#FFFFFF" stroke="#6FA6C2" strokeOpacity="0.34" />
+      <rect x="114" y="154" width="84" height="14" rx="5" fill="#FFFFFF" stroke="#6FA6C2" strokeOpacity="0.34" />
+      <rect x="206" y="154" width="84" height="14" rx="5" fill="#FFFFFF" stroke="#6FA6C2" strokeOpacity="0.34" />
     </svg>
   );
 }

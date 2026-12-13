@@ -86,8 +86,8 @@ describe('Suíte Salão de Beleza — Visual, Agenda, Qualquer Profissional, Seg
 
   it('(a) renderiza o modelo Salão com lótus inline, slogan, 7 serviços premium com foto, filtros de categoria, CTA e faixa rápida sem nomes proibidos nem mídia externa', () => {
     const cfg = clonarDefaultConfig('salao');
-    expect(cfg.corPrincipal).toBe('#0E0709');
-    expect(cfg.corDestaque).toBe('#FF6FA5');
+    expect(cfg.corPrincipal).toBe('#4A3540');
+    expect(cfg.corDestaque).toBe('#C96A8C');
     expect(cfg.servicos).toHaveLength(7);
     expect(cfg.servicos.every((s) => s.preco_a_partir === true)).toBe(true);
 

@@ -31,8 +31,8 @@ export const ACADEMIA_DEFAULT_CONFIG: SiteConfig = {
     'Musculação, funcional, spinning e pilates com professores presentes no salão e planos para cada rotina.',
   sobre:
     'A Impulso Academia reúne estrutura completa de musculação, área funcional e aulas coletivas para você treinar com constância e segurança. Nossa equipe monta sua ficha, corrige a execução dos exercícios e acompanha sua evolução de perto, seja para ganhar força, melhorar o condicionamento ou criar uma rotina saudável que caiba no seu dia.',
-  corPrincipal: '#0B0D0B',
-  corDestaque: '#84CC16',
+  corPrincipal: '#0F1110',
+  corDestaque: '#8FBF4D',
   tema: 'escuro',
   logo: null,
   heroFoto: {
@@ -339,43 +339,43 @@ export function AcademiaThumbnail() {
     <svg viewBox="0 0 320 180" className="h-full w-full" aria-hidden="true">
       <defs>
         <linearGradient id="thumbAcadBg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#070907" />
-          <stop offset="55%" stopColor="#11150d" />
+          <stop offset="0%" stopColor="#0C0E0D" />
+          <stop offset="55%" stopColor="#121410" />
           <stop offset="100%" stopColor="#1c260f" />
         </linearGradient>
         <linearGradient id="thumbLimao" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#d9f99d" />
-          <stop offset="55%" stopColor="#84cc16" />
-          <stop offset="100%" stopColor="#4d7c0f" />
+          <stop offset="0%" stopColor="#DCEBC4" />
+          <stop offset="55%" stopColor="#8FBF4D" />
+          <stop offset="100%" stopColor="#5C7A33" />
         </linearGradient>
         <radialGradient id="thumbAcadGlow" cx="0.8" cy="0.25" r="0.55">
-          <stop offset="0%" stopColor="#84cc16" stopOpacity="0.36" />
-          <stop offset="100%" stopColor="#84cc16" stopOpacity="0" />
+          <stop offset="0%" stopColor="#8FBF4D" stopOpacity="0.36" />
+          <stop offset="100%" stopColor="#8FBF4D" stopOpacity="0" />
         </radialGradient>
       </defs>
 
       <rect width="320" height="180" fill="url(#thumbAcadBg)" />
       <rect width="320" height="180" fill="url(#thumbAcadGlow)" />
-      <rect x="6" y="6" width="308" height="168" rx="10" fill="none" stroke="#84cc16" strokeOpacity="0.42" />
+      <rect x="6" y="6" width="308" height="168" rx="10" fill="none" stroke="#8FBF4D" strokeOpacity="0.42" />
 
-      <g transform="translate(16, 14)" stroke="#bef264" strokeWidth="3" strokeLinecap="round">
+      <g transform="translate(16, 14)" stroke="#C4DFA0" strokeWidth="3" strokeLinecap="round">
         <path d="M5 10 V24 M11 6 V28 M25 6 V28 M31 10 V24 M11 17 H25" fill="none" />
       </g>
-      <rect x="56" y="22" width="72" height="7" rx="3.5" fill="#f7fee7" opacity="0.95" />
-      <rect x="56" y="33" width="46" height="4" rx="2" fill="#d9f99d" opacity="0.66" />
+      <rect x="56" y="22" width="72" height="7" rx="3.5" fill="#F7FAF0" opacity="0.95" />
+      <rect x="56" y="33" width="46" height="4" rx="2" fill="#DCEBC4" opacity="0.66" />
       <rect x="238" y="20" width="58" height="16" rx="8" fill="url(#thumbLimao)" />
-      <rect x="252" y="26" width="30" height="4" rx="2" fill="#162006" opacity="0.85" />
+      <rect x="252" y="26" width="30" height="4" rx="2" fill="#151713" opacity="0.85" />
 
-      <rect x="22" y="58" width="138" height="14" rx="4" fill="#f7fee7" />
+      <rect x="22" y="58" width="138" height="14" rx="4" fill="#F7FAF0" />
       <rect x="22" y="78" width="104" height="14" rx="4" fill="url(#thumbLimao)" />
-      <rect x="22" y="101" width="142" height="5" rx="2.5" fill="#d9f99d" opacity="0.68" />
-      <rect x="22" y="111" width="112" height="5" rx="2.5" fill="#d9f99d" opacity="0.48" />
+      <rect x="22" y="101" width="142" height="5" rx="2.5" fill="#DCEBC4" opacity="0.68" />
+      <rect x="22" y="111" width="112" height="5" rx="2.5" fill="#DCEBC4" opacity="0.48" />
       <rect x="22" y="126" width="88" height="20" rx="10" fill="url(#thumbLimao)" />
-      <rect x="118" y="126" width="72" height="20" rx="10" fill="none" stroke="#84cc16" strokeOpacity="0.62" />
+      <rect x="118" y="126" width="72" height="20" rx="10" fill="none" stroke="#8FBF4D" strokeOpacity="0.62" />
 
       <g transform="translate(202, 58)">
-        <rect x="8" y="8" width="80" height="70" rx="12" fill="#10130c" stroke="#84cc16" strokeOpacity="0.5" />
-        <g transform="translate(18, 24)" fill="#84cc16">
+        <rect x="8" y="8" width="80" height="70" rx="12" fill="#10130c" stroke="#8FBF4D" strokeOpacity="0.5" />
+        <g transform="translate(18, 24)" fill="#8FBF4D">
           <rect x="0" y="10" width="8" height="28" rx="3" />
           <rect x="11" y="2" width="9" height="44" rx="3" />
           <rect x="22" y="19" width="20" height="10" rx="3" fill="#e7f7c8" />
@@ -385,9 +385,9 @@ export function AcademiaThumbnail() {
         <rect x="24" y="84" width="48" height="7" rx="3.5" fill="url(#thumbLimao)" opacity="0.9" />
       </g>
 
-      <rect x="22" y="156" width="84" height="13" rx="5" fill="#10130c" stroke="#84cc16" strokeOpacity="0.36" />
-      <rect x="114" y="156" width="84" height="13" rx="5" fill="#10130c" stroke="#84cc16" strokeOpacity="0.36" />
-      <rect x="206" y="156" width="84" height="13" rx="5" fill="#10130c" stroke="#84cc16" strokeOpacity="0.36" />
+      <rect x="22" y="156" width="84" height="13" rx="5" fill="#10130c" stroke="#8FBF4D" strokeOpacity="0.36" />
+      <rect x="114" y="156" width="84" height="13" rx="5" fill="#10130c" stroke="#8FBF4D" strokeOpacity="0.36" />
+      <rect x="206" y="156" width="84" height="13" rx="5" fill="#10130c" stroke="#8FBF4D" strokeOpacity="0.36" />
     </svg>
   );
 }

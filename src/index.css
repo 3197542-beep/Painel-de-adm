@@ -140,8 +140,8 @@ html.dark .vw-gen-card {
   color: var(--site-text);
   background-color: var(--site-bg);
   background-image:
-    radial-gradient(circle at 12% 0%, rgba(var(--site-principal-rgb, 30, 58, 95), 0.22), transparent 46%),
-    radial-gradient(circle at 88% 14%, rgba(var(--site-destaque-rgb, 217, 119, 6), 0.14), transparent 42%);
+    radial-gradient(circle at 12% 0%, rgba(var(--site-principal-rgb, 30, 58, 95), 0.13), transparent 46%),
+    radial-gradient(circle at 88% 14%, rgba(var(--site-destaque-rgb, 217, 119, 6), 0.07), transparent 42%);
   overflow-x: hidden;
   container-type: inline-size;
 }
@@ -1089,12 +1089,12 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-hero-hl-barbearia {
   font-style: italic;
-  color: var(--site-destaque-texto, #f5c04f);
+  color: var(--site-destaque-texto, #D9B968);
 }
 
 .vw-site-root[data-site-modelo="barbearia"][data-site-tema="escuro"] .vw-site-btn-accent {
-  background-image: linear-gradient(135deg, #ffd36b 0%, #d99b26 52%, #c98a12 100%);
-  color: #140f05;
+  background-image: linear-gradient(135deg, #E3C98A 0%, #C8A24A 52%, #B08D3E 100%);
+  color: #1A1712;
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-hl-restaurante,
@@ -1109,8 +1109,8 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="clinica"][data-site-tema="escuro"] .vw-site-card {
-  background-color: rgba(13, 33, 66, 0.72);
-  border-color: rgba(96, 165, 250, 0.24);
+  background-color: rgba(20, 52, 77, 0.72);
+  border-color: rgba(111, 166, 194, 0.14);
 }
 
 /* Cartões de benefícios / diferenciais */
@@ -2033,8 +2033,8 @@ html.dark .vw-gen-card {
 .vw-site-root[data-site] .vw-site-team-avatar-salao {
   background: linear-gradient(
     145deg,
-    rgba(var(--site-principal-rgb, 14, 7, 9), 0.95),
-    rgba(var(--site-destaque-rgb, 255, 111, 165), 0.25)
+    rgba(var(--site-principal-rgb, 74, 53, 64), 0.95),
+    rgba(var(--site-destaque-rgb, 201, 106, 140), 0.25)
   );
   color: var(--site-destaque-texto, #ff6fa5);
 }
@@ -2078,8 +2078,8 @@ html.dark .vw-gen-card {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background-color: rgba(var(--site-destaque-rgb, 255, 111, 165), 0.14);
-  border: 1px solid rgba(var(--site-destaque-rgb, 255, 111, 165), 0.28);
+  background-color: rgba(var(--site-destaque-rgb, 201, 106, 140), 0.14);
+  border: 1px solid rgba(var(--site-destaque-rgb, 201, 106, 140), 0.28);
   flex-shrink: 0;
 }
 
@@ -2117,31 +2117,31 @@ html.dark .vw-gen-card {
   width: 100%;
 }
 
-/* Tema dedicado Salão de Beleza (#0E0709 ameixa-escuro + rosa #FF6FA5 -> #E0457B) */
+/* Tema dedicado Salão de Beleza (claro rosé suave, rosa discreto nos detalhes) */
 .vw-site-root[data-site-modelo="salao"][data-site-tema="escuro"] {
-  --site-bg: #0e0709;
-  --site-surface: #180c11;
-  --site-surface-alt: #241119;
-  --site-border: rgba(255, 111, 165, 0.16);
-  --site-border-strong: rgba(255, 111, 165, 0.32);
+  --site-bg: #1A1418;
+  --site-surface: #241A1F;
+  --site-surface-alt: #2E2126;
+  --site-border: rgba(201, 106, 140, 0.09);
+  --site-border-strong: rgba(201, 106, 140, 0.18);
   --site-text: #fff5f8;
-  --site-muted: #e3bdcc;
-  --site-subtle: #b5879b;
-  --site-shadow: 0 20px 44px -20px rgba(224, 69, 123, 0.34);
+  --site-muted: #D8C4CC;
+  --site-subtle: #A98A96;
+  --site-shadow: 0 20px 44px -20px rgba(176, 78, 114, 0.19);
   background-image:
-    radial-gradient(circle at 14% 4%, rgba(var(--site-destaque-rgb, 255, 111, 165), 0.18), transparent 44%),
-    radial-gradient(circle at 86% 12%, rgba(224, 69, 123, 0.16), transparent 42%);
+    radial-gradient(circle at 14% 4%, rgba(var(--site-destaque-rgb, 201, 106, 140), 0.18), transparent 44%),
+    radial-gradient(circle at 86% 12%, rgba(176, 78, 114, 0.09), transparent 42%);
 }
 
 .vw-site-root[data-site-modelo="salao"][data-site-tema="claro"] {
-  --site-bg: #fff7fa;
+  --site-bg: #FDF9FA;
   --site-surface: #ffffff;
-  --site-surface-alt: #fdf0f5;
-  --site-border: rgba(224, 69, 123, 0.16);
-  --site-border-strong: rgba(224, 69, 123, 0.3);
-  --site-text: #2a0e19;
-  --site-muted: #6e3b50;
-  --site-subtle: #965d74;
+  --site-surface-alt: #F7EEF1;
+  --site-border: rgba(176, 78, 114, 0.09);
+  --site-border-strong: rgba(176, 78, 114, 0.17);
+  --site-text: #33242C;
+  --site-muted: #5F4A52;
+  --site-subtle: #8A6E78;
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-hero-title-editorial,
@@ -2152,34 +2152,34 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-hero-hl-salao {
   font-style: italic;
-  color: var(--site-destaque-texto, #ff6fa5);
+  color: var(--site-destaque-texto, #C96A8C);
 }
 
 .vw-site-root[data-site-modelo="salao"][data-site-tema="escuro"] .vw-site-card {
-  background-color: rgba(24, 12, 17, 0.84);
-  border-color: rgba(255, 111, 165, 0.22);
+  background-color: rgba(36, 26, 31, 0.84);
+  border-color: rgba(201, 106, 140, 0.12);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-monogram {
-  background-color: rgba(var(--site-destaque-rgb, 255, 111, 165), 0.14);
-  color: var(--site-destaque-texto, #ff6fa5);
-  border-color: rgba(var(--site-destaque-rgb, 255, 111, 165), 0.38);
+  background-color: rgba(var(--site-destaque-rgb, 201, 106, 140), 0.14);
+  color: var(--site-destaque-texto, #C96A8C);
+  border-color: rgba(var(--site-destaque-rgb, 201, 106, 140), 0.38);
 }
 
 .vw-site-root[data-site-modelo="salao"][data-salao-padrao="true"] .vw-site-btn-accent,
 .vw-site-root[data-site-modelo="salao"][data-salao-padrao="true"] .vw-site-srv-action-circle,
 .vw-site-root[data-site-modelo="salao"][data-salao-padrao="true"] .vw-site-wa-float {
-  background-image: linear-gradient(135deg, #ff6fa5 0%, #e0457b 100%);
-  color: #0e0709;
+  background-image: linear-gradient(135deg, #C96A8C 0%, #B04E72 100%);
+  color: #1A1418;
 }
 
 /* Destaque roxo suave exclusivamente para status "Pendente" */
 .vw-site-root[data-site-modelo="salao"] .vw-site-status-pendente {
-  background-color: rgba(168, 85, 247, 0.18);
+  background-color: rgba(168, 85, 247, 0.14);
   color: #d8b4fe;
-  border: 1px solid rgba(168, 85, 247, 0.42);
+  border: 1px solid rgba(168, 85, 247, 0.34);
 }
 
 .vw-site-root[data-site-modelo="salao"][data-site-tema="claro"] .vw-site-status-pendente {
@@ -2207,7 +2207,7 @@ html.dark .vw-gen-card {
 
   .vw-site-root[data-site-modelo="salao"] .vw-site-service-media-card:hover {
     transform: translateY(-2px);
-    border-color: rgba(var(--site-destaque-rgb, 255, 111, 165), 0.45);
+    border-color: rgba(var(--site-destaque-rgb, 201, 106, 140), 0.45);
   }
 }
 
@@ -2225,35 +2225,35 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="barbearia"][data-site-tema="escuro"] {
-  --site-bg: #080706;
-  --site-surface: #100e0b;
+  --site-bg: #0D0D0D;
+  --site-surface: #111111;
   --site-surface-alt: #171410;
-  --site-border: rgba(212, 160, 23, 0.16);
-  --site-border-strong: rgba(212, 160, 23, 0.34);
+  --site-border: rgba(200, 162, 74, 0.09);
+  --site-border-strong: rgba(200, 162, 74, 0.19);
   --site-text: #f7f1e3;
   --site-muted: #c9bba3;
   --site-subtle: #9a8b74;
   --site-shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.85);
   background-image:
-    radial-gradient(circle at 10% 0%, rgba(212, 160, 23, 0.14), transparent 44%),
-    radial-gradient(circle at 92% 10%, rgba(212, 160, 23, 0.09), transparent 40%),
-    linear-gradient(180deg, #0a0908 0%, #080706 320px);
+    radial-gradient(circle at 10% 0%, rgba(200, 162, 74, 0.08), transparent 44%),
+    radial-gradient(circle at 92% 10%, rgba(200, 162, 74, 0.05), transparent 40%),
+    linear-gradient(180deg, #101010 0%, #0D0D0D 320px);
 }
 
 .vw-site-root[data-site-modelo="barbearia"][data-site-tema="claro"] {
   --site-bg: #faf6ee;
   --site-surface: #ffffff;
   --site-surface-alt: #f3ecdd;
-  --site-border: rgba(146, 108, 16, 0.18);
-  --site-border-strong: rgba(146, 108, 16, 0.36);
+  --site-border: rgba(154, 123, 52, 0.13);
+  --site-border-strong: rgba(154, 123, 52, 0.25);
   --site-text: #1c1608;
   --site-muted: #5d5138;
   --site-subtle: #857653;
-  --site-shadow: 0 18px 36px -20px rgba(92, 70, 14, 0.28);
+  --site-shadow: 0 18px 36px -20px rgba(110, 88, 40, 0.22);
 }
 
 .vw-site-root[data-site-modelo="barbearia"] ::selection {
-  background-color: rgba(212, 160, 23, 0.4);
+  background-color: rgba(200, 162, 74, 0.22);
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-container {
@@ -2278,7 +2278,7 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-brand-sub {
-  color: var(--site-destaque-texto, #d4a017);
+  color: var(--site-destaque-texto, #C8A24A);
   letter-spacing: 0.22em;
 }
 
@@ -2297,7 +2297,7 @@ html.dark .vw-gen-card {
   height: 3px;
   margin-top: 12px;
   border-radius: 999px;
-  background-image: linear-gradient(90deg, #f6d67c, #d4a017 60%, transparent);
+  background-image: linear-gradient(90deg, #E3C98A, #C8A24A 60%, transparent);
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-sec-sub {
@@ -2314,8 +2314,8 @@ html.dark .vw-gen-card {
   position: sticky;
   top: 0;
   z-index: 30;
-  background-color: rgba(8, 7, 6, 0.88);
-  border-bottom: 1px solid rgba(212, 160, 23, 0.28);
+  background-color: rgba(10, 10, 10, 0.88);
+  border-bottom: 1px solid rgba(200, 162, 74, 0.15);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
@@ -2328,10 +2328,10 @@ html.dark .vw-gen-card {
   width: 42px;
   height: 42px;
   border-radius: 999px;
-  background-image: radial-gradient(circle at 32% 28%, #2a2012, #100e0b 72%);
-  color: #f6d67c;
-  border: 1px solid rgba(212, 160, 23, 0.55);
-  box-shadow: 0 0 0 3px rgba(212, 160, 23, 0.12);
+  background-image: radial-gradient(circle at 32% 28%, #2a2012, #111111 72%);
+  color: #E3C98A;
+  border: 1px solid rgba(200, 162, 74, 0.3);
+  box-shadow: 0 0 0 3px rgba(200, 162, 74, 0.07);
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-nav a {
@@ -2342,7 +2342,7 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-nav a:hover {
-  color: var(--site-destaque-texto, #d4a017);
+  color: var(--site-destaque-texto, #C8A24A);
   text-decoration: none;
 }
 
@@ -2358,27 +2358,27 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="barbearia"][data-site-tema="escuro"] .vw-site-btn-accent {
-  background-image: linear-gradient(135deg, #f6d67c 0%, #d4a017 52%, #a87c10 100%);
-  color: #140f05;
-  border-color: rgba(246, 214, 124, 0.65);
-  box-shadow: 0 14px 30px -12px rgba(212, 160, 23, 0.65);
+  background-image: linear-gradient(135deg, #E3C98A 0%, #C8A24A 52%, #9A7B34 100%);
+  color: #1A1712;
+  border-color: rgba(227, 201, 138, 0.39);
+  box-shadow: 0 14px 30px -12px rgba(200, 162, 74, 0.36);
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-btn-accent:hover:not(:disabled) {
   transform: translateY(-2px);
   opacity: 1;
-  box-shadow: 0 20px 36px -14px rgba(212, 160, 23, 0.75);
+  box-shadow: 0 20px 36px -14px rgba(200, 162, 74, 0.41);
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-btn-secondary {
   background-color: transparent;
-  border-color: rgba(212, 160, 23, 0.45);
+  border-color: rgba(200, 162, 74, 0.25);
   color: var(--site-text);
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-btn-secondary:hover:not(:disabled) {
-  background-color: rgba(212, 160, 23, 0.12);
-  border-color: rgba(212, 160, 23, 0.8);
+  background-color: rgba(200, 162, 74, 0.07);
+  border-color: rgba(200, 162, 74, 0.44);
   opacity: 1;
 }
 
@@ -2395,18 +2395,18 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-hero-box {
   border-radius: 24px;
-  border: 1px solid rgba(212, 160, 23, 0.3);
+  border: 1px solid rgba(200, 162, 74, 0.17);
   padding: 34px 22px;
   background-image:
-    radial-gradient(circle at 88% 8%, rgba(212, 160, 23, 0.2), transparent 46%),
-    repeating-linear-gradient(115deg, rgba(212, 160, 23, 0.035) 0 1px, transparent 1px 14px),
-    linear-gradient(150deg, #171208 0%, #100e0b 55%, #0a0908 100%);
+    radial-gradient(circle at 88% 8%, rgba(200, 162, 74, 0.11), transparent 46%),
+    repeating-linear-gradient(115deg, rgba(200, 162, 74, 0.04) 0 1px, transparent 1px 14px),
+    linear-gradient(150deg, #161616 0%, #111111 55%, #101010 100%);
   box-shadow: var(--site-shadow);
 }
 
 .vw-site-root[data-site-modelo="barbearia"][data-site-tema="claro"] .vw-site-hero-box {
   background-image:
-    radial-gradient(circle at 88% 8%, rgba(212, 160, 23, 0.22), transparent 46%),
+    radial-gradient(circle at 88% 8%, rgba(200, 162, 74, 0.12), transparent 46%),
     linear-gradient(150deg, #fffdf7 0%, #f7efdc 100%);
 }
 
@@ -2415,8 +2415,8 @@ html.dark .vw-gen-card {
   letter-spacing: 0.2em;
   text-transform: uppercase;
   font-size: 0.7rem;
-  background-color: rgba(212, 160, 23, 0.12);
-  border-color: rgba(212, 160, 23, 0.5);
+  background-color: rgba(200, 162, 74, 0.07);
+  border-color: rgba(200, 162, 74, 0.28);
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-hero-title {
@@ -2428,7 +2428,7 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-hero-hl-barbearia {
   font-style: italic;
-  background-image: linear-gradient(100deg, #f6d67c, #d4a017 70%);
+  background-image: linear-gradient(100deg, #E3C98A, #C8A24A 70%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -2452,17 +2452,17 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-hero-meta {
-  border-top: 1px solid rgba(212, 160, 23, 0.24);
+  border-top: 1px solid rgba(200, 162, 74, 0.13);
   letter-spacing: 0.04em;
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-hero-photo-wrap {
   position: relative;
   border-radius: 20px;
-  border: 1px solid rgba(212, 160, 23, 0.45);
+  border: 1px solid rgba(200, 162, 74, 0.25);
   box-shadow:
     0 30px 56px -24px rgba(0, 0, 0, 0.85),
-    0 0 0 6px rgba(212, 160, 23, 0.07);
+    0 0 0 6px rgba(200, 162, 74, 0.04);
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-hero-photo-wrap::after {
@@ -2470,7 +2470,7 @@ html.dark .vw-gen-card {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background-image: linear-gradient(180deg, transparent 55%, rgba(8, 7, 6, 0.45));
+  background-image: linear-gradient(180deg, transparent 55%, rgba(10, 10, 10, 0.45));
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-hero-photo {
@@ -2484,7 +2484,7 @@ html.dark .vw-gen-card {
 /* Cartões em geral */
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-card {
   border-radius: 18px;
-  background-image: linear-gradient(165deg, rgba(212, 160, 23, 0.05), transparent 55%);
+  background-image: linear-gradient(165deg, rgba(200, 162, 74, 0.04), transparent 55%);
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-destaque-card,
@@ -2500,7 +2500,7 @@ html.dark .vw-gen-card {
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-team-card:hover,
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-depo-card:hover {
   transform: translateY(-4px);
-  border-color: rgba(212, 160, 23, 0.55);
+  border-color: rgba(200, 162, 74, 0.3);
   box-shadow: 0 22px 40px -22px rgba(0, 0, 0, 0.8);
 }
 
@@ -2508,8 +2508,8 @@ html.dark .vw-gen-card {
   width: 46px;
   height: 46px;
   border-radius: 999px;
-  background-color: rgba(212, 160, 23, 0.12);
-  border-color: rgba(212, 160, 23, 0.45);
+  background-color: rgba(200, 162, 74, 0.07);
+  border-color: rgba(200, 162, 74, 0.25);
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-destaque-title {
@@ -2524,7 +2524,7 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-srv-media {
   border-radius: 14px;
-  border-color: rgba(212, 160, 23, 0.28);
+  border-color: rgba(200, 162, 74, 0.15);
   margin-bottom: 16px;
 }
 
@@ -2541,9 +2541,9 @@ html.dark .vw-gen-card {
   top: 10px;
   padding: 4px 11px;
   border-radius: 999px;
-  background-color: rgba(8, 7, 6, 0.85);
-  color: #f6d67c;
-  border-color: rgba(212, 160, 23, 0.5);
+  background-color: rgba(10, 10, 10, 0.85);
+  color: #E3C98A;
+  border-color: rgba(200, 162, 74, 0.28);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   font-size: 0.66rem;
@@ -2568,20 +2568,20 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-product-footer {
-  border-top: 1px solid rgba(212, 160, 23, 0.24);
+  border-top: 1px solid rgba(200, 162, 74, 0.13);
   padding-top: 14px;
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-product-price {
   font-size: 1.3rem;
-  color: var(--site-destaque-texto, #d4a017);
+  color: var(--site-destaque-texto, #C8A24A);
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-srv-action-circle {
   width: 40px;
   height: 40px;
-  background-image: linear-gradient(135deg, #f6d67c, #d4a017 60%, #a87c10);
-  color: #140f05;
+  background-image: linear-gradient(135deg, #E3C98A, #C8A24A 60%, #9A7B34);
+  color: #1A1712;
   transition: transform 0.18s ease;
 }
 
@@ -2598,18 +2598,18 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-cat-tab-active {
-  background-image: linear-gradient(135deg, #f6d67c, #d4a017 60%, #a87c10);
-  color: #140f05;
-  border-color: rgba(246, 214, 124, 0.65);
+  background-image: linear-gradient(135deg, #E3C98A, #C8A24A 60%, #9A7B34);
+  color: #1A1712;
+  border-color: rgba(227, 201, 138, 0.39);
 }
 
 /* Agendamento */
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-agenda-box {
   border-radius: 22px;
-  border-color: rgba(212, 160, 23, 0.32);
+  border-color: rgba(200, 162, 74, 0.18);
   background-image:
-    radial-gradient(circle at 100% 0%, rgba(212, 160, 23, 0.12), transparent 42%),
-    linear-gradient(165deg, rgba(212, 160, 23, 0.04), transparent 55%);
+    radial-gradient(circle at 100% 0%, rgba(200, 162, 74, 0.07), transparent 42%),
+    linear-gradient(165deg, rgba(200, 162, 74, 0.04), transparent 55%);
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-agenda-tab {
@@ -2620,13 +2620,13 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-agenda-tab-active {
-  background-image: linear-gradient(135deg, #f6d67c, #d4a017 60%, #a87c10);
-  color: #140f05;
+  background-image: linear-gradient(135deg, #E3C98A, #C8A24A 60%, #9A7B34);
+  color: #1A1712;
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-input {
   border-radius: 14px;
-  background-color: rgba(8, 7, 6, 0.55);
+  background-color: rgba(10, 10, 10, 0.55);
 }
 
 .vw-site-root[data-site-modelo="barbearia"][data-site-tema="claro"] .vw-site-input {
@@ -2634,9 +2634,9 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-input:focus {
-  border-color: rgba(212, 160, 23, 0.75);
+  border-color: rgba(200, 162, 74, 0.41);
   outline: none;
-  box-shadow: 0 0 0 3px rgba(212, 160, 23, 0.18);
+  box-shadow: 0 0 0 3px rgba(200, 162, 74, 0.1);
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-slot-btn {
@@ -2646,14 +2646,14 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-slot-btn:hover:not(:disabled) {
-  border-color: rgba(212, 160, 23, 0.75);
+  border-color: rgba(200, 162, 74, 0.41);
   transform: translateY(-1px);
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-slot-active {
-  background-image: linear-gradient(135deg, #f6d67c, #d4a017 60%, #a87c10);
-  color: #140f05;
-  border-color: rgba(246, 214, 124, 0.65);
+  background-image: linear-gradient(135deg, #E3C98A, #C8A24A 60%, #9A7B34);
+  color: #1A1712;
+  border-color: rgba(227, 201, 138, 0.39);
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-agenda-srv-card,
@@ -2662,13 +2662,13 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-agenda-srv-selected {
-  border-color: rgba(212, 160, 23, 0.8);
-  background-color: rgba(212, 160, 23, 0.14);
+  border-color: rgba(200, 162, 74, 0.44);
+  background-color: rgba(200, 162, 74, 0.08);
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-cal-day-active {
-  background-image: linear-gradient(135deg, #f6d67c, #d4a017 60%, #a87c10);
-  color: #140f05;
+  background-image: linear-gradient(135deg, #E3C98A, #C8A24A 60%, #9A7B34);
+  color: #1A1712;
 }
 
 /* Equipe */
@@ -2680,12 +2680,12 @@ html.dark .vw-gen-card {
   width: 84px;
   height: 84px;
   border-radius: 999px;
-  border: 2px solid rgba(212, 160, 23, 0.55);
-  box-shadow: 0 0 0 4px rgba(212, 160, 23, 0.1);
+  border: 2px solid rgba(200, 162, 74, 0.3);
+  box-shadow: 0 0 0 4px rgba(200, 162, 74, 0.06);
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-team-spec {
-  color: var(--site-destaque-texto, #d4a017);
+  color: var(--site-destaque-texto, #C8A24A);
   font-size: 0.82rem;
   letter-spacing: 0.04em;
 }
@@ -2693,7 +2693,7 @@ html.dark .vw-gen-card {
 /* Galeria */
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-galeria-slide {
   border-radius: 18px;
-  border-color: rgba(212, 160, 23, 0.28);
+  border-color: rgba(200, 162, 74, 0.15);
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-galeria-img {
@@ -2713,16 +2713,16 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-icon-btn {
   border-radius: 999px;
-  border-color: rgba(212, 160, 23, 0.4);
+  border-color: rgba(200, 162, 74, 0.22);
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-galeria-dot-active {
-  background-image: linear-gradient(90deg, #f6d67c, #d4a017);
+  background-image: linear-gradient(90deg, #E3C98A, #C8A24A);
 }
 
 /* Sobre, horários, contato, rodapé */
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-sobre-card {
-  border-left: 3px solid rgba(212, 160, 23, 0.65);
+  border-left: 3px solid rgba(200, 162, 74, 0.36);
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-sobre-text {
@@ -2738,10 +2738,10 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-contact-card {
   border-radius: 22px;
-  border-color: rgba(212, 160, 23, 0.34);
+  border-color: rgba(200, 162, 74, 0.19);
   background-image:
-    radial-gradient(circle at 50% 0%, rgba(212, 160, 23, 0.2), transparent 55%),
-    linear-gradient(165deg, rgba(212, 160, 23, 0.05), transparent 60%);
+    radial-gradient(circle at 50% 0%, rgba(200, 162, 74, 0.11), transparent 55%),
+    linear-gradient(165deg, rgba(200, 162, 74, 0.04), transparent 60%);
   text-align: center;
 }
 
@@ -2758,15 +2758,15 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-footer {
-  border-top: 1px solid rgba(212, 160, 23, 0.24);
+  border-top: 1px solid rgba(200, 162, 74, 0.13);
 }
 
 .vw-site-root[data-site-modelo="barbearia"] .vw-site-wa-float {
   width: 58px;
   height: 58px;
-  background-image: linear-gradient(135deg, #f6d67c, #d4a017 60%, #a87c10);
-  color: #140f05;
-  border-color: rgba(246, 214, 124, 0.7);
+  background-image: linear-gradient(135deg, #E3C98A, #C8A24A 60%, #9A7B34);
+  color: #1A1712;
+  border-color: rgba(227, 201, 138, 0.42);
 }
 
 /* Entrada suave do hero e pulso do WhatsApp */
@@ -2784,13 +2784,13 @@ html.dark .vw-gen-card {
 
   @keyframes vwBarbeariaPulse {
     0% {
-      box-shadow: 0 0 0 0 rgba(212, 160, 23, 0.45);
+      box-shadow: 0 0 0 0 rgba(200, 162, 74, 0.25);
     }
     70% {
-      box-shadow: 0 0 0 16px rgba(212, 160, 23, 0);
+      box-shadow: 0 0 0 16px rgba(200, 162, 74, 0.04);
     }
     100% {
-      box-shadow: 0 0 0 0 rgba(212, 160, 23, 0);
+      box-shadow: 0 0 0 0 rgba(200, 162, 74, 0.04);
     }
   }
 
@@ -2830,7 +2830,7 @@ html.dark .vw-gen-card {
 }
 
 /* =========================================================
-   MODELO SALÃO PREMIUM (ameixa profundo + rosa/magenta)
+   MODELO SALÃO (claro rosé suave, simples e delicado)
    Escopado em [data-site-modelo="salao"]; não afeta os
    outros templates. Sem fonte ou imagem externa.
    ========================================================= */
@@ -2841,35 +2841,35 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="salao"][data-site-tema="escuro"] {
-  --site-bg: #0d060a;
-  --site-surface: #1a0d13;
-  --site-surface-alt: #26121c;
-  --site-border: rgba(255, 111, 165, 0.18);
-  --site-border-strong: rgba(255, 111, 165, 0.38);
+  --site-bg: #1A1418;
+  --site-surface: #241A1F;
+  --site-surface-alt: #2E2126;
+  --site-border: rgba(201, 106, 140, 0.1);
+  --site-border-strong: rgba(201, 106, 140, 0.21);
   --site-text: #fff5f8;
-  --site-muted: #ecc9d8;
-  --site-subtle: #c08ba3;
-  --site-shadow: 0 24px 48px -24px rgba(224, 69, 123, 0.45);
+  --site-muted: #DECBD2;
+  --site-subtle: #AE93A0;
+  --site-shadow: 0 24px 48px -24px rgba(176, 78, 114, 0.25);
   background-image:
-    radial-gradient(circle at 12% 0%, rgba(255, 111, 165, 0.16), transparent 46%),
-    radial-gradient(circle at 90% 8%, rgba(224, 69, 123, 0.13), transparent 42%),
-    linear-gradient(180deg, #12080e 0%, #0d060a 340px);
+    radial-gradient(circle at 12% 0%, rgba(201, 106, 140, 0.09), transparent 46%),
+    radial-gradient(circle at 90% 8%, rgba(176, 78, 114, 0.07), transparent 42%),
+    linear-gradient(180deg, #1E161A 0%, #1A1418 340px);
 }
 
 .vw-site-root[data-site-modelo="salao"][data-site-tema="claro"] {
-  --site-bg: #fff7fa;
+  --site-bg: #FDF9FA;
   --site-surface: #ffffff;
-  --site-surface-alt: #fdf0f5;
-  --site-border: rgba(224, 69, 123, 0.18);
-  --site-border-strong: rgba(224, 69, 123, 0.36);
-  --site-text: #2a0e19;
-  --site-muted: #6e3b50;
-  --site-subtle: #965d74;
-  --site-shadow: 0 18px 36px -20px rgba(224, 69, 123, 0.3);
+  --site-surface-alt: #F7EEF1;
+  --site-border: rgba(176, 78, 114, 0.1);
+  --site-border-strong: rgba(176, 78, 114, 0.2);
+  --site-text: #33242C;
+  --site-muted: #5F4A52;
+  --site-subtle: #8A6E78;
+  --site-shadow: 0 18px 36px -20px rgba(176, 78, 114, 0.17);
 }
 
 .vw-site-root[data-site-modelo="salao"] ::selection {
-  background-color: rgba(255, 111, 165, 0.4);
+  background-color: rgba(201, 106, 140, 0.22);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-container {
@@ -2893,7 +2893,7 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-brand-sub {
-  color: var(--site-destaque-texto, #ff6fa5);
+  color: var(--site-destaque-texto, #C96A8C);
   letter-spacing: 0.2em;
   text-transform: uppercase;
   font-size: 0.62rem;
@@ -2914,7 +2914,7 @@ html.dark .vw-gen-card {
   height: 3px;
   margin-top: 12px;
   border-radius: 999px;
-  background-image: linear-gradient(90deg, #ffb3cd, #ff6fa5 55%, transparent);
+  background-image: linear-gradient(90deg, #EFC3D2, #C96A8C 55%, transparent);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-sec-sub {
@@ -2931,8 +2931,8 @@ html.dark .vw-gen-card {
   position: sticky;
   top: 0;
   z-index: 30;
-  background-color: rgba(13, 6, 10, 0.88);
-  border-bottom: 1px solid rgba(255, 111, 165, 0.3);
+  background-color: rgba(26, 20, 24, 0.88);
+  border-bottom: 1px solid rgba(201, 106, 140, 0.17);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
@@ -2945,10 +2945,10 @@ html.dark .vw-gen-card {
   width: 42px;
   height: 42px;
   border-radius: 999px;
-  background-image: radial-gradient(circle at 32% 28%, #3a1626, #1a0d13 72%);
-  color: #ffb3cd;
-  border: 1px solid rgba(255, 111, 165, 0.55);
-  box-shadow: 0 0 0 3px rgba(255, 111, 165, 0.12);
+  background-image: radial-gradient(circle at 32% 28%, #3D2C34, #241A1F 72%);
+  color: #EFC3D2;
+  border: 1px solid rgba(201, 106, 140, 0.3);
+  box-shadow: 0 0 0 3px rgba(201, 106, 140, 0.07);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-nav a {
@@ -2959,7 +2959,7 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-nav a:hover {
-  color: var(--site-destaque-texto, #ff6fa5);
+  color: var(--site-destaque-texto, #C96A8C);
   text-decoration: none;
 }
 
@@ -2975,27 +2975,27 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="salao"][data-site-tema="escuro"] .vw-site-btn-accent {
-  background-image: linear-gradient(135deg, #ff8fb8 0%, #ff6fa5 45%, #e0457b 100%);
-  color: #2a0a18;
-  border-color: rgba(255, 179, 205, 0.65);
-  box-shadow: 0 14px 30px -12px rgba(224, 69, 123, 0.7);
+  background-image: linear-gradient(135deg, #D98CA9 0%, #C96A8C 45%, #B04E72 100%);
+  color: #33242C;
+  border-color: rgba(239, 195, 210, 0.39);
+  box-shadow: 0 14px 30px -12px rgba(176, 78, 114, 0.39);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-btn-accent:hover:not(:disabled) {
   transform: translateY(-2px);
   opacity: 1;
-  box-shadow: 0 20px 36px -14px rgba(224, 69, 123, 0.8);
+  box-shadow: 0 20px 36px -14px rgba(176, 78, 114, 0.44);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-btn-secondary {
   background-color: transparent;
-  border-color: rgba(255, 111, 165, 0.5);
+  border-color: rgba(201, 106, 140, 0.28);
   color: var(--site-text);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-btn-secondary:hover:not(:disabled) {
-  background-color: rgba(255, 111, 165, 0.14);
-  border-color: rgba(255, 111, 165, 0.85);
+  background-color: rgba(201, 106, 140, 0.08);
+  border-color: rgba(201, 106, 140, 0.47);
   opacity: 1;
 }
 
@@ -3013,24 +3013,24 @@ html.dark .vw-gen-card {
 .vw-site-root[data-site-modelo="salao"] .vw-site-hero-box {
   position: relative;
   border-radius: 24px;
-  border: 1px solid rgba(255, 111, 165, 0.32);
+  border: 1px solid rgba(201, 106, 140, 0.18);
   padding: 34px 22px;
   background-image:
-    radial-gradient(circle at 88% 6%, rgba(255, 111, 165, 0.26), transparent 48%),
-    radial-gradient(circle at 6% 96%, rgba(224, 69, 123, 0.18), transparent 44%),
-    linear-gradient(150deg, #241019 0%, #180c11 55%, #10070c 100%);
+    radial-gradient(circle at 88% 6%, rgba(201, 106, 140, 0.14), transparent 48%),
+    radial-gradient(circle at 6% 96%, rgba(176, 78, 114, 0.1), transparent 44%),
+    linear-gradient(150deg, #2A1E24 0%, #241A1F 55%, #1E161A 100%);
   box-shadow: var(--site-shadow);
   overflow: hidden;
 }
 
 .vw-site-root[data-site-modelo="salao"][data-site-tema="claro"] .vw-site-hero-box {
   background-image:
-    radial-gradient(circle at 88% 6%, rgba(255, 111, 165, 0.28), transparent 48%),
-    linear-gradient(150deg, #fffafd 0%, #fdeef4 100%);
+    radial-gradient(circle at 88% 6%, rgba(201, 106, 140, 0.15), transparent 48%),
+    linear-gradient(150deg, #FDF9FA 0%, #F7EEF1 100%);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-salao-petals {
-  color: #ff6fa5;
+  color: #C96A8C;
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-hero-badge {
@@ -3038,8 +3038,8 @@ html.dark .vw-gen-card {
   letter-spacing: 0.18em;
   text-transform: uppercase;
   font-size: 0.7rem;
-  background-color: rgba(255, 111, 165, 0.14);
-  border-color: rgba(255, 111, 165, 0.52);
+  background-color: rgba(201, 106, 140, 0.08);
+  border-color: rgba(201, 106, 140, 0.29);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-hero-title {
@@ -3051,7 +3051,7 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-hero-hl-salao {
   font-style: italic;
-  background-image: linear-gradient(100deg, #ffb3cd, #ff6fa5 65%, #e0457b);
+  background-image: linear-gradient(100deg, #EFC3D2, #C96A8C 65%, #B04E72);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -3075,17 +3075,17 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-hero-meta {
-  border-top: 1px solid rgba(255, 111, 165, 0.26);
+  border-top: 1px solid rgba(201, 106, 140, 0.14);
   letter-spacing: 0.04em;
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-hero-photo-wrap {
   position: relative;
   border-radius: 20px;
-  border: 1px solid rgba(255, 111, 165, 0.48);
+  border: 1px solid rgba(201, 106, 140, 0.26);
   box-shadow:
     0 30px 56px -24px rgba(0, 0, 0, 0.8),
-    0 0 0 6px rgba(255, 111, 165, 0.08);
+    0 0 0 6px rgba(201, 106, 140, 0.04);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-hero-photo-wrap::after {
@@ -3093,7 +3093,7 @@ html.dark .vw-gen-card {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background-image: linear-gradient(180deg, transparent 58%, rgba(36, 10, 24, 0.42));
+  background-image: linear-gradient(180deg, transparent 58%, rgba(51, 36, 44, 0.42));
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-hero-photo {
@@ -3107,7 +3107,7 @@ html.dark .vw-gen-card {
 /* Cartões limpos e suaves */
 .vw-site-root[data-site-modelo="salao"] .vw-site-card {
   border-radius: 18px;
-  background-image: linear-gradient(165deg, rgba(255, 111, 165, 0.06), transparent 55%);
+  background-image: linear-gradient(165deg, rgba(201, 106, 140, 0.04), transparent 55%);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-destaque-card,
@@ -3123,16 +3123,16 @@ html.dark .vw-gen-card {
 .vw-site-root[data-site-modelo="salao"] .vw-site-team-card:hover,
 .vw-site-root[data-site-modelo="salao"] .vw-site-depo-card:hover {
   transform: translateY(-4px);
-  border-color: rgba(255, 111, 165, 0.58);
-  box-shadow: 0 22px 40px -22px rgba(224, 69, 123, 0.55);
+  border-color: rgba(201, 106, 140, 0.32);
+  box-shadow: 0 22px 40px -22px rgba(176, 78, 114, 0.3);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-destaque-ico {
   width: 46px;
   height: 46px;
   border-radius: 999px;
-  background-color: rgba(255, 111, 165, 0.14);
-  border-color: rgba(255, 111, 165, 0.48);
+  background-color: rgba(201, 106, 140, 0.08);
+  border-color: rgba(201, 106, 140, 0.26);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-destaque-title {
@@ -3147,7 +3147,7 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-srv-media {
   border-radius: 14px;
-  border-color: rgba(255, 111, 165, 0.3);
+  border-color: rgba(201, 106, 140, 0.17);
   margin-bottom: 16px;
 }
 
@@ -3164,9 +3164,9 @@ html.dark .vw-gen-card {
   top: 10px;
   padding: 4px 11px;
   border-radius: 999px;
-  background-color: rgba(36, 10, 24, 0.88);
-  color: #ffb3cd;
-  border: 1px solid rgba(255, 111, 165, 0.5);
+  background-color: rgba(51, 36, 44, 0.88);
+  color: #EFC3D2;
+  border: 1px solid rgba(201, 106, 140, 0.28);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   font-size: 0.66rem;
@@ -3191,20 +3191,20 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-product-footer {
-  border-top: 1px solid rgba(255, 111, 165, 0.26);
+  border-top: 1px solid rgba(201, 106, 140, 0.14);
   padding-top: 14px;
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-product-price {
   font-size: 1.22rem;
-  color: var(--site-destaque-texto, #ff6fa5);
+  color: var(--site-destaque-texto, #C96A8C);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-srv-action-circle {
   width: 40px;
   height: 40px;
-  background-image: linear-gradient(135deg, #ff8fb8, #e0457b);
-  color: #2a0a18;
+  background-image: linear-gradient(135deg, #D98CA9, #B04E72);
+  color: #33242C;
   transition: transform 0.18s ease;
 }
 
@@ -3221,18 +3221,18 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-cat-tab-active {
-  background-image: linear-gradient(135deg, #ff8fb8, #e0457b);
-  color: #2a0a18;
-  border-color: rgba(255, 179, 205, 0.65);
+  background-image: linear-gradient(135deg, #D98CA9, #B04E72);
+  color: #33242C;
+  border-color: rgba(239, 195, 210, 0.39);
 }
 
 /* Agendamento */
 .vw-site-root[data-site-modelo="salao"] .vw-site-agenda-box {
   border-radius: 22px;
-  border-color: rgba(255, 111, 165, 0.34);
+  border-color: rgba(201, 106, 140, 0.19);
   background-image:
-    radial-gradient(circle at 100% 0%, rgba(255, 111, 165, 0.14), transparent 42%),
-    linear-gradient(165deg, rgba(255, 111, 165, 0.05), transparent 55%);
+    radial-gradient(circle at 100% 0%, rgba(201, 106, 140, 0.08), transparent 42%),
+    linear-gradient(165deg, rgba(201, 106, 140, 0.04), transparent 55%);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-agenda-tab {
@@ -3243,13 +3243,13 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-agenda-tab-active {
-  background-image: linear-gradient(135deg, #ff8fb8, #e0457b);
-  color: #2a0a18;
+  background-image: linear-gradient(135deg, #D98CA9, #B04E72);
+  color: #33242C;
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-input {
   border-radius: 14px;
-  background-color: rgba(13, 6, 10, 0.55);
+  background-color: rgba(26, 20, 24, 0.55);
 }
 
 .vw-site-root[data-site-modelo="salao"][data-site-tema="claro"] .vw-site-input {
@@ -3257,9 +3257,9 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-input:focus {
-  border-color: rgba(255, 111, 165, 0.8);
+  border-color: rgba(201, 106, 140, 0.44);
   outline: none;
-  box-shadow: 0 0 0 3px rgba(255, 111, 165, 0.2);
+  box-shadow: 0 0 0 3px rgba(201, 106, 140, 0.11);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-slot-btn {
@@ -3269,14 +3269,14 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-slot-btn:hover:not(:disabled) {
-  border-color: rgba(255, 111, 165, 0.8);
+  border-color: rgba(201, 106, 140, 0.44);
   transform: translateY(-1px);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-slot-active {
-  background-image: linear-gradient(135deg, #ff8fb8, #e0457b);
-  color: #2a0a18;
-  border-color: rgba(255, 179, 205, 0.65);
+  background-image: linear-gradient(135deg, #D98CA9, #B04E72);
+  color: #33242C;
+  border-color: rgba(239, 195, 210, 0.39);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-agenda-srv-card,
@@ -3285,13 +3285,13 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-agenda-srv-selected {
-  border-color: rgba(255, 111, 165, 0.85);
-  background-color: rgba(255, 111, 165, 0.15);
+  border-color: rgba(201, 106, 140, 0.47);
+  background-color: rgba(201, 106, 140, 0.08);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-cal-day-active {
-  background-image: linear-gradient(135deg, #ff8fb8, #e0457b);
-  color: #2a0a18;
+  background-image: linear-gradient(135deg, #D98CA9, #B04E72);
+  color: #33242C;
 }
 
 /* Equipe */
@@ -3303,12 +3303,12 @@ html.dark .vw-gen-card {
   width: 84px;
   height: 84px;
   border-radius: 999px;
-  border: 2px solid rgba(255, 111, 165, 0.58);
-  box-shadow: 0 0 0 4px rgba(255, 111, 165, 0.12);
+  border: 2px solid rgba(201, 106, 140, 0.32);
+  box-shadow: 0 0 0 4px rgba(201, 106, 140, 0.07);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-team-spec {
-  color: var(--site-destaque-texto, #ff6fa5);
+  color: var(--site-destaque-texto, #C96A8C);
   font-size: 0.82rem;
   letter-spacing: 0.04em;
 }
@@ -3316,7 +3316,7 @@ html.dark .vw-gen-card {
 /* Galeria */
 .vw-site-root[data-site-modelo="salao"] .vw-site-galeria-slide {
   border-radius: 18px;
-  border-color: rgba(255, 111, 165, 0.3);
+  border-color: rgba(201, 106, 140, 0.17);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-galeria-img {
@@ -3336,28 +3336,28 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-icon-btn {
   border-radius: 999px;
-  border-color: rgba(255, 111, 165, 0.42);
+  border-color: rgba(201, 106, 140, 0.23);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-galeria-dot-active {
-  background-image: linear-gradient(90deg, #ffb3cd, #e0457b);
+  background-image: linear-gradient(90deg, #EFC3D2, #B04E72);
 }
 
 /* Faixa rápida, sobre, horários, contato, rodapé */
 .vw-site-root[data-site-modelo="salao"] .vw-site-info-strip {
   border-radius: 20px;
-  border-color: rgba(255, 111, 165, 0.32);
-  background-image: linear-gradient(165deg, rgba(255, 111, 165, 0.08), transparent 60%);
+  border-color: rgba(201, 106, 140, 0.18);
+  background-image: linear-gradient(165deg, rgba(201, 106, 140, 0.04), transparent 60%);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-info-strip-ico {
   border-radius: 999px;
-  background-color: rgba(255, 111, 165, 0.15);
-  border-color: rgba(255, 111, 165, 0.48);
+  background-color: rgba(201, 106, 140, 0.08);
+  border-color: rgba(201, 106, 140, 0.26);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-sobre-card {
-  border-left: 3px solid rgba(255, 111, 165, 0.68);
+  border-left: 3px solid rgba(201, 106, 140, 0.37);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-sobre-text {
@@ -3373,10 +3373,10 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-contact-card {
   border-radius: 22px;
-  border-color: rgba(255, 111, 165, 0.36);
+  border-color: rgba(201, 106, 140, 0.2);
   background-image:
-    radial-gradient(circle at 50% 0%, rgba(255, 111, 165, 0.24), transparent 55%),
-    linear-gradient(165deg, rgba(255, 111, 165, 0.06), transparent 60%);
+    radial-gradient(circle at 50% 0%, rgba(201, 106, 140, 0.13), transparent 55%),
+    linear-gradient(165deg, rgba(201, 106, 140, 0.04), transparent 60%);
   text-align: center;
 }
 
@@ -3393,15 +3393,15 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-footer {
-  border-top: 1px solid rgba(255, 111, 165, 0.26);
+  border-top: 1px solid rgba(201, 106, 140, 0.14);
 }
 
 .vw-site-root[data-site-modelo="salao"] .vw-site-wa-float {
   width: 58px;
   height: 58px;
-  background-image: linear-gradient(135deg, #ff8fb8, #e0457b);
-  color: #2a0a18;
-  border-color: rgba(255, 179, 205, 0.7);
+  background-image: linear-gradient(135deg, #D98CA9, #B04E72);
+  color: #33242C;
+  border-color: rgba(239, 195, 210, 0.42);
 }
 
 /* Entrada suave do hero e pulso do WhatsApp */
@@ -3419,13 +3419,13 @@ html.dark .vw-gen-card {
 
   @keyframes vwSalaoPremiumPulse {
     0% {
-      box-shadow: 0 0 0 0 rgba(255, 111, 165, 0.48);
+      box-shadow: 0 0 0 0 rgba(201, 106, 140, 0.26);
     }
     70% {
-      box-shadow: 0 0 0 16px rgba(255, 111, 165, 0);
+      box-shadow: 0 0 0 16px rgba(201, 106, 140, 0.04);
     }
     100% {
-      box-shadow: 0 0 0 0 rgba(255, 111, 165, 0);
+      box-shadow: 0 0 0 0 rgba(201, 106, 140, 0.04);
     }
   }
 
@@ -3476,35 +3476,35 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="restaurante"][data-site-tema="escuro"] {
-  --site-bg: #120a06;
-  --site-surface: #1d120b;
-  --site-surface-alt: #2a1a10;
-  --site-border: rgba(232, 106, 23, 0.2);
-  --site-border-strong: rgba(232, 106, 23, 0.42);
-  --site-text: #fdf3e7;
-  --site-muted: #e8cdb2;
-  --site-subtle: #bd9673;
+  --site-bg: #100E0D;
+  --site-surface: #151311;
+  --site-surface-alt: #1E1A16;
+  --site-border: rgba(201, 138, 75, 0.11);
+  --site-border-strong: rgba(201, 138, 75, 0.23);
+  --site-text: #FAF6F0;
+  --site-muted: #DFD2BE;
+  --site-subtle: #B09A7E;
   --site-shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.88);
   background-image:
-    radial-gradient(circle at 12% 0%, rgba(232, 106, 23, 0.18), transparent 46%),
-    radial-gradient(circle at 90% 8%, rgba(194, 65, 12, 0.15), transparent 42%),
-    linear-gradient(180deg, #1a0f08 0%, #120a06 340px);
+    radial-gradient(circle at 12% 0%, rgba(201, 138, 75, 0.1), transparent 46%),
+    radial-gradient(circle at 90% 8%, rgba(166, 106, 53, 0.09), transparent 42%),
+    linear-gradient(180deg, #1a0f08 0%, #100E0D 340px);
 }
 
 .vw-site-root[data-site-modelo="restaurante"][data-site-tema="claro"] {
   --site-bg: #fdf8f1;
   --site-surface: #ffffff;
   --site-surface-alt: #f8ecdd;
-  --site-border: rgba(194, 65, 12, 0.18);
-  --site-border-strong: rgba(194, 65, 12, 0.38);
+  --site-border: rgba(166, 106, 53, 0.11);
+  --site-border-strong: rgba(166, 106, 53, 0.23);
   --site-text: #2b1608;
-  --site-muted: #6b452a;
-  --site-subtle: #96704e;
-  --site-shadow: 0 18px 36px -20px rgba(120, 53, 15, 0.32);
+  --site-muted: #4A3B2E;
+  --site-subtle: #8A7A66;
+  --site-shadow: 0 18px 36px -20px rgba(120, 88, 52, 0.26);
 }
 
 .vw-site-root[data-site-modelo="restaurante"] ::selection {
-  background-color: rgba(232, 106, 23, 0.42);
+  background-color: rgba(201, 138, 75, 0.23);
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-container {
@@ -3530,7 +3530,7 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-brand-sub {
-  color: var(--site-destaque-texto, #f59e0b);
+  color: var(--site-destaque-texto, #C99A4B);
   letter-spacing: 0.2em;
   text-transform: uppercase;
   font-size: 0.62rem;
@@ -3551,7 +3551,7 @@ html.dark .vw-gen-card {
   height: 3px;
   margin-top: 12px;
   border-radius: 999px;
-  background-image: linear-gradient(90deg, #fbbf24, #e86a17 55%, transparent);
+  background-image: linear-gradient(90deg, #D9B36A, #C98A4B 55%, transparent);
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-sec-sub {
@@ -3568,8 +3568,8 @@ html.dark .vw-gen-card {
   position: sticky;
   top: 0;
   z-index: 30;
-  background-color: rgba(18, 10, 6, 0.88);
-  border-bottom: 1px solid rgba(232, 106, 23, 0.32);
+  background-color: rgba(14, 13, 12, 0.88);
+  border-bottom: 1px solid rgba(201, 138, 75, 0.18);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
@@ -3582,10 +3582,10 @@ html.dark .vw-gen-card {
   width: 42px;
   height: 42px;
   border-radius: 999px;
-  background-image: radial-gradient(circle at 32% 28%, #3d2110, #1d120b 72%);
-  color: #fbbf24;
-  border: 1px solid rgba(232, 106, 23, 0.58);
-  box-shadow: 0 0 0 3px rgba(232, 106, 23, 0.12);
+  background-image: radial-gradient(circle at 32% 28%, #3d2110, #151311 72%);
+  color: #D9B36A;
+  border: 1px solid rgba(201, 138, 75, 0.32);
+  box-shadow: 0 0 0 3px rgba(201, 138, 75, 0.07);
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-nav a {
@@ -3596,12 +3596,12 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-nav a:hover {
-  color: var(--site-destaque-texto, #f59e0b);
+  color: var(--site-destaque-texto, #C99A4B);
   text-decoration: none;
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-cart-pill {
-  border-color: rgba(232, 106, 23, 0.55);
+  border-color: rgba(201, 138, 75, 0.3);
 }
 
 /* Botões: pílula brasa com brilho, secundário com fio âmbar */
@@ -3616,27 +3616,27 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="restaurante"][data-site-tema="escuro"] .vw-site-btn-accent {
-  background-image: linear-gradient(135deg, #fbbf24 0%, #e86a17 52%, #c2410c 100%);
-  color: #2a1202;
-  border-color: rgba(251, 191, 36, 0.65);
-  box-shadow: 0 14px 30px -12px rgba(232, 106, 23, 0.7);
+  background-image: linear-gradient(135deg, #D9B36A 0%, #C98A4B 52%, #A66A35 100%);
+  color: #1B1713;
+  border-color: rgba(217, 179, 106, 0.39);
+  box-shadow: 0 14px 30px -12px rgba(201, 138, 75, 0.39);
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-btn-accent:hover:not(:disabled) {
   transform: translateY(-2px);
   opacity: 1;
-  box-shadow: 0 20px 36px -14px rgba(232, 106, 23, 0.8);
+  box-shadow: 0 20px 36px -14px rgba(201, 138, 75, 0.44);
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-btn-secondary {
   background-color: transparent;
-  border-color: rgba(232, 106, 23, 0.52);
+  border-color: rgba(201, 138, 75, 0.29);
   color: var(--site-text);
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-btn-secondary:hover:not(:disabled) {
-  background-color: rgba(232, 106, 23, 0.15);
-  border-color: rgba(232, 106, 23, 0.88);
+  background-color: rgba(201, 138, 75, 0.08);
+  border-color: rgba(201, 138, 75, 0.48);
   opacity: 1;
 }
 
@@ -3653,18 +3653,18 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-box {
   border-radius: 24px;
-  border: 1px solid rgba(232, 106, 23, 0.34);
+  border: 1px solid rgba(201, 138, 75, 0.19);
   padding: 34px 22px;
   background-image:
-    radial-gradient(circle at 88% 6%, rgba(232, 106, 23, 0.28), transparent 48%),
-    radial-gradient(circle at 6% 96%, rgba(194, 65, 12, 0.2), transparent 44%),
-    linear-gradient(150deg, #2a180c 0%, #1d120b 55%, #140b06 100%);
+    radial-gradient(circle at 88% 6%, rgba(201, 138, 75, 0.15), transparent 48%),
+    radial-gradient(circle at 6% 96%, rgba(166, 106, 53, 0.12), transparent 44%),
+    linear-gradient(150deg, #1B1713 0%, #151311 55%, #100E0D 100%);
   box-shadow: var(--site-shadow);
 }
 
 .vw-site-root[data-site-modelo="restaurante"][data-site-tema="claro"] .vw-site-hero-box {
   background-image:
-    radial-gradient(circle at 88% 6%, rgba(232, 106, 23, 0.26), transparent 48%),
+    radial-gradient(circle at 88% 6%, rgba(201, 138, 75, 0.14), transparent 48%),
     linear-gradient(150deg, #fffdf8 0%, #f9edda 100%);
 }
 
@@ -3673,8 +3673,8 @@ html.dark .vw-gen-card {
   letter-spacing: 0.18em;
   text-transform: uppercase;
   font-size: 0.7rem;
-  background-color: rgba(232, 106, 23, 0.15);
-  border-color: rgba(232, 106, 23, 0.55);
+  background-color: rgba(201, 138, 75, 0.08);
+  border-color: rgba(201, 138, 75, 0.3);
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-title {
@@ -3686,7 +3686,7 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-hl-restaurante {
   font-style: italic;
-  background-image: linear-gradient(100deg, #fbbf24, #e86a17 70%);
+  background-image: linear-gradient(100deg, #D9B36A, #C98A4B 70%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -3710,17 +3710,17 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-meta {
-  border-top: 1px solid rgba(232, 106, 23, 0.28);
+  border-top: 1px solid rgba(201, 138, 75, 0.15);
   letter-spacing: 0.04em;
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-photo-wrap {
   position: relative;
   border-radius: 20px;
-  border: 1px solid rgba(232, 106, 23, 0.5);
+  border: 1px solid rgba(201, 138, 75, 0.28);
   box-shadow:
     0 30px 56px -24px rgba(0, 0, 0, 0.85),
-    0 0 0 6px rgba(232, 106, 23, 0.08);
+    0 0 0 6px rgba(201, 138, 75, 0.04);
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-photo-wrap::after {
@@ -3728,7 +3728,7 @@ html.dark .vw-gen-card {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background-image: linear-gradient(180deg, transparent 58%, rgba(26, 12, 2, 0.45));
+  background-image: linear-gradient(180deg, transparent 58%, rgba(20, 17, 14, 0.45));
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-photo {
@@ -3742,7 +3742,7 @@ html.dark .vw-gen-card {
 /* Cartões quentes */
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-card {
   border-radius: 18px;
-  background-image: linear-gradient(165deg, rgba(232, 106, 23, 0.06), transparent 55%);
+  background-image: linear-gradient(165deg, rgba(201, 138, 75, 0.04), transparent 55%);
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-destaque-card,
@@ -3758,7 +3758,7 @@ html.dark .vw-gen-card {
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-team-card:hover,
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-depo-card:hover {
   transform: translateY(-4px);
-  border-color: rgba(232, 106, 23, 0.6);
+  border-color: rgba(201, 138, 75, 0.33);
   box-shadow: 0 22px 40px -22px rgba(0, 0, 0, 0.85);
 }
 
@@ -3766,8 +3766,8 @@ html.dark .vw-gen-card {
   width: 46px;
   height: 46px;
   border-radius: 999px;
-  background-color: rgba(232, 106, 23, 0.15);
-  border-color: rgba(232, 106, 23, 0.5);
+  background-color: rgba(201, 138, 75, 0.08);
+  border-color: rgba(201, 138, 75, 0.28);
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-destaque-title {
@@ -3782,7 +3782,7 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-srv-media {
   border-radius: 14px;
-  border-color: rgba(232, 106, 23, 0.32);
+  border-color: rgba(201, 138, 75, 0.18);
   margin-bottom: 16px;
 }
 
@@ -3799,9 +3799,9 @@ html.dark .vw-gen-card {
   top: 10px;
   padding: 4px 11px;
   border-radius: 999px;
-  background-color: rgba(26, 12, 2, 0.88);
-  color: #fbbf24;
-  border: 1px solid rgba(232, 106, 23, 0.52);
+  background-color: rgba(20, 17, 14, 0.88);
+  color: #D9B36A;
+  border: 1px solid rgba(201, 138, 75, 0.29);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   font-size: 0.66rem;
@@ -3826,20 +3826,20 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-product-footer {
-  border-top: 1px solid rgba(232, 106, 23, 0.28);
+  border-top: 1px solid rgba(201, 138, 75, 0.15);
   padding-top: 14px;
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-product-price {
   font-size: 1.3rem;
-  color: var(--site-destaque-texto, #f59e0b);
+  color: var(--site-destaque-texto, #C99A4B);
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-srv-action-circle {
   width: 40px;
   height: 40px;
-  background-image: linear-gradient(135deg, #fbbf24, #c2410c);
-  color: #2a1202;
+  background-image: linear-gradient(135deg, #D9B36A, #A66A35);
+  color: #1B1713;
   transition: transform 0.18s ease;
 }
 
@@ -3856,48 +3856,48 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-cat-tab-active {
-  background-image: linear-gradient(135deg, #fbbf24, #c2410c);
-  color: #2a1202;
-  border-color: rgba(251, 191, 36, 0.65);
+  background-image: linear-gradient(135deg, #D9B36A, #A66A35);
+  color: #1B1713;
+  border-color: rgba(217, 179, 106, 0.39);
 }
 
 /* Cardápio + carrinho + reserva */
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-dish-price {
   font-size: 1.15rem;
-  color: var(--site-destaque-texto, #f59e0b);
+  color: var(--site-destaque-texto, #C99A4B);
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-qty-btn {
   border-radius: 999px;
-  border-color: rgba(232, 106, 23, 0.55);
+  border-color: rgba(201, 138, 75, 0.3);
   transition: transform 0.15s ease, background-color 0.15s ease;
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-qty-btn:hover:not(:disabled) {
-  background-color: rgba(232, 106, 23, 0.18);
+  background-color: rgba(201, 138, 75, 0.1);
   transform: translateY(-1px);
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-cart-panel {
   border-radius: 22px;
-  border-color: rgba(232, 106, 23, 0.4);
+  border-color: rgba(201, 138, 75, 0.22);
   background-image:
-    radial-gradient(circle at 100% 0%, rgba(232, 106, 23, 0.16), transparent 45%),
-    linear-gradient(165deg, rgba(232, 106, 23, 0.05), transparent 55%);
+    radial-gradient(circle at 100% 0%, rgba(201, 138, 75, 0.09), transparent 45%),
+    linear-gradient(165deg, rgba(201, 138, 75, 0.04), transparent 55%);
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-cart-thumb {
   border-radius: 12px;
-  border: 1px solid rgba(232, 106, 23, 0.35);
+  border: 1px solid rgba(201, 138, 75, 0.19);
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-cart-total-row {
-  border-top: 1px solid rgba(232, 106, 23, 0.32);
+  border-top: 1px solid rgba(201, 138, 75, 0.18);
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-input {
   border-radius: 14px;
-  background-color: rgba(18, 10, 6, 0.55);
+  background-color: rgba(14, 13, 12, 0.55);
 }
 
 .vw-site-root[data-site-modelo="restaurante"][data-site-tema="claro"] .vw-site-input {
@@ -3905,13 +3905,13 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-input:focus {
-  border-color: rgba(232, 106, 23, 0.82);
+  border-color: rgba(201, 138, 75, 0.45);
   outline: none;
-  box-shadow: 0 0 0 3px rgba(232, 106, 23, 0.2);
+  box-shadow: 0 0 0 3px rgba(201, 138, 75, 0.11);
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-esgotado-badge {
-  background-color: rgba(26, 12, 2, 0.88);
+  background-color: rgba(20, 17, 14, 0.88);
   color: #fca5a5;
   border: 1px solid rgba(248, 113, 113, 0.5);
 }
@@ -3919,7 +3919,7 @@ html.dark .vw-gen-card {
 /* Galeria */
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-galeria-slide {
   border-radius: 18px;
-  border-color: rgba(232, 106, 23, 0.34);
+  border-color: rgba(201, 138, 75, 0.19);
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-galeria-img {
@@ -3939,16 +3939,16 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-icon-btn {
   border-radius: 999px;
-  border-color: rgba(232, 106, 23, 0.45);
+  border-color: rgba(201, 138, 75, 0.25);
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-galeria-dot-active {
-  background-image: linear-gradient(90deg, #fbbf24, #c2410c);
+  background-image: linear-gradient(90deg, #D9B36A, #A66A35);
 }
 
 /* Sobre, horários, contato, rodapé */
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-sobre-card {
-  border-left: 3px solid rgba(232, 106, 23, 0.7);
+  border-left: 3px solid rgba(201, 138, 75, 0.39);
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-sobre-text {
@@ -3964,10 +3964,10 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-contact-card {
   border-radius: 22px;
-  border-color: rgba(232, 106, 23, 0.4);
+  border-color: rgba(201, 138, 75, 0.22);
   background-image:
-    radial-gradient(circle at 50% 0%, rgba(232, 106, 23, 0.28), transparent 55%),
-    linear-gradient(165deg, rgba(232, 106, 23, 0.06), transparent 60%);
+    radial-gradient(circle at 50% 0%, rgba(201, 138, 75, 0.15), transparent 55%),
+    linear-gradient(165deg, rgba(201, 138, 75, 0.04), transparent 60%);
   text-align: center;
 }
 
@@ -3984,15 +3984,15 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-footer {
-  border-top: 1px solid rgba(232, 106, 23, 0.3);
+  border-top: 1px solid rgba(201, 138, 75, 0.17);
 }
 
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-wa-float {
   width: 58px;
   height: 58px;
-  background-image: linear-gradient(135deg, #fbbf24, #c2410c);
-  color: #2a1202;
-  border-color: rgba(251, 191, 36, 0.7);
+  background-image: linear-gradient(135deg, #D9B36A, #A66A35);
+  color: #1B1713;
+  border-color: rgba(217, 179, 106, 0.42);
 }
 
 /* Entrada suave do hero e pulso do WhatsApp */
@@ -4010,13 +4010,13 @@ html.dark .vw-gen-card {
 
   @keyframes vwRestaurantePulse {
     0% {
-      box-shadow: 0 0 0 0 rgba(232, 106, 23, 0.48);
+      box-shadow: 0 0 0 0 rgba(201, 138, 75, 0.26);
     }
     70% {
-      box-shadow: 0 0 0 16px rgba(232, 106, 23, 0);
+      box-shadow: 0 0 0 16px rgba(201, 138, 75, 0.04);
     }
     100% {
-      box-shadow: 0 0 0 0 rgba(232, 106, 23, 0);
+      box-shadow: 0 0 0 0 rgba(201, 138, 75, 0.04);
     }
   }
 
@@ -4063,35 +4063,35 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="clinica"][data-site-tema="escuro"] {
-  --site-bg: #050f1f;
-  --site-surface: #0a1c36;
-  --site-surface-alt: #10294d;
-  --site-border: rgba(96, 197, 250, 0.18);
-  --site-border-strong: rgba(96, 197, 250, 0.4);
+  --site-bg: #0B1B2A;
+  --site-surface: #12293F;
+  --site-surface-alt: #1B3A54;
+  --site-border: rgba(111, 166, 194, 0.09);
+  --site-border-strong: rgba(111, 166, 194, 0.2);
   --site-text: #f2f8ff;
-  --site-muted: #b9d2ea;
-  --site-subtle: #86a6c4;
-  --site-shadow: 0 24px 48px -24px rgba(2, 10, 24, 0.9);
+  --site-muted: #C3D3E0;
+  --site-subtle: #93A9BA;
+  --site-shadow: 0 24px 48px -24px rgba(10, 24, 38, 0.9);
   background-image:
-    radial-gradient(circle at 12% 0%, rgba(47, 128, 255, 0.18), transparent 46%),
-    radial-gradient(circle at 90% 8%, rgba(34, 167, 198, 0.14), transparent 42%),
-    linear-gradient(180deg, #07182f 0%, #050f1f 340px);
+    radial-gradient(circle at 12% 0%, rgba(80, 130, 170, 0.09), transparent 46%),
+    radial-gradient(circle at 90% 8%, rgba(47, 110, 148, 0.08), transparent 42%),
+    linear-gradient(180deg, #0E2233 0%, #0B1B2A 340px);
 }
 
 .vw-site-root[data-site-modelo="clinica"][data-site-tema="claro"] {
-  --site-bg: #f4f9fd;
+  --site-bg: #F7FAFC;
   --site-surface: #ffffff;
-  --site-surface-alt: #e8f2fa;
-  --site-border: rgba(14, 92, 168, 0.16);
-  --site-border-strong: rgba(14, 92, 168, 0.34);
-  --site-text: #0a2138;
-  --site-muted: #3d5a74;
-  --site-subtle: #64829c;
+  --site-surface-alt: #EDF3F7;
+  --site-border: rgba(47, 110, 148, 0.11);
+  --site-border-strong: rgba(47, 110, 148, 0.24);
+  --site-text: #16303F;
+  --site-muted: #48606F;
+  --site-subtle: #71879A;
   --site-shadow: 0 18px 36px -20px rgba(10, 60, 110, 0.3);
 }
 
 .vw-site-root[data-site-modelo="clinica"] ::selection {
-  background-color: rgba(96, 197, 250, 0.42);
+  background-color: rgba(111, 166, 194, 0.21);
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-container {
@@ -4115,7 +4115,7 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-brand-sub {
-  color: var(--site-destaque-texto, #5ec8e6);
+  color: var(--site-destaque-texto, #8FC3D9);
   letter-spacing: 0.2em;
   text-transform: uppercase;
   font-size: 0.62rem;
@@ -4136,7 +4136,7 @@ html.dark .vw-gen-card {
   height: 3px;
   margin-top: 12px;
   border-radius: 999px;
-  background-image: linear-gradient(90deg, #7dd3fc, #22a7c6 55%, transparent);
+  background-image: linear-gradient(90deg, #A8CCDD, #2F6E94 55%, transparent);
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-sec-sub {
@@ -4153,8 +4153,8 @@ html.dark .vw-gen-card {
   position: sticky;
   top: 0;
   z-index: 30;
-  background-color: rgba(5, 15, 31, 0.88);
-  border-bottom: 1px solid rgba(96, 197, 250, 0.3);
+  background-color: rgba(11, 27, 42, 0.88);
+  border-bottom: 1px solid rgba(111, 166, 194, 0.15);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
@@ -4167,10 +4167,10 @@ html.dark .vw-gen-card {
   width: 42px;
   height: 42px;
   border-radius: 999px;
-  background-image: radial-gradient(circle at 32% 28%, #14335c, #0a1c36 72%);
-  color: #7dd3fc;
-  border: 1px solid rgba(96, 197, 250, 0.55);
-  box-shadow: 0 0 0 3px rgba(96, 197, 250, 0.12);
+  background-image: radial-gradient(circle at 32% 28%, #1B3A54, #12293F 72%);
+  color: #A8CCDD;
+  border: 1px solid rgba(111, 166, 194, 0.28);
+  box-shadow: 0 0 0 3px rgba(111, 166, 194, 0.06);
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-nav a {
@@ -4181,7 +4181,7 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-nav a:hover {
-  color: var(--site-destaque-texto, #5ec8e6);
+  color: var(--site-destaque-texto, #8FC3D9);
   text-decoration: none;
 }
 
@@ -4197,27 +4197,27 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="clinica"][data-site-tema="escuro"] .vw-site-btn-accent {
-  background-image: linear-gradient(135deg, #38bdf8 0%, #1d8fd1 50%, #1473ad 100%);
-  color: #04182b;
-  border-color: rgba(125, 211, 252, 0.65);
-  box-shadow: 0 14px 30px -12px rgba(29, 143, 209, 0.7);
+  background-image: linear-gradient(135deg, #6FA6C2 0%, #3E7CA6 50%, #2F6E94 100%);
+  color: #0E2233;
+  border-color: rgba(168, 204, 221, 0.39);
+  box-shadow: 0 14px 30px -12px rgba(62, 124, 166, 0.42);
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-btn-accent:hover:not(:disabled) {
   transform: translateY(-2px);
   opacity: 1;
-  box-shadow: 0 20px 36px -14px rgba(29, 143, 209, 0.8);
+  box-shadow: 0 20px 36px -14px rgba(62, 124, 166, 0.48);
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-btn-secondary {
   background-color: transparent;
-  border-color: rgba(96, 197, 250, 0.5);
+  border-color: rgba(111, 166, 194, 0.25);
   color: var(--site-text);
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-btn-secondary:hover:not(:disabled) {
-  background-color: rgba(96, 197, 250, 0.14);
-  border-color: rgba(96, 197, 250, 0.85);
+  background-color: rgba(111, 166, 194, 0.07);
+  border-color: rgba(111, 166, 194, 0.42);
   opacity: 1;
 }
 
@@ -4234,19 +4234,19 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-hero-box {
   border-radius: 24px;
-  border: 1px solid rgba(96, 197, 250, 0.34);
+  border: 1px solid rgba(111, 166, 194, 0.17);
   padding: 34px 22px;
   background-image:
-    radial-gradient(circle at 88% 6%, rgba(56, 189, 248, 0.24), transparent 48%),
-    radial-gradient(circle at 6% 96%, rgba(34, 167, 198, 0.16), transparent 44%),
-    linear-gradient(150deg, #0d2748 0%, #0a1c36 55%, #061426 100%);
+    radial-gradient(circle at 88% 6%, rgba(111, 166, 194, 0.13), transparent 48%),
+    radial-gradient(circle at 6% 96%, rgba(47, 110, 148, 0.1), transparent 44%),
+    linear-gradient(150deg, #12293F 0%, #12293F 55%, #061426 100%);
   box-shadow: var(--site-shadow);
 }
 
 .vw-site-root[data-site-modelo="clinica"][data-site-tema="claro"] .vw-site-hero-box {
   background-image:
-    radial-gradient(circle at 88% 6%, rgba(56, 189, 248, 0.24), transparent 48%),
-    linear-gradient(150deg, #ffffff 0%, #e6f2fb 100%);
+    radial-gradient(circle at 88% 6%, rgba(111, 166, 194, 0.13), transparent 48%),
+    linear-gradient(150deg, #ffffff 0%, #EDF3F7 100%);
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-hero-badge {
@@ -4254,8 +4254,8 @@ html.dark .vw-gen-card {
   letter-spacing: 0.18em;
   text-transform: uppercase;
   font-size: 0.7rem;
-  background-color: rgba(96, 197, 250, 0.14);
-  border-color: rgba(96, 197, 250, 0.52);
+  background-color: rgba(111, 166, 194, 0.07);
+  border-color: rgba(111, 166, 194, 0.26);
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-hero-title {
@@ -4267,7 +4267,7 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-hero-hl-clinica {
   font-style: italic;
-  background-image: linear-gradient(100deg, #7dd3fc, #22a7c6 70%);
+  background-image: linear-gradient(100deg, #A8CCDD, #2F6E94 70%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -4291,17 +4291,17 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-hero-meta {
-  border-top: 1px solid rgba(96, 197, 250, 0.28);
+  border-top: 1px solid rgba(111, 166, 194, 0.14);
   letter-spacing: 0.04em;
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-hero-photo-wrap {
   position: relative;
   border-radius: 20px;
-  border: 1px solid rgba(96, 197, 250, 0.48);
+  border: 1px solid rgba(111, 166, 194, 0.24);
   box-shadow:
-    0 30px 56px -24px rgba(2, 10, 24, 0.85),
-    0 0 0 6px rgba(96, 197, 250, 0.08);
+    0 30px 56px -24px rgba(10, 24, 38, 0.85),
+    0 0 0 6px rgba(111, 166, 194, 0.04);
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-hero-photo-wrap::after {
@@ -4323,7 +4323,7 @@ html.dark .vw-gen-card {
 /* Cartões em vidro fosco */
 .vw-site-root[data-site-modelo="clinica"] .vw-site-card {
   border-radius: 18px;
-  background-image: linear-gradient(165deg, rgba(96, 197, 250, 0.07), transparent 55%);
+  background-image: linear-gradient(165deg, rgba(111, 166, 194, 0.04), transparent 55%);
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-destaque-card,
@@ -4339,16 +4339,16 @@ html.dark .vw-gen-card {
 .vw-site-root[data-site-modelo="clinica"] .vw-site-team-card:hover,
 .vw-site-root[data-site-modelo="clinica"] .vw-site-depo-card:hover {
   transform: translateY(-4px);
-  border-color: rgba(96, 197, 250, 0.58);
-  box-shadow: 0 22px 40px -22px rgba(2, 10, 24, 0.85);
+  border-color: rgba(111, 166, 194, 0.29);
+  box-shadow: 0 22px 40px -22px rgba(10, 24, 38, 0.85);
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-destaque-ico {
   width: 46px;
   height: 46px;
   border-radius: 999px;
-  background-color: rgba(96, 197, 250, 0.14);
-  border-color: rgba(96, 197, 250, 0.48);
+  background-color: rgba(111, 166, 194, 0.07);
+  border-color: rgba(111, 166, 194, 0.24);
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-destaque-title {
@@ -4363,7 +4363,7 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-srv-media {
   border-radius: 14px;
-  border-color: rgba(96, 197, 250, 0.3);
+  border-color: rgba(111, 166, 194, 0.15);
   margin-bottom: 16px;
 }
 
@@ -4381,8 +4381,8 @@ html.dark .vw-gen-card {
   padding: 4px 11px;
   border-radius: 999px;
   background-color: rgba(4, 20, 40, 0.88);
-  color: #7dd3fc;
-  border: 1px solid rgba(96, 197, 250, 0.5);
+  color: #A8CCDD;
+  border: 1px solid rgba(111, 166, 194, 0.25);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   font-size: 0.66rem;
@@ -4407,20 +4407,20 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-product-footer {
-  border-top: 1px solid rgba(96, 197, 250, 0.28);
+  border-top: 1px solid rgba(111, 166, 194, 0.14);
   padding-top: 14px;
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-product-price {
   font-size: 1.22rem;
-  color: var(--site-destaque-texto, #5ec8e6);
+  color: var(--site-destaque-texto, #8FC3D9);
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-srv-action-circle {
   width: 40px;
   height: 40px;
-  background-image: linear-gradient(135deg, #38bdf8, #1473ad);
-  color: #04182b;
+  background-image: linear-gradient(135deg, #6FA6C2, #2F6E94);
+  color: #0E2233;
   transition: transform 0.18s ease;
 }
 
@@ -4437,18 +4437,18 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-cat-tab-active {
-  background-image: linear-gradient(135deg, #38bdf8, #1473ad);
-  color: #04182b;
-  border-color: rgba(125, 211, 252, 0.65);
+  background-image: linear-gradient(135deg, #6FA6C2, #2F6E94);
+  color: #0E2233;
+  border-color: rgba(168, 204, 221, 0.39);
 }
 
 /* Agendamento */
 .vw-site-root[data-site-modelo="clinica"] .vw-site-agenda-box {
   border-radius: 22px;
-  border-color: rgba(96, 197, 250, 0.36);
+  border-color: rgba(111, 166, 194, 0.18);
   background-image:
-    radial-gradient(circle at 100% 0%, rgba(96, 197, 250, 0.15), transparent 42%),
-    linear-gradient(165deg, rgba(96, 197, 250, 0.05), transparent 55%);
+    radial-gradient(circle at 100% 0%, rgba(111, 166, 194, 0.07), transparent 42%),
+    linear-gradient(165deg, rgba(111, 166, 194, 0.04), transparent 55%);
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-agenda-tab {
@@ -4459,13 +4459,13 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-agenda-tab-active {
-  background-image: linear-gradient(135deg, #38bdf8, #1473ad);
-  color: #04182b;
+  background-image: linear-gradient(135deg, #6FA6C2, #2F6E94);
+  color: #0E2233;
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-input {
   border-radius: 14px;
-  background-color: rgba(5, 15, 31, 0.55);
+  background-color: rgba(11, 27, 42, 0.55);
 }
 
 .vw-site-root[data-site-modelo="clinica"][data-site-tema="claro"] .vw-site-input {
@@ -4473,9 +4473,9 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-input:focus {
-  border-color: rgba(96, 197, 250, 0.8);
+  border-color: rgba(111, 166, 194, 0.4);
   outline: none;
-  box-shadow: 0 0 0 3px rgba(96, 197, 250, 0.2);
+  box-shadow: 0 0 0 3px rgba(111, 166, 194, 0.1);
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-slot-btn {
@@ -4485,14 +4485,14 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-slot-btn:hover:not(:disabled) {
-  border-color: rgba(96, 197, 250, 0.8);
+  border-color: rgba(111, 166, 194, 0.4);
   transform: translateY(-1px);
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-slot-active {
-  background-image: linear-gradient(135deg, #38bdf8, #1473ad);
-  color: #04182b;
-  border-color: rgba(125, 211, 252, 0.65);
+  background-image: linear-gradient(135deg, #6FA6C2, #2F6E94);
+  color: #0E2233;
+  border-color: rgba(168, 204, 221, 0.39);
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-agenda-srv-card,
@@ -4501,13 +4501,13 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-agenda-srv-selected {
-  border-color: rgba(96, 197, 250, 0.85);
-  background-color: rgba(96, 197, 250, 0.15);
+  border-color: rgba(111, 166, 194, 0.42);
+  background-color: rgba(111, 166, 194, 0.07);
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-cal-day-active {
-  background-image: linear-gradient(135deg, #38bdf8, #1473ad);
-  color: #04182b;
+  background-image: linear-gradient(135deg, #6FA6C2, #2F6E94);
+  color: #0E2233;
 }
 
 /* Equipe */
@@ -4519,12 +4519,12 @@ html.dark .vw-gen-card {
   width: 84px;
   height: 84px;
   border-radius: 999px;
-  border: 2px solid rgba(96, 197, 250, 0.58);
-  box-shadow: 0 0 0 4px rgba(96, 197, 250, 0.12);
+  border: 2px solid rgba(111, 166, 194, 0.29);
+  box-shadow: 0 0 0 4px rgba(111, 166, 194, 0.06);
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-team-spec {
-  color: var(--site-destaque-texto, #5ec8e6);
+  color: var(--site-destaque-texto, #8FC3D9);
   font-size: 0.82rem;
   letter-spacing: 0.04em;
 }
@@ -4532,7 +4532,7 @@ html.dark .vw-gen-card {
 /* Galeria */
 .vw-site-root[data-site-modelo="clinica"] .vw-site-galeria-slide {
   border-radius: 18px;
-  border-color: rgba(96, 197, 250, 0.32);
+  border-color: rgba(111, 166, 194, 0.16);
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-galeria-img {
@@ -4552,16 +4552,16 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-icon-btn {
   border-radius: 999px;
-  border-color: rgba(96, 197, 250, 0.42);
+  border-color: rgba(111, 166, 194, 0.21);
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-galeria-dot-active {
-  background-image: linear-gradient(90deg, #7dd3fc, #1473ad);
+  background-image: linear-gradient(90deg, #A8CCDD, #2F6E94);
 }
 
 /* Sobre, horários, contato, rodapé */
 .vw-site-root[data-site-modelo="clinica"] .vw-site-sobre-card {
-  border-left: 3px solid rgba(96, 197, 250, 0.68);
+  border-left: 3px solid rgba(111, 166, 194, 0.34);
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-sobre-text {
@@ -4577,10 +4577,10 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-contact-card {
   border-radius: 22px;
-  border-color: rgba(96, 197, 250, 0.38);
+  border-color: rgba(111, 166, 194, 0.19);
   background-image:
-    radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.26), transparent 55%),
-    linear-gradient(165deg, rgba(96, 197, 250, 0.06), transparent 60%);
+    radial-gradient(circle at 50% 0%, rgba(111, 166, 194, 0.14), transparent 55%),
+    linear-gradient(165deg, rgba(111, 166, 194, 0.04), transparent 60%);
   text-align: center;
 }
 
@@ -4597,15 +4597,15 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-footer {
-  border-top: 1px solid rgba(96, 197, 250, 0.28);
+  border-top: 1px solid rgba(111, 166, 194, 0.14);
 }
 
 .vw-site-root[data-site-modelo="clinica"] .vw-site-wa-float {
   width: 58px;
   height: 58px;
-  background-image: linear-gradient(135deg, #38bdf8, #1473ad);
-  color: #04182b;
-  border-color: rgba(125, 211, 252, 0.7);
+  background-image: linear-gradient(135deg, #6FA6C2, #2F6E94);
+  color: #0E2233;
+  border-color: rgba(168, 204, 221, 0.42);
 }
 
 /* Entrada suave do hero e pulso do WhatsApp */
@@ -4623,13 +4623,13 @@ html.dark .vw-gen-card {
 
   @keyframes vwClinicaPulse {
     0% {
-      box-shadow: 0 0 0 0 rgba(96, 197, 250, 0.48);
+      box-shadow: 0 0 0 0 rgba(111, 166, 194, 0.24);
     }
     70% {
-      box-shadow: 0 0 0 16px rgba(96, 197, 250, 0);
+      box-shadow: 0 0 0 16px rgba(111, 166, 194, 0.04);
     }
     100% {
-      box-shadow: 0 0 0 0 rgba(96, 197, 250, 0);
+      box-shadow: 0 0 0 0 rgba(111, 166, 194, 0.04);
     }
   }
 
@@ -4679,35 +4679,35 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="academia"][data-site-tema="escuro"] {
-  --site-bg: #070907;
-  --site-surface: #11150d;
-  --site-surface-alt: #1c2413;
-  --site-border: rgba(132, 204, 22, 0.18);
-  --site-border-strong: rgba(132, 204, 22, 0.4);
-  --site-text: #f7fee7;
+  --site-bg: #0C0E0D;
+  --site-surface: #121410;
+  --site-surface-alt: #1A1D18;
+  --site-border: rgba(143, 191, 77, 0.09);
+  --site-border-strong: rgba(143, 191, 77, 0.2);
+  --site-text: #F7FAF0;
   --site-muted: #d9e8bd;
   --site-subtle: #a8b98d;
-  --site-shadow: 0 24px 48px -24px rgba(5, 10, 2, 0.9);
+  --site-shadow: 0 24px 48px -24px rgba(8, 10, 8, 0.9);
   background-image:
-    radial-gradient(circle at 12% 0%, rgba(132, 204, 22, 0.16), transparent 46%),
-    radial-gradient(circle at 90% 8%, rgba(190, 242, 100, 0.10), transparent 42%),
-    linear-gradient(180deg, #0d1208 0%, #070907 340px);
+    radial-gradient(circle at 12% 0%, rgba(143, 191, 77, 0.08), transparent 46%),
+    radial-gradient(circle at 90% 8%, rgba(196, 223, 160, 0.06), transparent 42%),
+    linear-gradient(180deg, #0d1208 0%, #0C0E0D 340px);
 }
 
 .vw-site-root[data-site-modelo="academia"][data-site-tema="claro"] {
   --site-bg: #f7fbef;
   --site-surface: #ffffff;
-  --site-surface-alt: #eef6dc;
-  --site-border: rgba(77, 124, 15, 0.16);
-  --site-border-strong: rgba(77, 124, 15, 0.34);
+  --site-surface-alt: #F0F4E6;
+  --site-border: rgba(92, 122, 51, 0.1);
+  --site-border-strong: rgba(92, 122, 51, 0.22);
   --site-text: #17210c;
-  --site-muted: #43552c;
+  --site-muted: #3E4A30;
   --site-subtle: #6b7f52;
   --site-shadow: 0 18px 36px -20px rgba(60, 90, 15, 0.3);
 }
 
 .vw-site-root[data-site-modelo="academia"] ::selection {
-  background-color: rgba(132, 204, 22, 0.42);
+  background-color: rgba(143, 191, 77, 0.21);
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-container {
@@ -4731,7 +4731,7 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-brand-sub {
-  color: var(--site-destaque-texto, #a3e635);
+  color: var(--site-destaque-texto, #A9CC7A);
   letter-spacing: 0.2em;
   text-transform: uppercase;
   font-size: 0.62rem;
@@ -4752,7 +4752,7 @@ html.dark .vw-gen-card {
   height: 3px;
   margin-top: 12px;
   border-radius: 999px;
-  background-image: linear-gradient(90deg, #d9f99d, #84cc16 55%, transparent);
+  background-image: linear-gradient(90deg, #DCEBC4, #8FBF4D 55%, transparent);
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-sec-sub {
@@ -4770,7 +4770,7 @@ html.dark .vw-gen-card {
   top: 0;
   z-index: 30;
   background-color: rgba(7, 9, 7, 0.9);
-  border-bottom: 1px solid rgba(132, 204, 22, 0.3);
+  border-bottom: 1px solid rgba(143, 191, 77, 0.15);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
@@ -4783,10 +4783,10 @@ html.dark .vw-gen-card {
   width: 42px;
   height: 42px;
   border-radius: 999px;
-  background-image: radial-gradient(circle at 32% 28%, #26350f, #11150d 72%);
-  color: #d9f99d;
-  border: 1px solid rgba(132, 204, 22, 0.55);
-  box-shadow: 0 0 0 3px rgba(132, 204, 22, 0.12);
+  background-image: radial-gradient(circle at 32% 28%, #26350f, #121410 72%);
+  color: #DCEBC4;
+  border: 1px solid rgba(143, 191, 77, 0.28);
+  box-shadow: 0 0 0 3px rgba(143, 191, 77, 0.06);
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-nav a {
@@ -4797,7 +4797,7 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-nav a:hover {
-  color: var(--site-destaque-texto, #a3e635);
+  color: var(--site-destaque-texto, #A9CC7A);
   text-decoration: none;
 }
 
@@ -4813,27 +4813,27 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="academia"][data-site-tema="escuro"] .vw-site-btn-accent {
-  background-image: linear-gradient(135deg, #bef264 0%, #84cc16 50%, #4d7c0f 100%);
-  color: #162006;
-  border-color: rgba(125, 211, 252, 0.65);
-  box-shadow: 0 14px 30px -12px rgba(101, 163, 13, 0.7);
+  background-image: linear-gradient(135deg, #C4DFA0 0%, #8FBF4D 50%, #5C7A33 100%);
+  color: #151713;
+  border-color: rgba(169, 204, 122, 0.33);
+  box-shadow: 0 14px 30px -12px rgba(110, 150, 70, 0.42);
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-btn-accent:hover:not(:disabled) {
   transform: translateY(-2px);
   opacity: 1;
-  box-shadow: 0 20px 36px -14px rgba(101, 163, 13, 0.8);
+  box-shadow: 0 20px 36px -14px rgba(110, 150, 70, 0.48);
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-btn-secondary {
   background-color: transparent;
-  border-color: rgba(132, 204, 22, 0.5);
+  border-color: rgba(143, 191, 77, 0.25);
   color: var(--site-text);
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-btn-secondary:hover:not(:disabled) {
-  background-color: rgba(132, 204, 22, 0.14);
-  border-color: rgba(132, 204, 22, 0.85);
+  background-color: rgba(143, 191, 77, 0.07);
+  border-color: rgba(143, 191, 77, 0.42);
   opacity: 1;
 }
 
@@ -4850,19 +4850,19 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-hero-box {
   border-radius: 24px;
-  border: 1px solid rgba(132, 204, 22, 0.34);
+  border: 1px solid rgba(143, 191, 77, 0.17);
   padding: 34px 22px;
   background-image:
-    radial-gradient(circle at 88% 6%, rgba(163, 230, 53, 0.24), transparent 48%),
+    radial-gradient(circle at 88% 6%, rgba(169, 204, 122, 0.13), transparent 48%),
     radial-gradient(circle at 6% 96%, rgba(34, 167, 198, 0.16), transparent 44%),
-    linear-gradient(150deg, #1a240f 0%, #11150d 55%, #090d06 100%);
+    linear-gradient(150deg, #1a240f 0%, #121410 55%, #090d06 100%);
   box-shadow: var(--site-shadow);
 }
 
 .vw-site-root[data-site-modelo="academia"][data-site-tema="claro"] .vw-site-hero-box {
   background-image:
-    radial-gradient(circle at 88% 6%, rgba(163, 230, 53, 0.24), transparent 48%),
-    linear-gradient(150deg, #ffffff 0%, #eef6dc 100%);
+    radial-gradient(circle at 88% 6%, rgba(169, 204, 122, 0.13), transparent 48%),
+    linear-gradient(150deg, #ffffff 0%, #F0F4E6 100%);
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-hero-badge {
@@ -4870,8 +4870,8 @@ html.dark .vw-gen-card {
   letter-spacing: 0.18em;
   text-transform: uppercase;
   font-size: 0.7rem;
-  background-color: rgba(132, 204, 22, 0.14);
-  border-color: rgba(132, 204, 22, 0.52);
+  background-color: rgba(143, 191, 77, 0.07);
+  border-color: rgba(143, 191, 77, 0.26);
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-hero-title {
@@ -4883,7 +4883,7 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-hero-hl-academia {
   font-style: italic;
-  background-image: linear-gradient(100deg, #d9f99d, #84cc16 70%);
+  background-image: linear-gradient(100deg, #DCEBC4, #8FBF4D 70%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -4907,17 +4907,17 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-hero-meta {
-  border-top: 1px solid rgba(132, 204, 22, 0.28);
+  border-top: 1px solid rgba(143, 191, 77, 0.14);
   letter-spacing: 0.04em;
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-hero-photo-wrap {
   position: relative;
   border-radius: 20px;
-  border: 1px solid rgba(132, 204, 22, 0.48);
+  border: 1px solid rgba(143, 191, 77, 0.24);
   box-shadow:
-    0 30px 56px -24px rgba(5, 10, 2, 0.85),
-    0 0 0 6px rgba(132, 204, 22, 0.08);
+    0 30px 56px -24px rgba(8, 10, 8, 0.85),
+    0 0 0 6px rgba(143, 191, 77, 0.04);
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-hero-photo-wrap::after {
@@ -4939,7 +4939,7 @@ html.dark .vw-gen-card {
 /* Cartões em vidro fosco */
 .vw-site-root[data-site-modelo="academia"] .vw-site-card {
   border-radius: 18px;
-  background-image: linear-gradient(165deg, rgba(132, 204, 22, 0.07), transparent 55%);
+  background-image: linear-gradient(165deg, rgba(143, 191, 77, 0.04), transparent 55%);
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-destaque-card,
@@ -4955,16 +4955,16 @@ html.dark .vw-gen-card {
 .vw-site-root[data-site-modelo="academia"] .vw-site-team-card:hover,
 .vw-site-root[data-site-modelo="academia"] .vw-site-depo-card:hover {
   transform: translateY(-4px);
-  border-color: rgba(132, 204, 22, 0.58);
-  box-shadow: 0 22px 40px -22px rgba(5, 10, 2, 0.85);
+  border-color: rgba(143, 191, 77, 0.29);
+  box-shadow: 0 22px 40px -22px rgba(8, 10, 8, 0.85);
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-destaque-ico {
   width: 46px;
   height: 46px;
   border-radius: 999px;
-  background-color: rgba(132, 204, 22, 0.14);
-  border-color: rgba(132, 204, 22, 0.48);
+  background-color: rgba(143, 191, 77, 0.07);
+  border-color: rgba(143, 191, 77, 0.24);
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-destaque-title {
@@ -4979,7 +4979,7 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-srv-media {
   border-radius: 14px;
-  border-color: rgba(132, 204, 22, 0.3);
+  border-color: rgba(143, 191, 77, 0.15);
   margin-bottom: 16px;
 }
 
@@ -4997,8 +4997,8 @@ html.dark .vw-gen-card {
   padding: 4px 11px;
   border-radius: 999px;
   background-color: rgba(4, 20, 40, 0.88);
-  color: #d9f99d;
-  border: 1px solid rgba(132, 204, 22, 0.5);
+  color: #DCEBC4;
+  border: 1px solid rgba(143, 191, 77, 0.25);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   font-size: 0.66rem;
@@ -5023,20 +5023,20 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-product-footer {
-  border-top: 1px solid rgba(132, 204, 22, 0.28);
+  border-top: 1px solid rgba(143, 191, 77, 0.14);
   padding-top: 14px;
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-product-price {
   font-size: 1.22rem;
-  color: var(--site-destaque-texto, #a3e635);
+  color: var(--site-destaque-texto, #A9CC7A);
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-srv-action-circle {
   width: 40px;
   height: 40px;
-  background-image: linear-gradient(135deg, #bef264, #4d7c0f);
-  color: #162006;
+  background-image: linear-gradient(135deg, #C4DFA0, #5C7A33);
+  color: #151713;
   transition: transform 0.18s ease;
 }
 
@@ -5053,18 +5053,18 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-cat-tab-active {
-  background-image: linear-gradient(135deg, #bef264, #4d7c0f);
-  color: #162006;
-  border-color: rgba(125, 211, 252, 0.65);
+  background-image: linear-gradient(135deg, #C4DFA0, #5C7A33);
+  color: #151713;
+  border-color: rgba(169, 204, 122, 0.33);
 }
 
 /* Agendamento */
 .vw-site-root[data-site-modelo="academia"] .vw-site-agenda-box {
   border-radius: 22px;
-  border-color: rgba(132, 204, 22, 0.36);
+  border-color: rgba(143, 191, 77, 0.18);
   background-image:
-    radial-gradient(circle at 100% 0%, rgba(132, 204, 22, 0.15), transparent 42%),
-    linear-gradient(165deg, rgba(132, 204, 22, 0.05), transparent 55%);
+    radial-gradient(circle at 100% 0%, rgba(143, 191, 77, 0.07), transparent 42%),
+    linear-gradient(165deg, rgba(143, 191, 77, 0.04), transparent 55%);
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-agenda-tab {
@@ -5075,8 +5075,8 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-agenda-tab-active {
-  background-image: linear-gradient(135deg, #bef264, #4d7c0f);
-  color: #162006;
+  background-image: linear-gradient(135deg, #C4DFA0, #5C7A33);
+  color: #151713;
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-input {
@@ -5089,9 +5089,9 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-input:focus {
-  border-color: rgba(132, 204, 22, 0.8);
+  border-color: rgba(143, 191, 77, 0.4);
   outline: none;
-  box-shadow: 0 0 0 3px rgba(132, 204, 22, 0.2);
+  box-shadow: 0 0 0 3px rgba(143, 191, 77, 0.1);
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-slot-btn {
@@ -5101,14 +5101,14 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-slot-btn:hover:not(:disabled) {
-  border-color: rgba(132, 204, 22, 0.8);
+  border-color: rgba(143, 191, 77, 0.4);
   transform: translateY(-1px);
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-slot-active {
-  background-image: linear-gradient(135deg, #bef264, #4d7c0f);
-  color: #162006;
-  border-color: rgba(125, 211, 252, 0.65);
+  background-image: linear-gradient(135deg, #C4DFA0, #5C7A33);
+  color: #151713;
+  border-color: rgba(169, 204, 122, 0.33);
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-agenda-srv-card,
@@ -5117,13 +5117,13 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-agenda-srv-selected {
-  border-color: rgba(132, 204, 22, 0.85);
-  background-color: rgba(132, 204, 22, 0.15);
+  border-color: rgba(143, 191, 77, 0.42);
+  background-color: rgba(143, 191, 77, 0.07);
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-cal-day-active {
-  background-image: linear-gradient(135deg, #bef264, #4d7c0f);
-  color: #162006;
+  background-image: linear-gradient(135deg, #C4DFA0, #5C7A33);
+  color: #151713;
 }
 
 /* Equipe */
@@ -5135,12 +5135,12 @@ html.dark .vw-gen-card {
   width: 84px;
   height: 84px;
   border-radius: 999px;
-  border: 2px solid rgba(132, 204, 22, 0.58);
-  box-shadow: 0 0 0 4px rgba(132, 204, 22, 0.12);
+  border: 2px solid rgba(143, 191, 77, 0.29);
+  box-shadow: 0 0 0 4px rgba(143, 191, 77, 0.06);
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-team-spec {
-  color: var(--site-destaque-texto, #a3e635);
+  color: var(--site-destaque-texto, #A9CC7A);
   font-size: 0.82rem;
   letter-spacing: 0.04em;
 }
@@ -5148,7 +5148,7 @@ html.dark .vw-gen-card {
 /* Galeria */
 .vw-site-root[data-site-modelo="academia"] .vw-site-galeria-slide {
   border-radius: 18px;
-  border-color: rgba(132, 204, 22, 0.32);
+  border-color: rgba(143, 191, 77, 0.16);
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-galeria-img {
@@ -5168,16 +5168,16 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-icon-btn {
   border-radius: 999px;
-  border-color: rgba(132, 204, 22, 0.42);
+  border-color: rgba(143, 191, 77, 0.21);
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-galeria-dot-active {
-  background-image: linear-gradient(90deg, #d9f99d, #4d7c0f);
+  background-image: linear-gradient(90deg, #DCEBC4, #5C7A33);
 }
 
 /* Sobre, horários, contato, rodapé */
 .vw-site-root[data-site-modelo="academia"] .vw-site-sobre-card {
-  border-left: 3px solid rgba(132, 204, 22, 0.68);
+  border-left: 3px solid rgba(143, 191, 77, 0.34);
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-sobre-text {
@@ -5193,10 +5193,10 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-contact-card {
   border-radius: 22px;
-  border-color: rgba(132, 204, 22, 0.38);
+  border-color: rgba(143, 191, 77, 0.19);
   background-image:
-    radial-gradient(circle at 50% 0%, rgba(163, 230, 53, 0.26), transparent 55%),
-    linear-gradient(165deg, rgba(132, 204, 22, 0.06), transparent 60%);
+    radial-gradient(circle at 50% 0%, rgba(169, 204, 122, 0.14), transparent 55%),
+    linear-gradient(165deg, rgba(143, 191, 77, 0.04), transparent 60%);
   text-align: center;
 }
 
@@ -5213,15 +5213,15 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-footer {
-  border-top: 1px solid rgba(132, 204, 22, 0.28);
+  border-top: 1px solid rgba(143, 191, 77, 0.14);
 }
 
 .vw-site-root[data-site-modelo="academia"] .vw-site-wa-float {
   width: 58px;
   height: 58px;
-  background-image: linear-gradient(135deg, #bef264, #4d7c0f);
-  color: #162006;
-  border-color: rgba(125, 211, 252, 0.7);
+  background-image: linear-gradient(135deg, #C4DFA0, #5C7A33);
+  color: #151713;
+  border-color: rgba(169, 204, 122, 0.35);
 }
 
 /* Entrada suave do hero e pulso do WhatsApp */
@@ -5239,13 +5239,13 @@ html.dark .vw-gen-card {
 
   @keyframes vwClinicaPulse {
     0% {
-      box-shadow: 0 0 0 0 rgba(132, 204, 22, 0.48);
+      box-shadow: 0 0 0 0 rgba(143, 191, 77, 0.24);
     }
     70% {
-      box-shadow: 0 0 0 16px rgba(132, 204, 22, 0);
+      box-shadow: 0 0 0 16px rgba(143, 191, 77, 0.04);
     }
     100% {
-      box-shadow: 0 0 0 0 rgba(132, 204, 22, 0);
+      box-shadow: 0 0 0 0 rgba(143, 191, 77, 0.04);
     }
   }
 
@@ -5299,9 +5299,9 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="academia"][data-site-tema="claro"] .vw-site-btn-accent {
-  background-image: linear-gradient(135deg, #a3e635 0%, #65a30d 58%, #4d7c0f 100%);
-  color: #162006;
-  border-color: rgba(77, 124, 15, 0.55);
+  background-image: linear-gradient(135deg, #A9CC7A 0%, #6E9646 58%, #5C7A33 100%);
+  color: #151713;
+  border-color: rgba(92, 122, 51, 0.36);
 }
 /* =========================================================
    MODELO LOJA VIRTUAL PREMIUM (vitrine clara + índigo)
@@ -5318,32 +5318,32 @@ html.dark .vw-gen-card {
   --site-bg: #0b1020;
   --site-surface: #151b31;
   --site-surface-alt: #20294a;
-  --site-border: rgba(129, 140, 248, 0.18);
-  --site-border-strong: rgba(129, 140, 248, 0.4);
-  --site-text: #f5f7ff;
-  --site-muted: #c7d2fe;
+  --site-border: rgba(154, 158, 219, 0.12);
+  --site-border-strong: rgba(154, 158, 219, 0.26);
+  --site-text: #F8F9FC;
+  --site-muted: #D5D7EE;
   --site-subtle: #94a3c8;
   --site-shadow: 0 24px 48px -24px rgba(3, 7, 24, 0.9);
   background-image:
-    radial-gradient(circle at 12% 0%, rgba(129, 140, 248, 0.16), transparent 46%),
-    radial-gradient(circle at 90% 8%, rgba(99, 102, 241, 0.12), transparent 42%),
+    radial-gradient(circle at 12% 0%, rgba(154, 158, 219, 0.1), transparent 46%),
+    radial-gradient(circle at 90% 8%, rgba(110, 113, 201, 0.08), transparent 42%),
     linear-gradient(180deg, #0e1430 0%, #0b1020 340px);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"][data-site-tema="claro"] {
   --site-bg: #f6f7fb;
   --site-surface: #ffffff;
-  --site-surface-alt: #eef2ff;
-  --site-border: rgba(79, 70, 229, 0.16);
-  --site-border-strong: rgba(79, 70, 229, 0.34);
+  --site-surface-alt: #F2F3FA;
+  --site-border: rgba(90, 95, 199, 0.11);
+  --site-border-strong: rgba(90, 95, 199, 0.24);
   --site-text: #0f172a;
   --site-muted: #475569;
   --site-subtle: #64748b;
-  --site-shadow: 0 18px 36px -20px rgba(79, 70, 229, 0.3);
+  --site-shadow: 0 18px 36px -20px rgba(90, 95, 199, 0.21);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] ::selection {
-  background-color: rgba(129, 140, 248, 0.42);
+  background-color: rgba(154, 158, 219, 0.27);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-container {
@@ -5367,7 +5367,7 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-brand-sub {
-  color: var(--site-destaque-texto, #818cf8);
+  color: var(--site-destaque-texto, #9A9EDB);
   letter-spacing: 0.2em;
   text-transform: uppercase;
   font-size: 0.62rem;
@@ -5388,7 +5388,7 @@ html.dark .vw-gen-card {
   height: 3px;
   margin-top: 12px;
   border-radius: 999px;
-  background-image: linear-gradient(90deg, #c7d2fe, #4f46e5 55%, transparent);
+  background-image: linear-gradient(90deg, #D5D7EE, #5A5FC7 55%, transparent);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-sec-sub {
@@ -5406,7 +5406,7 @@ html.dark .vw-gen-card {
   top: 0;
   z-index: 30;
   background-color: rgba(11, 16, 32, 0.9);
-  border-bottom: 1px solid rgba(129, 140, 248, 0.3);
+  border-bottom: 1px solid rgba(154, 158, 219, 0.2);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
@@ -5420,9 +5420,9 @@ html.dark .vw-gen-card {
   height: 42px;
   border-radius: 999px;
   background-image: radial-gradient(circle at 32% 28%, #252b52, #151b31 72%);
-  color: #c7d2fe;
-  border: 1px solid rgba(129, 140, 248, 0.55);
-  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.12);
+  color: #D5D7EE;
+  border: 1px solid rgba(154, 158, 219, 0.36);
+  box-shadow: 0 0 0 3px rgba(154, 158, 219, 0.08);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-nav a {
@@ -5433,7 +5433,7 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-nav a:hover {
-  color: var(--site-destaque-texto, #818cf8);
+  color: var(--site-destaque-texto, #9A9EDB);
   text-decoration: none;
 }
 
@@ -5449,27 +5449,27 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"][data-site-tema="escuro"] .vw-site-btn-accent {
-  background-image: linear-gradient(135deg, #a5b4fc 0%, #4f46e5 50%, #3730a3 100%);
+  background-image: linear-gradient(135deg, #B9BCE4 0%, #5A5FC7 50%, #45479E 100%);
   color: #ffffff;
-  border-color: rgba(125, 211, 252, 0.65);
-  box-shadow: 0 14px 30px -12px rgba(79, 70, 229, 0.7);
+  border-color: rgba(185, 188, 228, 0.39);
+  box-shadow: 0 14px 30px -12px rgba(90, 95, 199, 0.49);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-btn-accent:hover:not(:disabled) {
   transform: translateY(-2px);
   opacity: 1;
-  box-shadow: 0 20px 36px -14px rgba(79, 70, 229, 0.8);
+  box-shadow: 0 20px 36px -14px rgba(90, 95, 199, 0.56);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-btn-secondary {
   background-color: transparent;
-  border-color: rgba(129, 140, 248, 0.5);
+  border-color: rgba(154, 158, 219, 0.33);
   color: var(--site-text);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-btn-secondary:hover:not(:disabled) {
-  background-color: rgba(129, 140, 248, 0.14);
-  border-color: rgba(129, 140, 248, 0.85);
+  background-color: rgba(154, 158, 219, 0.09);
+  border-color: rgba(154, 158, 219, 0.55);
   opacity: 1;
 }
 
@@ -5486,10 +5486,10 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-hero-box {
   border-radius: 24px;
-  border: 1px solid rgba(129, 140, 248, 0.34);
+  border: 1px solid rgba(154, 158, 219, 0.22);
   padding: 34px 22px;
   background-image:
-    radial-gradient(circle at 88% 6%, rgba(129, 140, 248, 0.24), transparent 48%),
+    radial-gradient(circle at 88% 6%, rgba(154, 158, 219, 0.16), transparent 48%),
     radial-gradient(circle at 6% 96%, rgba(34, 167, 198, 0.16), transparent 44%),
     linear-gradient(150deg, #1b2347 0%, #151b31 55%, #090d1d 100%);
   box-shadow: var(--site-shadow);
@@ -5497,8 +5497,8 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="loja-virtual"][data-site-tema="claro"] .vw-site-hero-box {
   background-image:
-    radial-gradient(circle at 88% 6%, rgba(129, 140, 248, 0.24), transparent 48%),
-    linear-gradient(150deg, #ffffff 0%, #eef2ff 100%);
+    radial-gradient(circle at 88% 6%, rgba(154, 158, 219, 0.16), transparent 48%),
+    linear-gradient(150deg, #ffffff 0%, #F2F3FA 100%);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-hero-badge {
@@ -5506,8 +5506,8 @@ html.dark .vw-gen-card {
   letter-spacing: 0.18em;
   text-transform: uppercase;
   font-size: 0.7rem;
-  background-color: rgba(129, 140, 248, 0.14);
-  border-color: rgba(129, 140, 248, 0.52);
+  background-color: rgba(154, 158, 219, 0.09);
+  border-color: rgba(154, 158, 219, 0.34);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-hero-title {
@@ -5519,7 +5519,7 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-hero-hl-loja-virtual {
   font-style: italic;
-  background-image: linear-gradient(100deg, #c7d2fe, #4f46e5 70%);
+  background-image: linear-gradient(100deg, #D5D7EE, #5A5FC7 70%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -5543,17 +5543,17 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-hero-meta {
-  border-top: 1px solid rgba(129, 140, 248, 0.28);
+  border-top: 1px solid rgba(154, 158, 219, 0.18);
   letter-spacing: 0.04em;
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-hero-photo-wrap {
   position: relative;
   border-radius: 20px;
-  border: 1px solid rgba(129, 140, 248, 0.48);
+  border: 1px solid rgba(154, 158, 219, 0.31);
   box-shadow:
     0 30px 56px -24px rgba(3, 7, 24, 0.85),
-    0 0 0 6px rgba(129, 140, 248, 0.08);
+    0 0 0 6px rgba(154, 158, 219, 0.05);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-hero-photo-wrap::after {
@@ -5575,7 +5575,7 @@ html.dark .vw-gen-card {
 /* Cartões em vidro fosco */
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-card {
   border-radius: 18px;
-  background-image: linear-gradient(165deg, rgba(129, 140, 248, 0.07), transparent 55%);
+  background-image: linear-gradient(165deg, rgba(154, 158, 219, 0.05), transparent 55%);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-destaque-card,
@@ -5591,7 +5591,7 @@ html.dark .vw-gen-card {
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-team-card:hover,
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-depo-card:hover {
   transform: translateY(-4px);
-  border-color: rgba(129, 140, 248, 0.58);
+  border-color: rgba(154, 158, 219, 0.38);
   box-shadow: 0 22px 40px -22px rgba(3, 7, 24, 0.85);
 }
 
@@ -5599,8 +5599,8 @@ html.dark .vw-gen-card {
   width: 46px;
   height: 46px;
   border-radius: 999px;
-  background-color: rgba(129, 140, 248, 0.14);
-  border-color: rgba(129, 140, 248, 0.48);
+  background-color: rgba(154, 158, 219, 0.09);
+  border-color: rgba(154, 158, 219, 0.31);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-destaque-title {
@@ -5615,7 +5615,7 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-srv-media {
   border-radius: 14px;
-  border-color: rgba(129, 140, 248, 0.3);
+  border-color: rgba(154, 158, 219, 0.2);
   margin-bottom: 16px;
 }
 
@@ -5633,8 +5633,8 @@ html.dark .vw-gen-card {
   padding: 4px 11px;
   border-radius: 999px;
   background-color: rgba(4, 20, 40, 0.88);
-  color: #c7d2fe;
-  border: 1px solid rgba(129, 140, 248, 0.5);
+  color: #D5D7EE;
+  border: 1px solid rgba(154, 158, 219, 0.33);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   font-size: 0.66rem;
@@ -5659,19 +5659,19 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-product-footer {
-  border-top: 1px solid rgba(129, 140, 248, 0.28);
+  border-top: 1px solid rgba(154, 158, 219, 0.18);
   padding-top: 14px;
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-product-price {
   font-size: 1.22rem;
-  color: var(--site-destaque-texto, #818cf8);
+  color: var(--site-destaque-texto, #9A9EDB);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-srv-action-circle {
   width: 40px;
   height: 40px;
-  background-image: linear-gradient(135deg, #a5b4fc, #3730a3);
+  background-image: linear-gradient(135deg, #B9BCE4, #45479E);
   color: #ffffff;
   transition: transform 0.18s ease;
 }
@@ -5689,18 +5689,18 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-cat-tab-active {
-  background-image: linear-gradient(135deg, #a5b4fc, #3730a3);
+  background-image: linear-gradient(135deg, #B9BCE4, #45479E);
   color: #ffffff;
-  border-color: rgba(125, 211, 252, 0.65);
+  border-color: rgba(185, 188, 228, 0.39);
 }
 
 /* Agendamento */
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-agenda-box {
   border-radius: 22px;
-  border-color: rgba(129, 140, 248, 0.36);
+  border-color: rgba(154, 158, 219, 0.23);
   background-image:
-    radial-gradient(circle at 100% 0%, rgba(129, 140, 248, 0.15), transparent 42%),
-    linear-gradient(165deg, rgba(129, 140, 248, 0.05), transparent 55%);
+    radial-gradient(circle at 100% 0%, rgba(154, 158, 219, 0.1), transparent 42%),
+    linear-gradient(165deg, rgba(154, 158, 219, 0.04), transparent 55%);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-agenda-tab {
@@ -5711,7 +5711,7 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-agenda-tab-active {
-  background-image: linear-gradient(135deg, #a5b4fc, #3730a3);
+  background-image: linear-gradient(135deg, #B9BCE4, #45479E);
   color: #ffffff;
 }
 
@@ -5725,9 +5725,9 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-input:focus {
-  border-color: rgba(129, 140, 248, 0.8);
+  border-color: rgba(154, 158, 219, 0.52);
   outline: none;
-  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.2);
+  box-shadow: 0 0 0 3px rgba(154, 158, 219, 0.13);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-slot-btn {
@@ -5737,14 +5737,14 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-slot-btn:hover:not(:disabled) {
-  border-color: rgba(129, 140, 248, 0.8);
+  border-color: rgba(154, 158, 219, 0.52);
   transform: translateY(-1px);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-slot-active {
-  background-image: linear-gradient(135deg, #a5b4fc, #3730a3);
+  background-image: linear-gradient(135deg, #B9BCE4, #45479E);
   color: #ffffff;
-  border-color: rgba(125, 211, 252, 0.65);
+  border-color: rgba(185, 188, 228, 0.39);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-agenda-srv-card,
@@ -5753,12 +5753,12 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-agenda-srv-selected {
-  border-color: rgba(129, 140, 248, 0.85);
-  background-color: rgba(129, 140, 248, 0.15);
+  border-color: rgba(154, 158, 219, 0.55);
+  background-color: rgba(154, 158, 219, 0.1);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-cal-day-active {
-  background-image: linear-gradient(135deg, #a5b4fc, #3730a3);
+  background-image: linear-gradient(135deg, #B9BCE4, #45479E);
   color: #ffffff;
 }
 
@@ -5771,12 +5771,12 @@ html.dark .vw-gen-card {
   width: 84px;
   height: 84px;
   border-radius: 999px;
-  border: 2px solid rgba(129, 140, 248, 0.58);
-  box-shadow: 0 0 0 4px rgba(129, 140, 248, 0.12);
+  border: 2px solid rgba(154, 158, 219, 0.38);
+  box-shadow: 0 0 0 4px rgba(154, 158, 219, 0.08);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-team-spec {
-  color: var(--site-destaque-texto, #818cf8);
+  color: var(--site-destaque-texto, #9A9EDB);
   font-size: 0.82rem;
   letter-spacing: 0.04em;
 }
@@ -5784,7 +5784,7 @@ html.dark .vw-gen-card {
 /* Galeria */
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-galeria-slide {
   border-radius: 18px;
-  border-color: rgba(129, 140, 248, 0.32);
+  border-color: rgba(154, 158, 219, 0.21);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-galeria-img {
@@ -5804,16 +5804,16 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-icon-btn {
   border-radius: 999px;
-  border-color: rgba(129, 140, 248, 0.42);
+  border-color: rgba(154, 158, 219, 0.27);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-galeria-dot-active {
-  background-image: linear-gradient(90deg, #c7d2fe, #3730a3);
+  background-image: linear-gradient(90deg, #D5D7EE, #45479E);
 }
 
 /* Sobre, horários, contato, rodapé */
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-sobre-card {
-  border-left: 3px solid rgba(129, 140, 248, 0.68);
+  border-left: 3px solid rgba(154, 158, 219, 0.44);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-sobre-text {
@@ -5829,10 +5829,10 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-contact-card {
   border-radius: 22px;
-  border-color: rgba(129, 140, 248, 0.38);
+  border-color: rgba(154, 158, 219, 0.25);
   background-image:
-    radial-gradient(circle at 50% 0%, rgba(129, 140, 248, 0.26), transparent 55%),
-    linear-gradient(165deg, rgba(129, 140, 248, 0.06), transparent 60%);
+    radial-gradient(circle at 50% 0%, rgba(154, 158, 219, 0.17), transparent 55%),
+    linear-gradient(165deg, rgba(154, 158, 219, 0.04), transparent 60%);
   text-align: center;
 }
 
@@ -5849,15 +5849,15 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-footer {
-  border-top: 1px solid rgba(129, 140, 248, 0.28);
+  border-top: 1px solid rgba(154, 158, 219, 0.18);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-wa-float {
   width: 58px;
   height: 58px;
-  background-image: linear-gradient(135deg, #a5b4fc, #3730a3);
+  background-image: linear-gradient(135deg, #B9BCE4, #45479E);
   color: #ffffff;
-  border-color: rgba(125, 211, 252, 0.7);
+  border-color: rgba(185, 188, 228, 0.42);
 }
 
 /* Entrada suave do hero e pulso do WhatsApp */
@@ -5875,13 +5875,13 @@ html.dark .vw-gen-card {
 
   @keyframes vwClinicaPulse {
     0% {
-      box-shadow: 0 0 0 0 rgba(129, 140, 248, 0.48);
+      box-shadow: 0 0 0 0 rgba(154, 158, 219, 0.31);
     }
     70% {
-      box-shadow: 0 0 0 16px rgba(129, 140, 248, 0);
+      box-shadow: 0 0 0 16px rgba(154, 158, 219, 0.04);
     }
     100% {
-      box-shadow: 0 0 0 0 rgba(129, 140, 248, 0);
+      box-shadow: 0 0 0 0 rgba(154, 158, 219, 0.04);
     }
   }
 
@@ -5935,25 +5935,25 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"][data-site-tema="claro"] .vw-site-btn-accent {
-  background-image: linear-gradient(135deg, #818cf8 0%, #6366f1 58%, #3730a3 100%);
+  background-image: linear-gradient(135deg, #9A9EDB 0%, #6E71C9 58%, #45479E 100%);
   color: #ffffff;
-  border-color: rgba(79, 70, 229, 0.55);
+  border-color: rgba(90, 95, 199, 0.39);
 }
 
 
 /* Ajustes finais da vitrine clara */
 .vw-site-root[data-site-modelo="loja-virtual"][data-site-tema="claro"] .vw-site-hero-box {
   background-image:
-    radial-gradient(circle at 88% 6%, rgba(129, 140, 248, 0.22), transparent 48%),
-    radial-gradient(circle at 6% 96%, rgba(99, 102, 241, 0.12), transparent 44%),
-    linear-gradient(150deg, #ffffff 0%, #eef2ff 58%, #e0e7ff 100%);
+    radial-gradient(circle at 88% 6%, rgba(154, 158, 219, 0.14), transparent 48%),
+    radial-gradient(circle at 6% 96%, rgba(110, 113, 201, 0.08), transparent 44%),
+    linear-gradient(150deg, #ffffff 0%, #F2F3FA 58%, #e0e7ff 100%);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"][data-site-tema="claro"] .vw-site-btn-accent {
-  background-image: linear-gradient(135deg, #6366f1 0%, #4f46e5 55%, #3730a3 100%);
+  background-image: linear-gradient(135deg, #6E71C9 0%, #5A5FC7 55%, #45479E 100%);
   color: #ffffff;
   border-color: rgba(55, 48, 163, 0.55);
-  box-shadow: 0 14px 30px -12px rgba(79, 70, 229, 0.55);
+  box-shadow: 0 14px 30px -12px rgba(90, 95, 199, 0.39);
 }
 
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-product-price {
@@ -5974,32 +5974,32 @@ html.dark .vw-gen-card {
   --site-bg: #071713;
   --site-surface: #0c2b26;
   --site-surface-alt: #123a33;
-  --site-border: rgba(201, 162, 39, 0.18);
-  --site-border-strong: rgba(201, 162, 39, 0.4);
+  --site-border: rgba(185, 155, 79, 0.12);
+  --site-border-strong: rgba(185, 155, 79, 0.26);
   --site-text: #fffaf0;
-  --site-muted: #e3d7b8;
-  --site-subtle: #b7a77f;
+  --site-muted: #E6DCC4;
+  --site-subtle: #B3A488;
   --site-shadow: 0 24px 48px -24px rgba(2, 18, 14, 0.9);
   background-image:
-    radial-gradient(circle at 12% 0%, rgba(201, 162, 39, 0.16), transparent 46%),
-    radial-gradient(circle at 90% 8%, rgba(201, 162, 39, 0.12), transparent 42%),
+    radial-gradient(circle at 12% 0%, rgba(185, 155, 79, 0.1), transparent 46%),
+    radial-gradient(circle at 90% 8%, rgba(185, 155, 79, 0.08), transparent 42%),
     linear-gradient(180deg, #0a211d 0%, #071713 340px);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"][data-site-tema="claro"] {
   --site-bg: #fbf8f1;
   --site-surface: #ffffff;
-  --site-surface-alt: #f1ead9;
-  --site-border: rgba(12, 43, 38, 0.16);
-  --site-border-strong: rgba(12, 43, 38, 0.34);
+  --site-surface-alt: #F4EFE2;
+  --site-border: rgba(12, 43, 38, 0.14);
+  --site-border-strong: rgba(12, 43, 38, 0.29);
   --site-text: #10231f;
   --site-muted: #52645e;
   --site-subtle: #7a857d;
-  --site-shadow: 0 18px 36px -20px rgba(12, 43, 38, 0.3);
+  --site-shadow: 0 18px 36px -20px rgba(12, 43, 38, 0.26);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] ::selection {
-  background-color: rgba(201, 162, 39, 0.42);
+  background-color: rgba(185, 155, 79, 0.27);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-container {
@@ -6023,7 +6023,7 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-brand-sub {
-  color: var(--site-destaque-texto, #e7c65a);
+  color: var(--site-destaque-texto, #D8C07E);
   letter-spacing: 0.2em;
   text-transform: uppercase;
   font-size: 0.62rem;
@@ -6044,7 +6044,7 @@ html.dark .vw-gen-card {
   height: 3px;
   margin-top: 12px;
   border-radius: 999px;
-  background-image: linear-gradient(90deg, #e3d7b8, #c9a227 55%, transparent);
+  background-image: linear-gradient(90deg, #E6DCC4, #B99B4F 55%, transparent);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-sec-sub {
@@ -6062,7 +6062,7 @@ html.dark .vw-gen-card {
   top: 0;
   z-index: 30;
   background-color: rgba(7, 23, 19, 0.92);
-  border-bottom: 1px solid rgba(201, 162, 39, 0.3);
+  border-bottom: 1px solid rgba(185, 155, 79, 0.2);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
@@ -6076,9 +6076,9 @@ html.dark .vw-gen-card {
   height: 42px;
   border-radius: 999px;
   background-image: radial-gradient(circle at 32% 28%, #17453c, #0c2b26 72%);
-  color: #e3d7b8;
-  border: 1px solid rgba(201, 162, 39, 0.55);
-  box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.12);
+  color: #E6DCC4;
+  border: 1px solid rgba(185, 155, 79, 0.36);
+  box-shadow: 0 0 0 3px rgba(185, 155, 79, 0.08);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-nav a {
@@ -6089,7 +6089,7 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-nav a:hover {
-  color: var(--site-destaque-texto, #e7c65a);
+  color: var(--site-destaque-texto, #D8C07E);
   text-decoration: none;
 }
 
@@ -6105,27 +6105,27 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"][data-site-tema="escuro"] .vw-site-btn-accent {
-  background-image: linear-gradient(135deg, #e7c65a 0%, #c9a227 50%, #8a6d14 100%);
+  background-image: linear-gradient(135deg, #D8C07E 0%, #B99B4F 50%, #8A7434 100%);
   color: #ffffff;
-  border-color: rgba(125, 211, 252, 0.65);
-  box-shadow: 0 14px 30px -12px rgba(12, 43, 38, 0.7);
+  border-color: rgba(216, 192, 126, 0.39);
+  box-shadow: 0 14px 30px -12px rgba(12, 43, 38, 0.59);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-btn-accent:hover:not(:disabled) {
   transform: translateY(-2px);
   opacity: 1;
-  box-shadow: 0 20px 36px -14px rgba(12, 43, 38, 0.8);
+  box-shadow: 0 20px 36px -14px rgba(12, 43, 38, 0.68);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-btn-secondary {
   background-color: transparent;
-  border-color: rgba(201, 162, 39, 0.5);
+  border-color: rgba(185, 155, 79, 0.33);
   color: var(--site-text);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-btn-secondary:hover:not(:disabled) {
-  background-color: rgba(201, 162, 39, 0.14);
-  border-color: rgba(201, 162, 39, 0.85);
+  background-color: rgba(185, 155, 79, 0.09);
+  border-color: rgba(185, 155, 79, 0.55);
   opacity: 1;
 }
 
@@ -6142,19 +6142,19 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero-box {
   border-radius: 24px;
-  border: 1px solid rgba(201, 162, 39, 0.34);
+  border: 1px solid rgba(185, 155, 79, 0.22);
   padding: 34px 22px;
   background-image:
-    radial-gradient(circle at 88% 6%, rgba(201, 162, 39, 0.24), transparent 48%),
-    radial-gradient(circle at 6% 96%, rgba(34, 167, 198, 0.16), transparent 44%),
+    radial-gradient(circle at 88% 6%, rgba(185, 155, 79, 0.16), transparent 48%),
+    radial-gradient(circle at 6% 96%, rgba(185, 155, 79, 0.1), transparent 44%),
     linear-gradient(150deg, #123a33 0%, #0c2b26 55%, #071713 100%);
   box-shadow: var(--site-shadow);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"][data-site-tema="claro"] .vw-site-hero-box {
   background-image:
-    radial-gradient(circle at 88% 6%, rgba(201, 162, 39, 0.24), transparent 48%),
-    linear-gradient(150deg, #ffffff 0%, #f1ead9 100%);
+    radial-gradient(circle at 88% 6%, rgba(185, 155, 79, 0.16), transparent 48%),
+    linear-gradient(150deg, #ffffff 0%, #F4EFE2 100%);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero-badge {
@@ -6162,8 +6162,8 @@ html.dark .vw-gen-card {
   letter-spacing: 0.18em;
   text-transform: uppercase;
   font-size: 0.7rem;
-  background-color: rgba(201, 162, 39, 0.14);
-  border-color: rgba(201, 162, 39, 0.52);
+  background-color: rgba(185, 155, 79, 0.09);
+  border-color: rgba(185, 155, 79, 0.34);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero-title {
@@ -6175,7 +6175,7 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero-hl-imobiliaria {
   font-style: italic;
-  background-image: linear-gradient(100deg, #e3d7b8, #c9a227 70%);
+  background-image: linear-gradient(100deg, #E6DCC4, #B99B4F 70%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -6199,17 +6199,17 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero-meta {
-  border-top: 1px solid rgba(201, 162, 39, 0.28);
+  border-top: 1px solid rgba(185, 155, 79, 0.18);
   letter-spacing: 0.04em;
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero-photo-wrap {
   position: relative;
   border-radius: 20px;
-  border: 1px solid rgba(201, 162, 39, 0.48);
+  border: 1px solid rgba(185, 155, 79, 0.31);
   box-shadow:
     0 30px 56px -24px rgba(2, 18, 14, 0.85),
-    0 0 0 6px rgba(201, 162, 39, 0.08);
+    0 0 0 6px rgba(185, 155, 79, 0.05);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero-photo-wrap::after {
@@ -6231,7 +6231,7 @@ html.dark .vw-gen-card {
 /* Cartões em vidro fosco */
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-card {
   border-radius: 18px;
-  background-image: linear-gradient(165deg, rgba(201, 162, 39, 0.07), transparent 55%);
+  background-image: linear-gradient(165deg, rgba(185, 155, 79, 0.05), transparent 55%);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-destaque-card,
@@ -6247,7 +6247,7 @@ html.dark .vw-gen-card {
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-team-card:hover,
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-depo-card:hover {
   transform: translateY(-4px);
-  border-color: rgba(201, 162, 39, 0.58);
+  border-color: rgba(185, 155, 79, 0.38);
   box-shadow: 0 22px 40px -22px rgba(2, 18, 14, 0.85);
 }
 
@@ -6255,8 +6255,8 @@ html.dark .vw-gen-card {
   width: 46px;
   height: 46px;
   border-radius: 999px;
-  background-color: rgba(201, 162, 39, 0.14);
-  border-color: rgba(201, 162, 39, 0.48);
+  background-color: rgba(185, 155, 79, 0.09);
+  border-color: rgba(185, 155, 79, 0.31);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-destaque-title {
@@ -6271,7 +6271,7 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-srv-media {
   border-radius: 14px;
-  border-color: rgba(201, 162, 39, 0.3);
+  border-color: rgba(185, 155, 79, 0.2);
   margin-bottom: 16px;
 }
 
@@ -6289,8 +6289,8 @@ html.dark .vw-gen-card {
   padding: 4px 11px;
   border-radius: 999px;
   background-color: rgba(4, 20, 40, 0.88);
-  color: #e3d7b8;
-  border: 1px solid rgba(201, 162, 39, 0.5);
+  color: #E6DCC4;
+  border: 1px solid rgba(185, 155, 79, 0.33);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   font-size: 0.66rem;
@@ -6315,19 +6315,19 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-product-footer {
-  border-top: 1px solid rgba(201, 162, 39, 0.28);
+  border-top: 1px solid rgba(185, 155, 79, 0.18);
   padding-top: 14px;
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-product-price {
   font-size: 1.22rem;
-  color: var(--site-destaque-texto, #e7c65a);
+  color: var(--site-destaque-texto, #D8C07E);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-srv-action-circle {
   width: 40px;
   height: 40px;
-  background-image: linear-gradient(135deg, #e7c65a, #8a6d14);
+  background-image: linear-gradient(135deg, #D8C07E, #8A7434);
   color: #ffffff;
   transition: transform 0.18s ease;
 }
@@ -6345,18 +6345,18 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-cat-tab-active {
-  background-image: linear-gradient(135deg, #e7c65a, #8a6d14);
+  background-image: linear-gradient(135deg, #D8C07E, #8A7434);
   color: #ffffff;
-  border-color: rgba(125, 211, 252, 0.65);
+  border-color: rgba(216, 192, 126, 0.39);
 }
 
 /* Agendamento */
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-agenda-box {
   border-radius: 22px;
-  border-color: rgba(201, 162, 39, 0.36);
+  border-color: rgba(185, 155, 79, 0.23);
   background-image:
-    radial-gradient(circle at 100% 0%, rgba(201, 162, 39, 0.15), transparent 42%),
-    linear-gradient(165deg, rgba(201, 162, 39, 0.05), transparent 55%);
+    radial-gradient(circle at 100% 0%, rgba(185, 155, 79, 0.1), transparent 42%),
+    linear-gradient(165deg, rgba(185, 155, 79, 0.04), transparent 55%);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-agenda-tab {
@@ -6367,7 +6367,7 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-agenda-tab-active {
-  background-image: linear-gradient(135deg, #e7c65a, #8a6d14);
+  background-image: linear-gradient(135deg, #D8C07E, #8A7434);
   color: #ffffff;
 }
 
@@ -6381,9 +6381,9 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-input:focus {
-  border-color: rgba(201, 162, 39, 0.8);
+  border-color: rgba(185, 155, 79, 0.52);
   outline: none;
-  box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.2);
+  box-shadow: 0 0 0 3px rgba(185, 155, 79, 0.13);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-slot-btn {
@@ -6393,14 +6393,14 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-slot-btn:hover:not(:disabled) {
-  border-color: rgba(201, 162, 39, 0.8);
+  border-color: rgba(185, 155, 79, 0.52);
   transform: translateY(-1px);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-slot-active {
-  background-image: linear-gradient(135deg, #e7c65a, #8a6d14);
+  background-image: linear-gradient(135deg, #D8C07E, #8A7434);
   color: #ffffff;
-  border-color: rgba(125, 211, 252, 0.65);
+  border-color: rgba(216, 192, 126, 0.39);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-agenda-srv-card,
@@ -6409,12 +6409,12 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-agenda-srv-selected {
-  border-color: rgba(201, 162, 39, 0.85);
-  background-color: rgba(201, 162, 39, 0.15);
+  border-color: rgba(185, 155, 79, 0.55);
+  background-color: rgba(185, 155, 79, 0.1);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-cal-day-active {
-  background-image: linear-gradient(135deg, #e7c65a, #8a6d14);
+  background-image: linear-gradient(135deg, #D8C07E, #8A7434);
   color: #ffffff;
 }
 
@@ -6427,12 +6427,12 @@ html.dark .vw-gen-card {
   width: 84px;
   height: 84px;
   border-radius: 999px;
-  border: 2px solid rgba(201, 162, 39, 0.58);
-  box-shadow: 0 0 0 4px rgba(201, 162, 39, 0.12);
+  border: 2px solid rgba(185, 155, 79, 0.38);
+  box-shadow: 0 0 0 4px rgba(185, 155, 79, 0.08);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-team-spec {
-  color: var(--site-destaque-texto, #e7c65a);
+  color: var(--site-destaque-texto, #D8C07E);
   font-size: 0.82rem;
   letter-spacing: 0.04em;
 }
@@ -6440,7 +6440,7 @@ html.dark .vw-gen-card {
 /* Galeria */
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-galeria-slide {
   border-radius: 18px;
-  border-color: rgba(201, 162, 39, 0.32);
+  border-color: rgba(185, 155, 79, 0.21);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-galeria-img {
@@ -6460,16 +6460,16 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-icon-btn {
   border-radius: 999px;
-  border-color: rgba(201, 162, 39, 0.42);
+  border-color: rgba(185, 155, 79, 0.27);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-galeria-dot-active {
-  background-image: linear-gradient(90deg, #e3d7b8, #8a6d14);
+  background-image: linear-gradient(90deg, #E6DCC4, #8A7434);
 }
 
 /* Sobre, horários, contato, rodapé */
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-sobre-card {
-  border-left: 3px solid rgba(201, 162, 39, 0.68);
+  border-left: 3px solid rgba(185, 155, 79, 0.44);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-sobre-text {
@@ -6485,10 +6485,10 @@ html.dark .vw-gen-card {
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-contact-card {
   border-radius: 22px;
-  border-color: rgba(201, 162, 39, 0.38);
+  border-color: rgba(185, 155, 79, 0.25);
   background-image:
-    radial-gradient(circle at 50% 0%, rgba(201, 162, 39, 0.26), transparent 55%),
-    linear-gradient(165deg, rgba(201, 162, 39, 0.06), transparent 60%);
+    radial-gradient(circle at 50% 0%, rgba(185, 155, 79, 0.17), transparent 55%),
+    linear-gradient(165deg, rgba(185, 155, 79, 0.04), transparent 60%);
   text-align: center;
 }
 
@@ -6505,15 +6505,15 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-footer {
-  border-top: 1px solid rgba(201, 162, 39, 0.28);
+  border-top: 1px solid rgba(185, 155, 79, 0.18);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-wa-float {
   width: 58px;
   height: 58px;
-  background-image: linear-gradient(135deg, #e7c65a, #8a6d14);
+  background-image: linear-gradient(135deg, #D8C07E, #8A7434);
   color: #ffffff;
-  border-color: rgba(125, 211, 252, 0.7);
+  border-color: rgba(216, 192, 126, 0.42);
 }
 
 /* Entrada suave do hero e pulso do WhatsApp */
@@ -6531,13 +6531,13 @@ html.dark .vw-gen-card {
 
   @keyframes vwClinicaPulse {
     0% {
-      box-shadow: 0 0 0 0 rgba(201, 162, 39, 0.48);
+      box-shadow: 0 0 0 0 rgba(185, 155, 79, 0.31);
     }
     70% {
-      box-shadow: 0 0 0 16px rgba(201, 162, 39, 0);
+      box-shadow: 0 0 0 16px rgba(185, 155, 79, 0.04);
     }
     100% {
-      box-shadow: 0 0 0 0 rgba(201, 162, 39, 0);
+      box-shadow: 0 0 0 0 rgba(185, 155, 79, 0.04);
     }
   }
 
@@ -6591,25 +6591,25 @@ html.dark .vw-gen-card {
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"][data-site-tema="claro"] .vw-site-btn-accent {
-  background-image: linear-gradient(135deg, #e7c65a 0%, #c9a227 58%, #8a6d14 100%);
+  background-image: linear-gradient(135deg, #D8C07E 0%, #B99B4F 58%, #8A7434 100%);
   color: #ffffff;
-  border-color: rgba(12, 43, 38, 0.55);
+  border-color: rgba(12, 43, 38, 0.47);
 }
 
 
 /* Ajustes finais do portfólio claro */
 .vw-site-root[data-site-modelo="imobiliaria"][data-site-tema="claro"] .vw-site-hero-box {
   background-image:
-    radial-gradient(circle at 88% 6%, rgba(201, 162, 39, 0.22), transparent 48%),
-    radial-gradient(circle at 6% 96%, rgba(201, 162, 39, 0.12), transparent 44%),
-    linear-gradient(150deg, #ffffff 0%, #f1ead9 58%, #e0e7ff 100%);
+    radial-gradient(circle at 88% 6%, rgba(185, 155, 79, 0.14), transparent 48%),
+    radial-gradient(circle at 6% 96%, rgba(185, 155, 79, 0.08), transparent 44%),
+    linear-gradient(150deg, #ffffff 0%, #F4EFE2 58%, #e0e7ff 100%);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"][data-site-tema="claro"] .vw-site-btn-accent {
-  background-image: linear-gradient(135deg, #c9a227 0%, #c9a227 55%, #8a6d14 100%);
+  background-image: linear-gradient(135deg, #B99B4F 0%, #B99B4F 55%, #8A7434 100%);
   color: #ffffff;
   border-color: rgba(55, 48, 163, 0.55);
-  box-shadow: 0 14px 30px -12px rgba(12, 43, 38, 0.55);
+  box-shadow: 0 14px 30px -12px rgba(12, 43, 38, 0.47);
 }
 
 .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-product-price {

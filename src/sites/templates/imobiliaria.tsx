@@ -32,7 +32,7 @@ export const IMOBILIARIA_DEFAULT_CONFIG: SiteConfig = {
   sobre:
     'A Horizonte Imóveis atua na compra, venda e locação de imóveis residenciais e comerciais com curadoria, avaliação justa e clareza em cada etapa. Acompanhamos você da primeira visita à assinatura, com análise documental, orientação sobre financiamento e negociação conduzida por consultores especializados.',
   corPrincipal: '#0C2B26',
-  corDestaque: '#C9A227',
+  corDestaque: '#B99B4F',
   tema: 'claro',
   logo: null,
   heroFoto: {
@@ -343,39 +343,39 @@ export function ImobiliariaThumbnail() {
           <stop offset="100%" stopColor="#e9dfc9" />
         </linearGradient>
         <linearGradient id="thumbOuro" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#e7c65a" />
-          <stop offset="55%" stopColor="#c9a227" />
-          <stop offset="100%" stopColor="#8a6d14" />
+          <stop offset="0%" stopColor="#D8C07E" />
+          <stop offset="55%" stopColor="#B99B4F" />
+          <stop offset="100%" stopColor="#8A7434" />
         </linearGradient>
         <radialGradient id="thumbImobGlow" cx="0.8" cy="0.22" r="0.55">
-          <stop offset="0%" stopColor="#c9a227" stopOpacity="0.3" />
-          <stop offset="100%" stopColor="#c9a227" stopOpacity="0" />
+          <stop offset="0%" stopColor="#B99B4F" stopOpacity="0.3" />
+          <stop offset="100%" stopColor="#B99B4F" stopOpacity="0" />
         </radialGradient>
       </defs>
 
       <rect width="320" height="180" fill="url(#thumbImobBg)" />
       <rect width="320" height="180" fill="url(#thumbImobGlow)" />
-      <rect x="6" y="6" width="308" height="168" rx="10" fill="none" stroke="#c9a227" strokeOpacity="0.48" />
+      <rect x="6" y="6" width="308" height="168" rx="10" fill="none" stroke="#B99B4F" strokeOpacity="0.48" />
 
       <g transform="translate(16, 14)" stroke="#0c2b26" strokeWidth="2.4" fill="none" strokeLinejoin="round">
         <path d="M8 29 V7 H21 V29 M21 16 H27 V29 M5 29 H30" strokeLinecap="round" />
-        <path d="M12 12 H17 M12 17 H17 M12 22 H17" stroke="#c9a227" strokeLinecap="round" />
+        <path d="M12 12 H17 M12 17 H17 M12 22 H17" stroke="#B99B4F" strokeLinecap="round" />
       </g>
       <rect x="54" y="22" width="76" height="7" rx="3.5" fill="#0c2b26" opacity="0.95" />
       <rect x="54" y="33" width="48" height="4" rx="2" fill="#7a6a45" opacity="0.78" />
       <rect x="238" y="20" width="58" height="16" rx="8" fill="#0c2b26" />
-      <rect x="252" y="26" width="30" height="4" rx="2" fill="#e7c65a" opacity="0.95" />
+      <rect x="252" y="26" width="30" height="4" rx="2" fill="#D8C07E" opacity="0.95" />
 
       <rect x="22" y="58" width="146" height="13" rx="4" fill="#0c2b26" />
       <rect x="22" y="77" width="96" height="13" rx="4" fill="url(#thumbOuro)" />
       <rect x="22" y="99" width="140" height="5" rx="2.5" fill="#7a6a45" opacity="0.74" />
       <rect x="22" y="109" width="112" height="5" rx="2.5" fill="#7a6a45" opacity="0.54" />
       <rect x="22" y="124" width="88" height="20" rx="10" fill="#0c2b26" />
-      <rect x="118" y="124" width="72" height="20" rx="10" fill="#fffdf6" stroke="#c9a227" strokeOpacity="0.65" />
+      <rect x="118" y="124" width="72" height="20" rx="10" fill="#fffdf6" stroke="#B99B4F" strokeOpacity="0.65" />
 
       <g transform="translate(208, 50)">
         <rect x="4" y="4" width="82" height="82" rx="12" fill="#0c2b26" />
-        <g transform="translate(16, 12)" stroke="#e7c65a" strokeWidth="3" fill="none" strokeLinejoin="round">
+        <g transform="translate(16, 12)" stroke="#D8C07E" strokeWidth="3" fill="none" strokeLinejoin="round">
           <path d="M12 50 V8 H38 V50 M38 24 H50 V50 M6 50 H56" strokeLinecap="round" />
           <path d="M19 17 H31 M19 26 H31 M19 35 H31" stroke="#fffdf6" strokeLinecap="round" />
         </g>

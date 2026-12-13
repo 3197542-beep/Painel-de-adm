@@ -30,8 +30,8 @@ export const BARBEARIA_DEFAULT_CONFIG: SiteConfig = {
     'Corte, barba e ritual completo com barbeiros especialistas, ambiente climatizado e horário marcado sem espera. Você chega, senta e sai pronto.',
   sobre:
     'A Barbearia Imperial nasceu para resgatar o ritual clássico da barbearia com o acabamento que o homem moderno exige. Cada atendimento começa com uma conversa sobre o seu estilo, passa pela navalha com toalha quente e termina com finalização profissional. Ambiente climatizado, materiais esterilizados a cada cliente e pontualidade de verdade: seu horário é só seu.',
-  corPrincipal: '#0A0908',
-  corDestaque: '#D4A017',
+  corPrincipal: '#101010',
+  corDestaque: '#C8A24A',
   tema: 'escuro',
   logo: null,
   heroFoto: {
@@ -349,31 +349,31 @@ export function BarbeariaThumbnail() {
     <svg viewBox="0 0 320 180" className="h-full w-full" aria-hidden="true">
       <defs>
         <linearGradient id="thumbBarbBg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#0a0908" />
-          <stop offset="55%" stopColor="#171208" />
+          <stop offset="0%" stopColor="#101010" />
+          <stop offset="55%" stopColor="#161616" />
           <stop offset="100%" stopColor="#241a0c" />
         </linearGradient>
         <linearGradient id="thumbGold" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#f6d67c" />
-          <stop offset="55%" stopColor="#d4a017" />
-          <stop offset="100%" stopColor="#a87c10" />
+          <stop offset="0%" stopColor="#E3C98A" />
+          <stop offset="55%" stopColor="#C8A24A" />
+          <stop offset="100%" stopColor="#9A7B34" />
         </linearGradient>
         <radialGradient id="thumbGlow" cx="0.78" cy="0.3" r="0.55">
-          <stop offset="0%" stopColor="#d4a017" stopOpacity="0.35" />
-          <stop offset="100%" stopColor="#d4a017" stopOpacity="0" />
+          <stop offset="0%" stopColor="#C8A24A" stopOpacity="0.35" />
+          <stop offset="100%" stopColor="#C8A24A" stopOpacity="0" />
         </radialGradient>
       </defs>
 
       <rect width="320" height="180" fill="url(#thumbBarbBg)" />
       <rect width="320" height="180" fill="url(#thumbGlow)" />
-      <rect x="6" y="6" width="308" height="168" rx="10" fill="none" stroke="#d4a017" strokeOpacity="0.35" />
+      <rect x="6" y="6" width="308" height="168" rx="10" fill="none" stroke="#C8A24A" strokeOpacity="0.35" />
 
       {/* topo / marca */}
       <path d="M22 30 L26 22 L32 27 L38 22 L42 30 Z" fill="url(#thumbGold)" />
       <rect x="50" y="24" width="72" height="7" rx="3.5" fill="#f7f1e3" opacity="0.92" />
       <rect x="50" y="35" width="44" height="4" rx="2" fill="#c9bba3" opacity="0.65" />
       <rect x="238" y="20" width="58" height="16" rx="8" fill="url(#thumbGold)" />
-      <rect x="252" y="26" width="30" height="4" rx="2" fill="#140f05" opacity="0.8" />
+      <rect x="252" y="26" width="30" height="4" rx="2" fill="#1A1712" opacity="0.8" />
 
       {/* título editorial */}
       <rect x="22" y="58" width="150" height="13" rx="4" fill="#f7f1e3" />
@@ -381,23 +381,23 @@ export function BarbeariaThumbnail() {
       <rect x="22" y="99" width="140" height="5" rx="2.5" fill="#c9bba3" opacity="0.7" />
       <rect x="22" y="109" width="112" height="5" rx="2.5" fill="#c9bba3" opacity="0.5" />
       <rect x="22" y="124" width="88" height="20" rx="10" fill="url(#thumbGold)" />
-      <rect x="118" y="124" width="72" height="20" rx="10" fill="none" stroke="#d4a017" strokeOpacity="0.55" />
+      <rect x="118" y="124" width="72" height="20" rx="10" fill="none" stroke="#C8A24A" strokeOpacity="0.55" />
 
       {/* cadeira / espelho à direita */}
       <g transform="translate(216, 52)">
-        <rect x="6" y="0" width="72" height="66" rx="8" fill="#100e0b" stroke="#d4a017" strokeOpacity="0.4" />
+        <rect x="6" y="0" width="72" height="66" rx="8" fill="#111111" stroke="#C8A24A" strokeOpacity="0.4" />
         <rect x="14" y="8" width="56" height="50" rx="6" fill="#1d160b" />
-        <circle cx="42" cy="24" r="10" fill="none" stroke="#f6d67c" strokeWidth="2.2" />
-        <path d="M30 50 L42 34 L54 50" fill="none" stroke="#f6d67c" strokeWidth="2.2" strokeLinecap="round" />
-        <rect x="18" y="72" width="48" height="8" rx="4" fill="#2a2012" stroke="#d4a017" strokeOpacity="0.35" />
+        <circle cx="42" cy="24" r="10" fill="none" stroke="#E3C98A" strokeWidth="2.2" />
+        <path d="M30 50 L42 34 L54 50" fill="none" stroke="#E3C98A" strokeWidth="2.2" strokeLinecap="round" />
+        <rect x="18" y="72" width="48" height="8" rx="4" fill="#2a2012" stroke="#C8A24A" strokeOpacity="0.35" />
         <rect x="38" y="80" width="8" height="10" fill="#2a2012" />
         <rect x="24" y="90" width="36" height="5" rx="2.5" fill="url(#thumbGold)" opacity="0.85" />
       </g>
 
       {/* cartões de serviço */}
-      <rect x="22" y="154" width="84" height="14" rx="5" fill="#100e0b" stroke="#d4a017" strokeOpacity="0.3" />
-      <rect x="114" y="154" width="84" height="14" rx="5" fill="#100e0b" stroke="#d4a017" strokeOpacity="0.3" />
-      <rect x="206" y="154" width="84" height="14" rx="5" fill="#100e0b" stroke="#d4a017" strokeOpacity="0.3" />
+      <rect x="22" y="154" width="84" height="14" rx="5" fill="#111111" stroke="#C8A24A" strokeOpacity="0.3" />
+      <rect x="114" y="154" width="84" height="14" rx="5" fill="#111111" stroke="#C8A24A" strokeOpacity="0.3" />
+      <rect x="206" y="154" width="84" height="14" rx="5" fill="#111111" stroke="#C8A24A" strokeOpacity="0.3" />
     </svg>
   );
 }

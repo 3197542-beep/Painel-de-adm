@@ -38,7 +38,7 @@ export const TEMPLATES_LISTA: TemplateRegistro[] = [
     nome: 'Barbearia',
     categoria: 'Beleza e Cuidados',
     descricao:
-      'Premium preto e dourado: foto de capa, serviços com fotos e preços, equipe de barbeiros, galeria e agendamento online sem espera.',
+      'Simples e elegante em preto e dourado discreto: foto de capa, serviços com fotos e preços, equipe de barbeiros, galeria e agendamento online sem espera.',
     labelItens: 'Serviços e preços',
     palavrasChave: ['barbearia', 'barba', 'corte', 'cabelo', 'barbeiro'],
     schema: SiteConfigSchema,
@@ -52,7 +52,7 @@ export const TEMPLATES_LISTA: TemplateRegistro[] = [
     nome: 'Salão de Beleza',
     categoria: 'Beleza e Cuidados',
     descricao:
-      'Premium ameixa e rosa: foto de capa, unhas, cílios e cabelo com fotos e preços, equipe de especialistas, galeria e agendamento online.',
+      'Claro e delicado em rosé suave: foto de capa, unhas, cílios e cabelo com fotos e preços, equipe de especialistas, galeria e agendamento online.',
     labelItens: 'Serviços e preços',
     palavrasChave: [
       'salão de beleza',
@@ -81,7 +81,7 @@ export const TEMPLATES_LISTA: TemplateRegistro[] = [
     nome: 'Restaurante',
     categoria: 'Gastronomia',
     descricao:
-      'Premium escuro quente e brasa: foto de capa, pratos com fotos, cardápio por categorias com carrinho calculado na hora e reserva de mesa no WhatsApp.',
+      'Escuro neutro com âmbar discreto: foto de capa, pratos com fotos, cardápio por categorias com carrinho calculado na hora e reserva de mesa no WhatsApp.',
     labelItens: 'Pratos do cardápio',
     palavrasChave: [
       'restaurante',
@@ -110,7 +110,7 @@ export const TEMPLATES_LISTA: TemplateRegistro[] = [
     nome: 'Clínica Odontológica',
     categoria: 'Saúde',
     descricao:
-      'Premium azul profundo e ciano em vidro fosco: foto de capa, especialidades com fotos e preços, equipe de dentistas e agendamento por profissional.',
+      'Claro e calmo em azul suave: foto de capa, especialidades com fotos e preços, equipe de dentistas e agendamento por profissional.',
     labelItens: 'Serviços e consultas',
     palavrasChave: [
       'clínica',
@@ -138,7 +138,7 @@ export const TEMPLATES_LISTA: TemplateRegistro[] = [
     nome: 'Academia',
     categoria: 'Esporte e Saúde',
     descricao:
-      'Premium preto energético e verde-limão: foto de capa, planos e modalidades com fotos e preços, treinadores e galeria de treino.',
+      'Preto limpo com verde discreto: foto de capa, planos e modalidades com fotos e preços, treinadores e galeria de treino.',
     labelItens: 'Planos e modalidades',
     palavrasChave: [
       'academia',
@@ -161,7 +161,7 @@ export const TEMPLATES_LISTA: TemplateRegistro[] = [
     nome: 'Loja Virtual',
     categoria: 'Comércio',
     descricao:
-      'Premium em vitrine clara e índigo: foto de capa, catálogo com fotos, preços e categorias, galeria da loja e pedidos no WhatsApp.',
+      'Vitrine clara e limpa com índigo discreto: foto de capa, catálogo com fotos, preços e categorias, galeria da loja e pedidos no WhatsApp.',
     labelItens: 'Produtos do catálogo',
     palavrasChave: [
       'loja',
@@ -186,7 +186,7 @@ export const TEMPLATES_LISTA: TemplateRegistro[] = [
     nome: 'Imobiliária',
     categoria: 'Imóveis',
     descricao:
-      'Premium marfim, verde profundo e dourado: foto de capa, portfólio com fotos, preços e bairros, consultores e visita pelo WhatsApp.',
+      'Marfim, verde profundo e dourado discreto: foto de capa, portfólio com fotos, preços e bairros, consultores e visita pelo WhatsApp.',
     labelItens: 'Imóveis e consultoria',
     palavrasChave: [
       'imobiliária',

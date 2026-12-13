@@ -31,7 +31,7 @@ export const LOJA_DEFAULT_CONFIG: SiteConfig = {
   sobre:
     'A TechPrime Store seleciona tecnologia para o dia a dia com curadoria de verdade: produtos testados, garantia local e suporte de quem entende do assunto. Compre pelo catálogo, tire dúvidas no WhatsApp e escolha entre retirada na loja ou entrega rápida na região, com pagamento facilitado e troca assistida.',
   corPrincipal: '#0F172A',
-  corDestaque: '#4F46E5',
+  corDestaque: '#5A5FC7',
   tema: 'claro',
   logo: null,
   heroFoto: {
@@ -326,25 +326,25 @@ export function LojaVirtualThumbnail() {
       <defs>
         <linearGradient id="thumbLojaBg" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#ffffff" />
-          <stop offset="55%" stopColor="#eef2ff" />
+          <stop offset="55%" stopColor="#F2F3FA" />
           <stop offset="100%" stopColor="#e0e7ff" />
         </linearGradient>
         <linearGradient id="thumbIndigo" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#818cf8" />
-          <stop offset="55%" stopColor="#4f46e5" />
-          <stop offset="100%" stopColor="#3730a3" />
+          <stop offset="0%" stopColor="#9A9EDB" />
+          <stop offset="55%" stopColor="#5A5FC7" />
+          <stop offset="100%" stopColor="#45479E" />
         </linearGradient>
         <radialGradient id="thumbLojaGlow" cx="0.8" cy="0.22" r="0.55">
-          <stop offset="0%" stopColor="#818cf8" stopOpacity="0.34" />
-          <stop offset="100%" stopColor="#818cf8" stopOpacity="0" />
+          <stop offset="0%" stopColor="#9A9EDB" stopOpacity="0.34" />
+          <stop offset="100%" stopColor="#9A9EDB" stopOpacity="0" />
         </radialGradient>
       </defs>
 
       <rect width="320" height="180" fill="url(#thumbLojaBg)" />
       <rect width="320" height="180" fill="url(#thumbLojaGlow)" />
-      <rect x="6" y="6" width="308" height="168" rx="10" fill="none" stroke="#4f46e5" strokeOpacity="0.36" />
+      <rect x="6" y="6" width="308" height="168" rx="10" fill="none" stroke="#5A5FC7" strokeOpacity="0.36" />
 
-      <g transform="translate(16, 14)" stroke="#4f46e5" strokeWidth="2.4" fill="none" strokeLinejoin="round">
+      <g transform="translate(16, 14)" stroke="#5A5FC7" strokeWidth="2.4" fill="none" strokeLinejoin="round">
         <path d="M7 12 H27 L25.5 29 H8.5 Z" />
         <path d="M13 15 V10 a4 4 0 0 1 8 0 v5" strokeLinecap="round" />
       </g>
@@ -358,20 +358,20 @@ export function LojaVirtualThumbnail() {
       <rect x="22" y="99" width="140" height="5" rx="2.5" fill="#64748b" opacity="0.72" />
       <rect x="22" y="109" width="112" height="5" rx="2.5" fill="#64748b" opacity="0.52" />
       <rect x="22" y="124" width="88" height="20" rx="10" fill="url(#thumbIndigo)" />
-      <rect x="118" y="124" width="72" height="20" rx="10" fill="#ffffff" stroke="#c7d2fe" />
+      <rect x="118" y="124" width="72" height="20" rx="10" fill="#ffffff" stroke="#D5D7EE" />
 
       <g transform="translate(208, 52)">
-        <rect x="4" y="4" width="82" height="78" rx="14" fill="#ffffff" stroke="#c7d2fe" />
-        <g transform="translate(20, 14)" stroke="#4f46e5" strokeWidth="3" fill="none" strokeLinejoin="round">
+        <rect x="4" y="4" width="82" height="78" rx="14" fill="#ffffff" stroke="#D5D7EE" />
+        <g transform="translate(20, 14)" stroke="#5A5FC7" strokeWidth="3" fill="none" strokeLinejoin="round">
           <path d="M8 18 H42 L39.5 48 H10.5 Z" />
           <path d="M18 21 V14 a7 7 0 0 1 14 0 v7" strokeLinecap="round" />
         </g>
         <rect x="22" y="88" width="46" height="7" rx="3.5" fill="url(#thumbIndigo)" opacity="0.92" />
       </g>
 
-      <rect x="22" y="154" width="84" height="14" rx="5" fill="#ffffff" stroke="#c7d2fe" />
-      <rect x="114" y="154" width="84" height="14" rx="5" fill="#ffffff" stroke="#c7d2fe" />
-      <rect x="206" y="154" width="84" height="14" rx="5" fill="#ffffff" stroke="#c7d2fe" />
+      <rect x="22" y="154" width="84" height="14" rx="5" fill="#ffffff" stroke="#D5D7EE" />
+      <rect x="114" y="154" width="84" height="14" rx="5" fill="#ffffff" stroke="#D5D7EE" />
+      <rect x="206" y="154" width="84" height="14" rx="5" fill="#ffffff" stroke="#D5D7EE" />
     </svg>
   );
 }
