@@ -182,11 +182,11 @@ export const TEMPLATES_LISTA: TemplateRegistro[] = [
   },
   {
     id: 'imobiliaria',
-    version: 1,
+    version: 2,
     nome: 'Imobiliária',
     categoria: 'Imóveis',
     descricao:
-      'Portfólio limpo para imobiliárias e corretores apresentarem imóveis e agendarem visitas.',
+      'Premium marfim, verde profundo e dourado: foto de capa, portfólio com fotos, preços e bairros, consultores e visita pelo WhatsApp.',
     labelItens: 'Imóveis e consultoria',
     palavrasChave: [
       'imobiliária',

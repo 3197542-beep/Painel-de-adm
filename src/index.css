@@ -5959,3 +5959,667 @@ html.dark .vw-gen-card {
 .vw-site-root[data-site-modelo="loja-virtual"] .vw-site-product-price {
   font-weight: 800;
 }
+/* =========================================================
+   MODELO IMOBILIÁRIA PREMIUM (marfim claro + verde profundo/dourado)
+   Escopado em [data-site-modelo="imobiliaria"]; não afeta os
+   outros templates. Sem fonte ou imagem externa.
+   ========================================================= */
+
+.vw-site-root[data-site-modelo="imobiliaria"] {
+  font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  letter-spacing: 0.01em;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"][data-site-tema="escuro"] {
+  --site-bg: #071713;
+  --site-surface: #0c2b26;
+  --site-surface-alt: #123a33;
+  --site-border: rgba(201, 162, 39, 0.18);
+  --site-border-strong: rgba(201, 162, 39, 0.4);
+  --site-text: #fffaf0;
+  --site-muted: #e3d7b8;
+  --site-subtle: #b7a77f;
+  --site-shadow: 0 24px 48px -24px rgba(2, 18, 14, 0.9);
+  background-image:
+    radial-gradient(circle at 12% 0%, rgba(201, 162, 39, 0.16), transparent 46%),
+    radial-gradient(circle at 90% 8%, rgba(201, 162, 39, 0.12), transparent 42%),
+    linear-gradient(180deg, #0a211d 0%, #071713 340px);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"][data-site-tema="claro"] {
+  --site-bg: #fbf8f1;
+  --site-surface: #ffffff;
+  --site-surface-alt: #f1ead9;
+  --site-border: rgba(12, 43, 38, 0.16);
+  --site-border-strong: rgba(12, 43, 38, 0.34);
+  --site-text: #10231f;
+  --site-muted: #52645e;
+  --site-subtle: #7a857d;
+  --site-shadow: 0 18px 36px -20px rgba(12, 43, 38, 0.3);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] ::selection {
+  background-color: rgba(201, 162, 39, 0.42);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-container {
+  max-width: 1120px;
+}
+
+/* Tipografia limpa e confiável */
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero-title-editorial,
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-sec-title,
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-brand-name,
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-service-title,
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-stat-val,
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-product-price {
+  font-family: Georgia, "Times New Roman", "Nimbus Roman", serif;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-brand-name {
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-brand-sub {
+  color: var(--site-destaque-texto, #e7c65a);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-size: 0.62rem;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-sec-title {
+  font-size: clamp(1.55rem, 3.4vw, 2.15rem);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-sec-head .vw-site-sec-title::after,
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-sec-head-split .vw-site-sec-title::after {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 3px;
+  margin-top: 12px;
+  border-radius: 999px;
+  background-image: linear-gradient(90deg, #e3d7b8, #c9a227 55%, transparent);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-sec-sub {
+  font-size: 0.98rem;
+  max-width: 62ch;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-section {
+  padding-block: 44px;
+}
+
+/* Cabeçalho fixo com vidro azul e fio ciano */
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background-color: rgba(7, 23, 19, 0.92);
+  border-bottom: 1px solid rgba(201, 162, 39, 0.3);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"][data-site-tema="claro"] .vw-site-header {
+  background-color: rgba(251, 248, 241, 0.94);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-monogram {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background-image: radial-gradient(circle at 32% 28%, #17453c, #0c2b26 72%);
+  color: #e3d7b8;
+  border: 1px solid rgba(201, 162, 39, 0.55);
+  box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.12);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-nav a {
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-nav a:hover {
+  color: var(--site-destaque-texto, #e7c65a);
+  text-decoration: none;
+}
+
+/* Botões: pílula azul-ciano, secundário com fio ciano */
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-btn {
+  border-radius: 999px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-size: 0.84rem;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"][data-site-tema="escuro"] .vw-site-btn-accent {
+  background-image: linear-gradient(135deg, #e7c65a 0%, #c9a227 50%, #8a6d14 100%);
+  color: #ffffff;
+  border-color: rgba(125, 211, 252, 0.65);
+  box-shadow: 0 14px 30px -12px rgba(12, 43, 38, 0.7);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-btn-accent:hover:not(:disabled) {
+  transform: translateY(-2px);
+  opacity: 1;
+  box-shadow: 0 20px 36px -14px rgba(12, 43, 38, 0.8);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-btn-secondary {
+  background-color: transparent;
+  border-color: rgba(201, 162, 39, 0.5);
+  color: var(--site-text);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-btn-secondary:hover:not(:disabled) {
+  background-color: rgba(201, 162, 39, 0.14);
+  border-color: rgba(201, 162, 39, 0.85);
+  opacity: 1;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-btn-lg {
+  min-height: 56px;
+  padding: 16px 34px;
+  font-size: 0.92rem;
+}
+
+/* Hero de confiança */
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero {
+  padding-block: 28px 18px;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero-box {
+  border-radius: 24px;
+  border: 1px solid rgba(201, 162, 39, 0.34);
+  padding: 34px 22px;
+  background-image:
+    radial-gradient(circle at 88% 6%, rgba(201, 162, 39, 0.24), transparent 48%),
+    radial-gradient(circle at 6% 96%, rgba(34, 167, 198, 0.16), transparent 44%),
+    linear-gradient(150deg, #123a33 0%, #0c2b26 55%, #071713 100%);
+  box-shadow: var(--site-shadow);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"][data-site-tema="claro"] .vw-site-hero-box {
+  background-image:
+    radial-gradient(circle at 88% 6%, rgba(201, 162, 39, 0.24), transparent 48%),
+    linear-gradient(150deg, #ffffff 0%, #f1ead9 100%);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero-badge {
+  padding: 7px 16px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  background-color: rgba(201, 162, 39, 0.14);
+  border-color: rgba(201, 162, 39, 0.52);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero-title {
+  font-size: clamp(2.3rem, 6vw, 4rem);
+  line-height: 1.06;
+  letter-spacing: 0;
+  max-width: 15ch;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero-hl-imobiliaria {
+  font-style: italic;
+  background-image: linear-gradient(100deg, #e3d7b8, #c9a227 70%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero-desc {
+  font-size: 1.08rem;
+  line-height: 1.65;
+  max-width: 48ch;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero-actions {
+  margin-top: 28px;
+  gap: 12px;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero-actions .vw-site-btn {
+  min-height: 54px;
+  padding: 15px 30px;
+  font-size: 0.88rem;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero-meta {
+  border-top: 1px solid rgba(201, 162, 39, 0.28);
+  letter-spacing: 0.04em;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero-photo-wrap {
+  position: relative;
+  border-radius: 20px;
+  border: 1px solid rgba(201, 162, 39, 0.48);
+  box-shadow:
+    0 30px 56px -24px rgba(2, 18, 14, 0.85),
+    0 0 0 6px rgba(201, 162, 39, 0.08);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero-photo-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(180deg, transparent 58%, rgba(4, 20, 40, 0.42));
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero-photo {
+  transition: transform 0.8s ease;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero-photo-wrap:hover .vw-site-hero-photo {
+  transform: scale(1.04);
+}
+
+/* Cartões em vidro fosco */
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-card {
+  border-radius: 18px;
+  background-image: linear-gradient(165deg, rgba(201, 162, 39, 0.07), transparent 55%);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-destaque-card,
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-service-media-card,
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-team-card,
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-depo-card,
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-stat-card {
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-destaque-card:hover,
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-service-media-card:hover,
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-team-card:hover,
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-depo-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(201, 162, 39, 0.58);
+  box-shadow: 0 22px 40px -22px rgba(2, 18, 14, 0.85);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-destaque-ico {
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  background-color: rgba(201, 162, 39, 0.14);
+  border-color: rgba(201, 162, 39, 0.48);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-destaque-title {
+  font-size: 0.98rem;
+  letter-spacing: 0.02em;
+}
+
+/* Serviços com foto e preço */
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-service-media-card {
+  padding: 14px;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-srv-media {
+  border-radius: 14px;
+  border-color: rgba(201, 162, 39, 0.3);
+  margin-bottom: 16px;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-srv-img {
+  transition: transform 0.6s ease;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-service-media-card:hover .vw-site-srv-img {
+  transform: scale(1.07);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-srv-cat-tag {
+  left: 10px;
+  top: 10px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background-color: rgba(4, 20, 40, 0.88);
+  color: #e3d7b8;
+  border: 1px solid rgba(201, 162, 39, 0.5);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-service-title {
+  font-size: 1.22rem;
+  line-height: 1.2;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-service-idx {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: 0.95rem;
+  opacity: 0.85;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-service-desc {
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-product-footer {
+  border-top: 1px solid rgba(201, 162, 39, 0.28);
+  padding-top: 14px;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-product-price {
+  font-size: 1.22rem;
+  color: var(--site-destaque-texto, #e7c65a);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-srv-action-circle {
+  width: 40px;
+  height: 40px;
+  background-image: linear-gradient(135deg, #e7c65a, #8a6d14);
+  color: #ffffff;
+  transition: transform 0.18s ease;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-srv-action-circle:hover {
+  transform: translateX(3px);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-cat-tab {
+  border-radius: 999px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-cat-tab-active {
+  background-image: linear-gradient(135deg, #e7c65a, #8a6d14);
+  color: #ffffff;
+  border-color: rgba(125, 211, 252, 0.65);
+}
+
+/* Agendamento */
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-agenda-box {
+  border-radius: 22px;
+  border-color: rgba(201, 162, 39, 0.36);
+  background-image:
+    radial-gradient(circle at 100% 0%, rgba(201, 162, 39, 0.15), transparent 42%),
+    linear-gradient(165deg, rgba(201, 162, 39, 0.05), transparent 55%);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-agenda-tab {
+  border-radius: 999px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-agenda-tab-active {
+  background-image: linear-gradient(135deg, #e7c65a, #8a6d14);
+  color: #ffffff;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-input {
+  border-radius: 14px;
+  background-color: rgba(5, 15, 31, 0.55);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"][data-site-tema="claro"] .vw-site-input {
+  background-color: #ffffff;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-input:focus {
+  border-color: rgba(201, 162, 39, 0.8);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.2);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-slot-btn {
+  border-radius: 999px;
+  font-weight: 700;
+  transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-slot-btn:hover:not(:disabled) {
+  border-color: rgba(201, 162, 39, 0.8);
+  transform: translateY(-1px);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-slot-active {
+  background-image: linear-gradient(135deg, #e7c65a, #8a6d14);
+  color: #ffffff;
+  border-color: rgba(125, 211, 252, 0.65);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-agenda-srv-card,
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-agenda-srv-item {
+  border-radius: 14px;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-agenda-srv-selected {
+  border-color: rgba(201, 162, 39, 0.85);
+  background-color: rgba(201, 162, 39, 0.15);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-cal-day-active {
+  background-image: linear-gradient(135deg, #e7c65a, #8a6d14);
+  color: #ffffff;
+}
+
+/* Equipe */
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-team-card {
+  padding: 18px;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-team-avatar-wrap {
+  width: 84px;
+  height: 84px;
+  border-radius: 999px;
+  border: 2px solid rgba(201, 162, 39, 0.58);
+  box-shadow: 0 0 0 4px rgba(201, 162, 39, 0.12);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-team-spec {
+  color: var(--site-destaque-texto, #e7c65a);
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+}
+
+/* Galeria */
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-galeria-slide {
+  border-radius: 18px;
+  border-color: rgba(201, 162, 39, 0.32);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-galeria-img {
+  transition: transform 0.6s ease;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-galeria-slide:hover .vw-site-galeria-img {
+  transform: scale(1.05);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-galeria-cap {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: 0.88rem;
+  padding: 12px 16px;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-icon-btn {
+  border-radius: 999px;
+  border-color: rgba(201, 162, 39, 0.42);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-galeria-dot-active {
+  background-image: linear-gradient(90deg, #e3d7b8, #8a6d14);
+}
+
+/* Sobre, horários, contato, rodapé */
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-sobre-card {
+  border-left: 3px solid rgba(201, 162, 39, 0.68);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-sobre-text {
+  font-size: 1.04rem;
+  line-height: 1.8;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-table th {
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-contact-card {
+  border-radius: 22px;
+  border-color: rgba(201, 162, 39, 0.38);
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(201, 162, 39, 0.26), transparent 55%),
+    linear-gradient(165deg, rgba(201, 162, 39, 0.06), transparent 60%);
+  text-align: center;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-contact-card .vw-site-sec-head .vw-site-sec-title::after {
+  margin-inline: auto;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-contact-card .vw-site-sec-sub {
+  margin-inline: auto;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-contact-actions {
+  justify-content: center;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-footer {
+  border-top: 1px solid rgba(201, 162, 39, 0.28);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-wa-float {
+  width: 58px;
+  height: 58px;
+  background-image: linear-gradient(135deg, #e7c65a, #8a6d14);
+  color: #ffffff;
+  border-color: rgba(125, 211, 252, 0.7);
+}
+
+/* Entrada suave do hero e pulso do WhatsApp */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes vwClinicaFadeUp {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes vwClinicaPulse {
+    0% {
+      box-shadow: 0 0 0 0 rgba(201, 162, 39, 0.48);
+    }
+    70% {
+      box-shadow: 0 0 0 16px rgba(201, 162, 39, 0);
+    }
+    100% {
+      box-shadow: 0 0 0 0 rgba(201, 162, 39, 0);
+    }
+  }
+
+  .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero-col-copy {
+    animation: vwClinicaFadeUp 0.7s ease both;
+  }
+
+  .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero-col-media {
+    animation: vwClinicaFadeUp 0.7s ease 0.15s both;
+  }
+
+  .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-wa-float {
+    animation: vwClinicaPulse 2.6s ease-out infinite;
+  }
+}
+
+/* Ajustes por largura do container (prévia celular/desktop) */
+@container (min-width: 640px) {
+  .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero-box {
+    padding: 44px;
+  }
+
+  .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-section {
+    padding-block: 56px;
+  }
+}
+
+@container (min-width: 860px) {
+  .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero-split-grid {
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 44px;
+  }
+
+  .vw-site-root[data-site-modelo="imobiliaria"] .vw-site-team-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+
+/* Assinatura energética da imobiliaria: títulos fortes e diretos */
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-hero-title-editorial,
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-sec-title,
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-brand-name {
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  text-transform: none;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-service-title {
+  font-weight: 800;
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"][data-site-tema="claro"] .vw-site-btn-accent {
+  background-image: linear-gradient(135deg, #e7c65a 0%, #c9a227 58%, #8a6d14 100%);
+  color: #ffffff;
+  border-color: rgba(12, 43, 38, 0.55);
+}
+
+
+/* Ajustes finais do portfólio claro */
+.vw-site-root[data-site-modelo="imobiliaria"][data-site-tema="claro"] .vw-site-hero-box {
+  background-image:
+    radial-gradient(circle at 88% 6%, rgba(201, 162, 39, 0.22), transparent 48%),
+    radial-gradient(circle at 6% 96%, rgba(201, 162, 39, 0.12), transparent 44%),
+    linear-gradient(150deg, #ffffff 0%, #f1ead9 58%, #e0e7ff 100%);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"][data-site-tema="claro"] .vw-site-btn-accent {
+  background-image: linear-gradient(135deg, #c9a227 0%, #c9a227 55%, #8a6d14 100%);
+  color: #ffffff;
+  border-color: rgba(55, 48, 163, 0.55);
+  box-shadow: 0 14px 30px -12px rgba(12, 43, 38, 0.55);
+}
+
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-product-price {
+  font-weight: 800;
+}
+
+
+/* Preço do imóvel com presença editorial */
+.vw-site-root[data-site-modelo="imobiliaria"] .vw-site-product-price {
+  font-family: Georgia, "Times New Roman", "Nimbus Roman", serif;
+  font-size: 1.18rem;
+  letter-spacing: 0.01em;
+}
