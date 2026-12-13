@@ -2475,7 +2475,7 @@ begin
   if coalesce(_comissao_percent, 0) < 0 or coalesce(_comissao_percent, 0) > 100
     or _com_pct <> coalesce(_comissao_percent, 0)::numeric
   then
-    raise exception 'A comissão deve estar entre 0% e 100% com no máximo 2 casas decimais.';
+    raise exception 'A comissão deve estar entre 0%% e 100%% com no máximo 2 casas decimais.';
   end if;
 
   if _horarios is null or jsonb_typeof(_horarios) <> 'object' then
@@ -2624,7 +2624,7 @@ begin
         else round((_srv->>'comissao_percent')::numeric, 2)
       end;
       if _srv_com is not null and (_srv_com < 0 or _srv_com > 100) then
-        raise exception 'Comissão personalizada deve estar entre 0% e 100%.';
+        raise exception 'Comissão personalizada deve estar entre 0%% e 100%%.';
       end if;
 
       insert into public.profissional_servicos (
