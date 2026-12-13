@@ -106,11 +106,11 @@ export const TEMPLATES_LISTA: TemplateRegistro[] = [
   },
   {
     id: 'clinica',
-    version: 1,
+    version: 2,
     nome: 'Clínica Odontológica',
     categoria: 'Saúde',
     descricao:
-      'Azul marinho em vidro fosco com especialidades, equipe de dentistas e agendamento por profissional.',
+      'Premium azul profundo e ciano em vidro fosco: foto de capa, especialidades com fotos e preços, equipe de dentistas e agendamento por profissional.',
     labelItens: 'Serviços e consultas',
     palavrasChave: [
       'clínica',

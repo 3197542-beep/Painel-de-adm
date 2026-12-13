@@ -200,7 +200,25 @@ describe('Suíte QA Sênior — Modelos Elite/Premium/Odonto, Mídia Segura, Car
   });
 
   it('(b) exibe fallback elegante sem fotos e renderiza <img> com alt, width, height e lazy quando há fotos', () => {
-    const cfgSemFoto = clonarDefaultConfig('clinica');
+    const cfgPadrao = clonarDefaultConfig('clinica');
+    // O padrão premium já vem com fotos; o fallback é testado removendo-as.
+    const cfgSemFoto: SiteConfig = {
+      ...cfgPadrao,
+      logo: null,
+      heroFoto: null,
+      galeria: [],
+      servicos: cfgPadrao.servicos.map((s) => ({ ...s, foto: undefined, fotoAlt: undefined })),
+      agenda: cfgPadrao.agenda
+        ? {
+            ...cfgPadrao.agenda,
+            profissionais: cfgPadrao.agenda.profissionais.map((p) => ({
+              ...p,
+              foto: undefined,
+              fotoAlt: undefined,
+            })),
+          }
+        : cfgPadrao.agenda,
+    };
     const htmlSem = renderToStaticMarkup(
       <SiteRenderer
         siteId="sem-foto"
