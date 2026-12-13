@@ -62,11 +62,6 @@ export const SALAO_DEFAULT_CONFIG: SiteConfig = {
       alt: 'Cabelo longo com ondas brilhantes após a escova',
     },
     {
-      id: 'salao-g5',
-      url: '/assets/templates/salao/galeria-5.webp',
-      alt: 'Pincéis e produtos de maquiagem profissional',
-    },
-    {
       id: 'salao-g6',
       url: '/assets/templates/salao/galeria-6.webp',
       alt: 'Recepção acolhedora do studio com prateleiras de produtos',
@@ -191,8 +186,8 @@ export const SALAO_DEFAULT_CONFIG: SiteConfig = {
       preco_a_partir: true,
       duracao_min: 40,
       categoria: 'Sobrancelhas',
-      foto: '/assets/templates/salao/servico-7.webp',
-      fotoAlt: 'Design de sobrancelha sendo feito com precisão',
+      foto: '/assets/templates/salao/servico-6.webp',
+      fotoAlt: 'Close de sobrancelhas desenhadas e maquiagem rosé',
     },
     {
       id: 'salao-7',
@@ -203,8 +198,8 @@ export const SALAO_DEFAULT_CONFIG: SiteConfig = {
       preco_a_partir: true,
       duracao_min: 60,
       categoria: 'Maquiagem',
-      foto: '/assets/templates/salao/servico-6.webp',
-      fotoAlt: 'Maquiagem profissional sendo finalizada nos lábios',
+      foto: '/assets/templates/salao/galeria-5.webp',
+      fotoAlt: 'Pincéis e produtos de maquiagem profissional em tons rosé',
     },
   ],
   horarios: [
