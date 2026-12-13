@@ -3463,3 +3463,590 @@ html.dark .vw-gen-card {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* =========================================================
+   MODELO RESTAURANTE PREMIUM (escuro quente + laranja brasa)
+   Escopado em [data-site-modelo="restaurante"]; não afeta
+   os outros templates. Sem fonte ou imagem externa.
+   ========================================================= */
+
+.vw-site-root[data-site-modelo="restaurante"] {
+  font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  letter-spacing: 0.01em;
+}
+
+.vw-site-root[data-site-modelo="restaurante"][data-site-tema="escuro"] {
+  --site-bg: #120a06;
+  --site-surface: #1d120b;
+  --site-surface-alt: #2a1a10;
+  --site-border: rgba(232, 106, 23, 0.2);
+  --site-border-strong: rgba(232, 106, 23, 0.42);
+  --site-text: #fdf3e7;
+  --site-muted: #e8cdb2;
+  --site-subtle: #bd9673;
+  --site-shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.88);
+  background-image:
+    radial-gradient(circle at 12% 0%, rgba(232, 106, 23, 0.18), transparent 46%),
+    radial-gradient(circle at 90% 8%, rgba(194, 65, 12, 0.15), transparent 42%),
+    linear-gradient(180deg, #1a0f08 0%, #120a06 340px);
+}
+
+.vw-site-root[data-site-modelo="restaurante"][data-site-tema="claro"] {
+  --site-bg: #fdf8f1;
+  --site-surface: #ffffff;
+  --site-surface-alt: #f8ecdd;
+  --site-border: rgba(194, 65, 12, 0.18);
+  --site-border-strong: rgba(194, 65, 12, 0.38);
+  --site-text: #2b1608;
+  --site-muted: #6b452a;
+  --site-subtle: #96704e;
+  --site-shadow: 0 18px 36px -20px rgba(120, 53, 15, 0.32);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] ::selection {
+  background-color: rgba(232, 106, 23, 0.42);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-container {
+  max-width: 1120px;
+}
+
+/* Tipografia editorial gastronômica */
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-title-editorial,
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-sec-title,
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-brand-name,
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-service-title,
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-stat-val,
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-product-price,
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-dish-price,
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-cart-title {
+  font-family: Georgia, "Times New Roman", "Nimbus Roman", serif;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-brand-name {
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-brand-sub {
+  color: var(--site-destaque-texto, #f59e0b);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-size: 0.62rem;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-sec-title {
+  font-size: clamp(1.55rem, 3.4vw, 2.15rem);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-sec-head .vw-site-sec-title::after,
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-sec-head-split .vw-site-sec-title::after {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 3px;
+  margin-top: 12px;
+  border-radius: 999px;
+  background-image: linear-gradient(90deg, #fbbf24, #e86a17 55%, transparent);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-sec-sub {
+  font-size: 0.98rem;
+  max-width: 62ch;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-section {
+  padding-block: 44px;
+}
+
+/* Cabeçalho fixo com vidro escuro quente e fio âmbar */
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background-color: rgba(18, 10, 6, 0.88);
+  border-bottom: 1px solid rgba(232, 106, 23, 0.32);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.vw-site-root[data-site-modelo="restaurante"][data-site-tema="claro"] .vw-site-header {
+  background-color: rgba(253, 248, 241, 0.92);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-monogram {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background-image: radial-gradient(circle at 32% 28%, #3d2110, #1d120b 72%);
+  color: #fbbf24;
+  border: 1px solid rgba(232, 106, 23, 0.58);
+  box-shadow: 0 0 0 3px rgba(232, 106, 23, 0.12);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-nav a {
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-nav a:hover {
+  color: var(--site-destaque-texto, #f59e0b);
+  text-decoration: none;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-cart-pill {
+  border-color: rgba(232, 106, 23, 0.55);
+}
+
+/* Botões: pílula brasa com brilho, secundário com fio âmbar */
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-btn {
+  border-radius: 999px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-size: 0.84rem;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.vw-site-root[data-site-modelo="restaurante"][data-site-tema="escuro"] .vw-site-btn-accent {
+  background-image: linear-gradient(135deg, #fbbf24 0%, #e86a17 52%, #c2410c 100%);
+  color: #2a1202;
+  border-color: rgba(251, 191, 36, 0.65);
+  box-shadow: 0 14px 30px -12px rgba(232, 106, 23, 0.7);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-btn-accent:hover:not(:disabled) {
+  transform: translateY(-2px);
+  opacity: 1;
+  box-shadow: 0 20px 36px -14px rgba(232, 106, 23, 0.8);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-btn-secondary {
+  background-color: transparent;
+  border-color: rgba(232, 106, 23, 0.52);
+  color: var(--site-text);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-btn-secondary:hover:not(:disabled) {
+  background-color: rgba(232, 106, 23, 0.15);
+  border-color: rgba(232, 106, 23, 0.88);
+  opacity: 1;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-btn-lg {
+  min-height: 56px;
+  padding: 16px 34px;
+  font-size: 0.92rem;
+}
+
+/* Hero apetitoso */
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-hero {
+  padding-block: 28px 18px;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-box {
+  border-radius: 24px;
+  border: 1px solid rgba(232, 106, 23, 0.34);
+  padding: 34px 22px;
+  background-image:
+    radial-gradient(circle at 88% 6%, rgba(232, 106, 23, 0.28), transparent 48%),
+    radial-gradient(circle at 6% 96%, rgba(194, 65, 12, 0.2), transparent 44%),
+    linear-gradient(150deg, #2a180c 0%, #1d120b 55%, #140b06 100%);
+  box-shadow: var(--site-shadow);
+}
+
+.vw-site-root[data-site-modelo="restaurante"][data-site-tema="claro"] .vw-site-hero-box {
+  background-image:
+    radial-gradient(circle at 88% 6%, rgba(232, 106, 23, 0.26), transparent 48%),
+    linear-gradient(150deg, #fffdf8 0%, #f9edda 100%);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-badge {
+  padding: 7px 16px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  background-color: rgba(232, 106, 23, 0.15);
+  border-color: rgba(232, 106, 23, 0.55);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-title {
+  font-size: clamp(2.3rem, 6vw, 4rem);
+  line-height: 1.06;
+  letter-spacing: 0;
+  max-width: 15ch;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-hl-restaurante {
+  font-style: italic;
+  background-image: linear-gradient(100deg, #fbbf24, #e86a17 70%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-desc {
+  font-size: 1.08rem;
+  line-height: 1.65;
+  max-width: 48ch;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-actions {
+  margin-top: 28px;
+  gap: 12px;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-actions .vw-site-btn {
+  min-height: 54px;
+  padding: 15px 30px;
+  font-size: 0.88rem;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-meta {
+  border-top: 1px solid rgba(232, 106, 23, 0.28);
+  letter-spacing: 0.04em;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-photo-wrap {
+  position: relative;
+  border-radius: 20px;
+  border: 1px solid rgba(232, 106, 23, 0.5);
+  box-shadow:
+    0 30px 56px -24px rgba(0, 0, 0, 0.85),
+    0 0 0 6px rgba(232, 106, 23, 0.08);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-photo-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(180deg, transparent 58%, rgba(26, 12, 2, 0.45));
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-photo {
+  transition: transform 0.8s ease;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-photo-wrap:hover .vw-site-hero-photo {
+  transform: scale(1.04);
+}
+
+/* Cartões quentes */
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-card {
+  border-radius: 18px;
+  background-image: linear-gradient(165deg, rgba(232, 106, 23, 0.06), transparent 55%);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-destaque-card,
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-service-media-card,
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-team-card,
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-depo-card,
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-stat-card {
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-destaque-card:hover,
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-service-media-card:hover,
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-team-card:hover,
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-depo-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(232, 106, 23, 0.6);
+  box-shadow: 0 22px 40px -22px rgba(0, 0, 0, 0.85);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-destaque-ico {
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  background-color: rgba(232, 106, 23, 0.15);
+  border-color: rgba(232, 106, 23, 0.5);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-destaque-title {
+  font-size: 0.98rem;
+  letter-spacing: 0.02em;
+}
+
+/* Pratos em destaque e cardápio */
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-service-media-card {
+  padding: 14px;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-srv-media {
+  border-radius: 14px;
+  border-color: rgba(232, 106, 23, 0.32);
+  margin-bottom: 16px;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-srv-img {
+  transition: transform 0.6s ease;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-service-media-card:hover .vw-site-srv-img {
+  transform: scale(1.07);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-srv-cat-tag {
+  left: 10px;
+  top: 10px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background-color: rgba(26, 12, 2, 0.88);
+  color: #fbbf24;
+  border: 1px solid rgba(232, 106, 23, 0.52);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-service-title {
+  font-size: 1.22rem;
+  line-height: 1.2;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-service-idx {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: 0.95rem;
+  opacity: 0.85;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-service-desc {
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-product-footer {
+  border-top: 1px solid rgba(232, 106, 23, 0.28);
+  padding-top: 14px;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-product-price {
+  font-size: 1.3rem;
+  color: var(--site-destaque-texto, #f59e0b);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-srv-action-circle {
+  width: 40px;
+  height: 40px;
+  background-image: linear-gradient(135deg, #fbbf24, #c2410c);
+  color: #2a1202;
+  transition: transform 0.18s ease;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-srv-action-circle:hover {
+  transform: translateX(3px);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-cat-tab {
+  border-radius: 999px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-cat-tab-active {
+  background-image: linear-gradient(135deg, #fbbf24, #c2410c);
+  color: #2a1202;
+  border-color: rgba(251, 191, 36, 0.65);
+}
+
+/* Cardápio + carrinho + reserva */
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-dish-price {
+  font-size: 1.15rem;
+  color: var(--site-destaque-texto, #f59e0b);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-qty-btn {
+  border-radius: 999px;
+  border-color: rgba(232, 106, 23, 0.55);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-qty-btn:hover:not(:disabled) {
+  background-color: rgba(232, 106, 23, 0.18);
+  transform: translateY(-1px);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-cart-panel {
+  border-radius: 22px;
+  border-color: rgba(232, 106, 23, 0.4);
+  background-image:
+    radial-gradient(circle at 100% 0%, rgba(232, 106, 23, 0.16), transparent 45%),
+    linear-gradient(165deg, rgba(232, 106, 23, 0.05), transparent 55%);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-cart-thumb {
+  border-radius: 12px;
+  border: 1px solid rgba(232, 106, 23, 0.35);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-cart-total-row {
+  border-top: 1px solid rgba(232, 106, 23, 0.32);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-input {
+  border-radius: 14px;
+  background-color: rgba(18, 10, 6, 0.55);
+}
+
+.vw-site-root[data-site-modelo="restaurante"][data-site-tema="claro"] .vw-site-input {
+  background-color: #ffffff;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-input:focus {
+  border-color: rgba(232, 106, 23, 0.82);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(232, 106, 23, 0.2);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-esgotado-badge {
+  background-color: rgba(26, 12, 2, 0.88);
+  color: #fca5a5;
+  border: 1px solid rgba(248, 113, 113, 0.5);
+}
+
+/* Galeria */
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-galeria-slide {
+  border-radius: 18px;
+  border-color: rgba(232, 106, 23, 0.34);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-galeria-img {
+  transition: transform 0.6s ease;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-galeria-slide:hover .vw-site-galeria-img {
+  transform: scale(1.05);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-galeria-cap {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: 0.88rem;
+  padding: 12px 16px;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-icon-btn {
+  border-radius: 999px;
+  border-color: rgba(232, 106, 23, 0.45);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-galeria-dot-active {
+  background-image: linear-gradient(90deg, #fbbf24, #c2410c);
+}
+
+/* Sobre, horários, contato, rodapé */
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-sobre-card {
+  border-left: 3px solid rgba(232, 106, 23, 0.7);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-sobre-text {
+  font-size: 1.04rem;
+  line-height: 1.8;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-table th {
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-contact-card {
+  border-radius: 22px;
+  border-color: rgba(232, 106, 23, 0.4);
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(232, 106, 23, 0.28), transparent 55%),
+    linear-gradient(165deg, rgba(232, 106, 23, 0.06), transparent 60%);
+  text-align: center;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-contact-card .vw-site-sec-head .vw-site-sec-title::after {
+  margin-inline: auto;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-contact-card .vw-site-sec-sub {
+  margin-inline: auto;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-contact-actions {
+  justify-content: center;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-footer {
+  border-top: 1px solid rgba(232, 106, 23, 0.3);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-wa-float {
+  width: 58px;
+  height: 58px;
+  background-image: linear-gradient(135deg, #fbbf24, #c2410c);
+  color: #2a1202;
+  border-color: rgba(251, 191, 36, 0.7);
+}
+
+/* Entrada suave do hero e pulso do WhatsApp */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes vwRestauranteFadeUp {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes vwRestaurantePulse {
+    0% {
+      box-shadow: 0 0 0 0 rgba(232, 106, 23, 0.48);
+    }
+    70% {
+      box-shadow: 0 0 0 16px rgba(232, 106, 23, 0);
+    }
+    100% {
+      box-shadow: 0 0 0 0 rgba(232, 106, 23, 0);
+    }
+  }
+
+  .vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-col-copy {
+    animation: vwRestauranteFadeUp 0.7s ease both;
+  }
+
+  .vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-col-media {
+    animation: vwRestauranteFadeUp 0.7s ease 0.15s both;
+  }
+
+  .vw-site-root[data-site-modelo="restaurante"] .vw-site-wa-float {
+    animation: vwRestaurantePulse 2.6s ease-out infinite;
+  }
+}
+
+/* Ajustes por largura do container (prévia celular/desktop) */
+@container (min-width: 640px) {
+  .vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-box {
+    padding: 44px;
+  }
+
+  .vw-site-root[data-site-modelo="restaurante"] .vw-site-section {
+    padding-block: 56px;
+  }
+}
+
+@container (min-width: 860px) {
+  .vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-split-grid {
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 44px;
+  }
+}

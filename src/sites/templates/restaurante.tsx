@@ -14,20 +14,62 @@ import {
 import type { SiteConfig } from '../types';
 import { construirVariaveisSite, type SiteTemplateProps } from './shared';
 
+/**
+ * Template Restaurante — nível premium (escuro quente + laranja brasa).
+ * Cardápio por categorias com fotos, carrinho calculado na hora e reserva
+ * de mesa no WhatsApp. Fotos de demonstração servidas do próprio app em
+ * /assets/templates/restaurante/, sem imagem externa. Números e depoimentos
+ * nascem desligados/vazios de propósito.
+ */
 export const RESTAURANTE_DEFAULT_CONFIG: SiteConfig = {
-  nomeNegocio: 'Sabor Premium',
-  heroSelo: 'Bem-vindo ao Sabor Premium',
+  nomeNegocio: 'Casa Brasa',
+  slogan: 'Cozinha contemporânea · Brasa e massas',
+  heroSelo: 'Cozinha contemporânea · Delivery e reservas',
   heroPalavraDestaque: 'única!',
   fraseDestaque:
-    'Pratos preparados na hora, ambiente acolhedor e pedido prático direto para a cozinha.',
+    'Carnes na brasa, massas frescas e pizzas de fermentação lenta, preparadas na hora. Peça pelo cardápio online ou reserve sua mesa.',
   sobre:
-    'Cozinha autoral com receitas artesanais, carnes nobres, massas frescas e pizzas assadas na hora. Escolha seus pratos pelo cardápio online ou reserve sua mesa para momentos especiais.',
-  corPrincipal: '#0D0909',
-  corDestaque: '#E11D2A',
+    'A Casa Brasa une o ritual da brasa com a delicadeza da cozinha contemporânea: cortes nobres grelhados no ponto certo, massas artesanais feitas na casa e pizzas assadas em forno quente. Ingredientes selecionados de fornecedores locais, ambiente acolhedor e um cardápio pensado para compartilhar bons momentos — no salão ou em casa, com delivery rápido e embalagem térmica.',
+  corPrincipal: '#150D08',
+  corDestaque: '#E86A17',
   tema: 'escuro',
   logo: null,
-  heroFoto: null,
-  galeria: [],
+  heroFoto: {
+    url: '/assets/templates/restaurante/hero.webp',
+    alt: 'Salão elegante do restaurante com mesas postas e iluminação quente',
+  },
+  galeria: [
+    {
+      id: 'rest-g1',
+      url: '/assets/templates/restaurante/galeria-1.webp',
+      alt: 'Salão amplo do restaurante com mesas e cozinha ao fundo',
+    },
+    {
+      id: 'rest-g2',
+      url: '/assets/templates/restaurante/galeria-2.webp',
+      alt: 'Chef flambando prato na cozinha profissional',
+    },
+    {
+      id: 'rest-g3',
+      url: '/assets/templates/restaurante/galeria-3.webp',
+      alt: 'Mesa posta com prato servido e taças de vinho',
+    },
+    {
+      id: 'rest-g4',
+      url: '/assets/templates/restaurante/galeria-4.webp',
+      alt: 'Taça de vinho tinto ao lado de uvas frescas',
+    },
+    {
+      id: 'rest-g5',
+      url: '/assets/templates/restaurante/galeria-5.webp',
+      alt: 'Pizza artesanal saindo do forno a lenha',
+    },
+    {
+      id: 'rest-g6',
+      url: '/assets/templates/restaurante/galeria-6.webp',
+      alt: 'Especiarias e ingredientes frescos selecionados pela cozinha',
+    },
+  ],
   secoes: {
     destaques: true,
     servicos: true,
@@ -46,8 +88,8 @@ export const RESTAURANTE_DEFAULT_CONFIG: SiteConfig = {
     {
       id: 'rest-d1',
       ativo: true,
-      titulo: 'Entrega na Região',
-      subtitulo: 'Embalagem térmica para chegar quentinho',
+      titulo: 'Delivery na Região',
+      subtitulo: 'Embalagem térmica para chegar quentinho e no ponto',
       icone: 'truck',
     },
     {
@@ -76,12 +118,23 @@ export const RESTAURANTE_DEFAULT_CONFIG: SiteConfig = {
   depoimentos: [],
   restaurante: {
     taxaEntrega: 10,
-    categorias: ['Carnes', 'Massas', 'Pizzas', 'Bebidas', 'Sobremesas'],
+    categorias: ['Entradas', 'Carnes', 'Massas', 'Pizzas', 'Bebidas', 'Sobremesas'],
     formasPagamento: ['Pix', 'Cartão na entrega', 'Dinheiro'],
     tempoEstimado: '30 a 45 min',
     permitirReservaMesa: true,
   },
   servicos: [
+    {
+      id: 'rest-9',
+      nome: 'Bruschetta da Casa',
+      descricao: 'Pão artesanal tostado com tomates confitados, manjericão fresco e azeite trufado.',
+      preco: 34.9,
+      duracao_min: 15,
+      categoria: 'Entradas',
+      esgotado: false,
+      foto: '/assets/templates/restaurante/prato-7.webp',
+      fotoAlt: 'Bruschettas com tomates e ervas frescas em tábua de madeira',
+    },
     {
       id: 'rest-1',
       nome: 'Picanha Premium',
@@ -91,6 +144,8 @@ export const RESTAURANTE_DEFAULT_CONFIG: SiteConfig = {
       categoria: 'Carnes',
       destaque: true,
       esgotado: false,
+      foto: '/assets/templates/restaurante/prato-1.webp',
+      fotoAlt: 'Picanha grelhada fatiada servida em tábua de madeira',
     },
     {
       id: 'rest-2',
@@ -101,6 +156,8 @@ export const RESTAURANTE_DEFAULT_CONFIG: SiteConfig = {
       categoria: 'Carnes',
       destaque: true,
       esgotado: false,
+      foto: '/assets/templates/restaurante/prato-2.webp',
+      fotoAlt: 'Salmão grelhado empratado com legumes e limão',
     },
     {
       id: 'rest-3',
@@ -111,6 +168,8 @@ export const RESTAURANTE_DEFAULT_CONFIG: SiteConfig = {
       categoria: 'Massas',
       destaque: true,
       esgotado: false,
+      foto: '/assets/templates/restaurante/prato-3.webp',
+      fotoAlt: 'Parmegiana gratinada com molho de tomates em prato rústico',
     },
     {
       id: 'rest-4',
@@ -121,6 +180,19 @@ export const RESTAURANTE_DEFAULT_CONFIG: SiteConfig = {
       categoria: 'Massas',
       destaque: true,
       esgotado: false,
+      foto: '/assets/templates/restaurante/prato-4.webp',
+      fotoAlt: 'Risoto cremoso servido com torradas douradas',
+    },
+    {
+      id: 'rest-8',
+      nome: 'Tagliatelle ao Mar',
+      descricao: 'Massa fresca da casa com frutos do mar, tomates cereja e ervas frescas.',
+      preco: 72.9,
+      duracao_min: 30,
+      categoria: 'Massas',
+      esgotado: false,
+      foto: '/assets/templates/restaurante/prato-6.webp',
+      fotoAlt: 'Tagliatelle com frutos do mar e limão em prato artesanal',
     },
     {
       id: 'rest-5',
@@ -131,6 +203,8 @@ export const RESTAURANTE_DEFAULT_CONFIG: SiteConfig = {
       categoria: 'Pizzas',
       destaque: false,
       esgotado: false,
+      foto: '/assets/templates/restaurante/prato-5.webp',
+      fotoAlt: 'Fatia de pizza sendo levantada com queijo derretido',
     },
     {
       id: 'rest-6',
@@ -141,6 +215,8 @@ export const RESTAURANTE_DEFAULT_CONFIG: SiteConfig = {
       categoria: 'Bebidas',
       destaque: false,
       esgotado: false,
+      foto: '/assets/templates/restaurante/prato-9.webp',
+      fotoAlt: 'Bebida gelada servida em copo com gelo e ervas',
     },
     {
       id: 'rest-7',
@@ -151,6 +227,8 @@ export const RESTAURANTE_DEFAULT_CONFIG: SiteConfig = {
       categoria: 'Sobremesas',
       destaque: false,
       esgotado: false,
+      foto: '/assets/templates/restaurante/prato-8.webp',
+      fotoAlt: 'Sobremesa de chocolate com sorvete e calda dourada',
     },
   ],
   horarios: [
@@ -162,11 +240,11 @@ export const RESTAURANTE_DEFAULT_CONFIG: SiteConfig = {
     { dia: 'Sábado', aberto: true, abre: '12:00', fecha: '23:30' },
     { dia: 'Domingo', aberto: true, abre: '12:00', fecha: '17:00' },
   ],
-  whatsapp: '5531966665555',
+  whatsapp: '5531999999999',
   mensagemWhatsapp: 'Olá! Gostaria de reservar uma mesa ou consultar o cardápio de hoje.',
   endereco: 'Rua Marília de Dirceu, 226 — Lourdes, Belo Horizonte - MG',
   linkMapa: 'https://maps.google.com/?q=Rua+Marilia+de+Dirceu,+226,+Belo+Horizonte+-+MG',
-  instagram: 'https://instagram.com/saborpremiumgrill',
+  instagram: 'https://instagram.com/casabrasa.cozinha',
   agenda: {
     ...AGENDA_CONFIG_PADRAO,
     ativa: false,
@@ -234,7 +312,7 @@ export function RestauranteTemplate({
           modelo="restaurante"
           sectionId="destaques-cardapio"
           titulo="Pratos em Destaque"
-          subtitulo="Escolhas da casa preparadas na hora para você."
+          subtitulo="As escolhas da casa, preparadas na hora para você."
           apenasDestaques={true}
           acaoHref="#cardapio"
           acaoLabel="Ver Cardápio"
@@ -250,7 +328,7 @@ export function RestauranteTemplate({
         <SiteGaleriaCarousel
           config={config}
           titulo="Galeria da Casa"
-          subtitulo="Nossos pratos, ambiente e momentos à mesa."
+          subtitulo="Nossos pratos, o ambiente e os momentos à mesa."
         />
 
         <SiteNumeros config={config} />
@@ -273,33 +351,56 @@ export function RestauranteThumbnail() {
     <svg viewBox="0 0 320 180" className="h-full w-full" aria-hidden="true">
       <defs>
         <linearGradient id="thumbRestBg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#0d0909" />
-          <stop offset="100%" stopColor="#260c0e" />
+          <stop offset="0%" stopColor="#140b06" />
+          <stop offset="55%" stopColor="#241209" />
+          <stop offset="100%" stopColor="#3a1c0a" />
         </linearGradient>
+        <linearGradient id="thumbBrasa" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#fbbf24" />
+          <stop offset="55%" stopColor="#e86a17" />
+          <stop offset="100%" stopColor="#c2410c" />
+        </linearGradient>
+        <radialGradient id="thumbRestGlow" cx="0.78" cy="0.3" r="0.55">
+          <stop offset="0%" stopColor="#e86a17" stopOpacity="0.4" />
+          <stop offset="100%" stopColor="#e86a17" stopOpacity="0" />
+        </radialGradient>
       </defs>
+
       <rect width="320" height="180" fill="url(#thumbRestBg)" />
-      <circle cx="256" cy="84" r="68" fill="#e11d2a" opacity="0.22" />
-      <rect x="14" y="14" width="292" height="20" rx="5" fill="#090606" opacity="0.82" />
-      <rect x="24" y="21" width="52" height="6" rx="3" fill="#fecaca" />
-      <rect x="246" y="18" width="50" height="12" rx="4" fill="#e11d2a" />
+      <rect width="320" height="180" fill="url(#thumbRestGlow)" />
+      <rect x="6" y="6" width="308" height="168" rx="10" fill="none" stroke="#e86a17" strokeOpacity="0.38" />
 
-      <rect x="22" y="44" width="84" height="10" rx="5" fill="#e11d2a" opacity="0.35" />
-      <rect x="22" y="60" width="124" height="11" rx="4" fill="#ffffff" />
-      <rect x="22" y="76" width="86" height="11" rx="4" fill="#f87171" />
-      <rect x="22" y="95" width="132" height="5" rx="2.5" fill="#a8a29e" opacity="0.7" />
-      <rect x="22" y="110" width="66" height="18" rx="6" fill="#e11d2a" />
-      <rect x="94" y="110" width="66" height="18" rx="6" fill="#271919" stroke="#ffffff" strokeOpacity="0.2" />
+      {/* topo / marca com cloche */}
+      <g transform="translate(16, 14)" fill="none" stroke="#fbbf24" strokeWidth="2.2" strokeLinejoin="round">
+        <path d="M6 16 C3.5 16 2 13.5 3 11 C4 8.5 6.5 7.5 8.5 8.5 C10.5 4.5 19.5 4.5 21.5 8.5 C23.5 7.5 26 8.5 27 11 C28 13.5 26.5 16 24 16 V21 H6 Z" />
+        <rect x="6" y="23" width="18" height="3" rx="1.5" fill="#fbbf24" stroke="none" />
+      </g>
+      <rect x="52" y="22" width="66" height="7" rx="3.5" fill="#fdf3e7" opacity="0.94" />
+      <rect x="52" y="33" width="44" height="4" rx="2" fill="#e8cdb2" opacity="0.7" />
+      <rect x="238" y="20" width="58" height="16" rx="8" fill="url(#thumbBrasa)" />
+      <rect x="252" y="26" width="30" height="4" rx="2" fill="#2a1202" opacity="0.82" />
 
-      <g transform="translate(212, 54)">
-        <circle cx="42" cy="40" r="34" fill="#2a1616" stroke="#e11d2a" strokeWidth="3" />
-        <circle cx="42" cy="40" r="22" fill="#180d0d" stroke="#fca5a5" strokeWidth="1.5" />
-        <circle cx="42" cy="40" r="8" fill="#e11d2a" />
+      {/* título editorial */}
+      <rect x="22" y="58" width="152" height="13" rx="4" fill="#fdf3e7" />
+      <rect x="22" y="77" width="92" height="13" rx="4" fill="url(#thumbBrasa)" />
+      <rect x="22" y="99" width="140" height="5" rx="2.5" fill="#e8cdb2" opacity="0.72" />
+      <rect x="22" y="109" width="112" height="5" rx="2.5" fill="#e8cdb2" opacity="0.52" />
+      <rect x="22" y="124" width="88" height="20" rx="10" fill="url(#thumbBrasa)" />
+      <rect x="118" y="124" width="72" height="20" rx="10" fill="none" stroke="#e86a17" strokeOpacity="0.6" />
+
+      {/* prato à direita */}
+      <g transform="translate(214, 50)">
+        <circle cx="42" cy="42" r="38" fill="#1d120b" stroke="#e86a17" strokeOpacity="0.55" strokeWidth="2" />
+        <circle cx="42" cy="42" r="27" fill="#2a1a10" stroke="#fbbf24" strokeOpacity="0.5" strokeWidth="1.6" />
+        <path d="M30 48 C34 38 50 38 54 48 C50 54 34 54 30 48 Z" fill="url(#thumbBrasa)" opacity="0.9" />
+        <circle cx="42" cy="34" r="3.4" fill="#fbbf24" />
+        <path d="M8 18 V66 M76 18 V66" stroke="#e8cdb2" strokeWidth="2.4" strokeLinecap="round" opacity="0.75" />
       </g>
 
-      <rect x="22" y="140" width="64" height="24" rx="6" fill="#1b1111" stroke="#e11d2a" strokeOpacity="0.35" />
-      <rect x="92" y="140" width="64" height="24" rx="6" fill="#1b1111" stroke="#e11d2a" strokeOpacity="0.35" />
-      <rect x="162" y="140" width="64" height="24" rx="6" fill="#1b1111" stroke="#e11d2a" strokeOpacity="0.35" />
-      <rect x="232" y="140" width="64" height="24" rx="6" fill="#1b1111" stroke="#e11d2a" strokeOpacity="0.35" />
+      {/* cartões de prato */}
+      <rect x="22" y="154" width="84" height="14" rx="5" fill="#1d120b" stroke="#e86a17" strokeOpacity="0.36" />
+      <rect x="114" y="154" width="84" height="14" rx="5" fill="#1d120b" stroke="#e86a17" strokeOpacity="0.36" />
+      <rect x="206" y="154" width="84" height="14" rx="5" fill="#1d120b" stroke="#e86a17" strokeOpacity="0.36" />
     </svg>
   );
 }

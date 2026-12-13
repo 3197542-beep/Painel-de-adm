@@ -77,11 +77,11 @@ export const TEMPLATES_LISTA: TemplateRegistro[] = [
   },
   {
     id: 'restaurante',
-    version: 2,
+    version: 3,
     nome: 'Restaurante',
     categoria: 'Gastronomia',
     descricao:
-      'Cardápio por categorias com fotos, carrinho de pedido calculado na hora e reserva de mesa no WhatsApp.',
+      'Premium escuro quente e brasa: foto de capa, pratos com fotos, cardápio por categorias com carrinho calculado na hora e reserva de mesa no WhatsApp.',
     labelItens: 'Pratos do cardápio',
     palavrasChave: [
       'restaurante',
