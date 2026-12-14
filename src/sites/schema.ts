@@ -21,6 +21,14 @@ export const TEMPLATE_IDS: readonly TemplateId[] = [
   'academia',
   'loja-virtual',
   'imobiliaria',
+  'petshop',
+  'oficina',
+  'confeitaria',
+  'floricultura',
+  'estetica-automotiva',
+  'servicos-residenciais',
+  'limpeza',
+  'fotografo',
 ] as const;
 
 export const RESERVED_SLUGS = new Set([
