@@ -40,7 +40,7 @@ VITE_SUPABASE_ANON_KEY=sua-chave-anon-publica
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
 3. O arquivo `vercel.json` já aplica cabeçalhos de segurança (`Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security`) e rewrite SPA.
-4. Caso a Vercel execute instalação estrita de peer dependencies, mantenha `package-lock.json` commitado (para uso de `npm ci`) ou utilize `bun install`.
+4. Caso a Vercel execute instalação estrita de peer dependencies, mantenha `package-lock.json` commitado e use o Install Command `npm install --legacy-peer-deps` (conflito conhecido esbuild x vite). Lockfile único: só `package-lock.json`.
 
 ## Checklist obrigatório pós-deploy (Supabase + Vercel + GitHub)
 
