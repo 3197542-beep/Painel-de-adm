@@ -94,8 +94,60 @@ function sanitizarAdicionais(
       id: a.id.trim().slice(0, 60),
       nome: a.nome.trim().slice(0, 60),
       preco: Math.round(a.preco * 100) / 100,
+      ...(typeof a.maxQuantidade === 'number' && a.maxQuantidade >= 1
+        ? { maxQuantidade: Math.min(20, Math.trunc(a.maxQuantidade)) }
+        : {}),
     }));
   return limpos.length > 0 ? limpos : undefined;
+}
+
+/** Preserva os grupos de escolha (obrigatórios/opcionais) ao reconstruir os itens. */
+function sanitizarGruposEscolha(
+  grupos: SiteServicoItem['gruposEscolha'],
+): SiteServicoItem['gruposEscolha'] {
+  if (!grupos || grupos.length === 0) return undefined;
+  const limpos = grupos
+    .filter((g) => g && g.id?.trim() && g.titulo?.trim() && Array.isArray(g.opcoes))
+    .slice(0, 6)
+    .map((g) => ({
+      id: g.id.trim().slice(0, 60),
+      titulo: g.titulo.trim().slice(0, 80),
+      obrigatorio: Boolean(g.obrigatorio),
+      ...(typeof g.minEscolhas === 'number'
+        ? { minEscolhas: Math.max(0, Math.min(12, Math.trunc(g.minEscolhas))) }
+        : {}),
+      ...(typeof g.maxEscolhas === 'number'
+        ? { maxEscolhas: Math.max(1, Math.min(12, Math.trunc(g.maxEscolhas))) }
+        : {}),
+      opcoes: g.opcoes
+        .filter((o) => o && o.id?.trim() && o.nome?.trim())
+        .slice(0, 12)
+        .map((o) => ({
+          id: o.id.trim().slice(0, 60),
+          nome: o.nome.trim().slice(0, 80),
+          precoExtra:
+            typeof o.precoExtra === 'number' && Number.isFinite(o.precoExtra) && o.precoExtra > 0
+              ? Math.round(o.precoExtra * 100) / 100
+              : 0,
+        })),
+    }))
+    .filter((g) => g.opcoes.length > 0);
+  return limpos.length > 0 ? limpos : undefined;
+}
+
+/** Preço promocional válido (menor que o preço cheio) ou undefined. */
+function sanitizarPrecoPromocional(s: SiteServicoItem): number | undefined {
+  const promo = s.precoPromocional;
+  if (
+    typeof promo === 'number' &&
+    Number.isFinite(promo) &&
+    promo >= 0 &&
+    typeof s.preco === 'number' &&
+    promo < s.preco
+  ) {
+    return Math.round(promo * 100) / 100;
+  }
+  return undefined;
 }
 
 function formatarTelefoneMask(valor: string): string {
@@ -124,7 +176,7 @@ function construirConfigParaPreview(draft: SiteConfig, fallbackTemplate: Templat
 
   const servicosLimpos: SiteServicoItem[] = draft.servicos
     .filter((s) => s.nome.trim().length > 0)
-    .slice(0, 12)
+    .slice(0, 24)
     .map((s, idx) => ({
       id: s.id || `item-${idx + 1}`,
       nome: s.nome.trim().slice(0, 100),
@@ -141,7 +193,12 @@ function construirConfigParaPreview(draft: SiteConfig, fallbackTemplate: Templat
       destaque: Boolean(s.destaque),
       foto: s.foto || undefined,
       fotoAlt: s.foto ? (s.fotoAlt?.trim() || s.nome.trim() || 'Foto do item').slice(0, 140) : undefined,
+      precoPromocional: sanitizarPrecoPromocional(s),
       adicionais: sanitizarAdicionais(s.adicionais),
+      ...(typeof s.adicionaisLimite === 'number' && s.adicionaisLimite >= 1
+        ? { adicionaisLimite: Math.min(50, Math.trunc(s.adicionaisLimite)) }
+        : {}),
+      gruposEscolha: sanitizarGruposEscolha(s.gruposEscolha),
     }));
 
   const candidato: SiteConfig = {
@@ -354,7 +411,7 @@ export function GeradorCriarSitePage({ onAddCliente }: GeradorCriarSitePageProps
 
   const addServico = () => {
     setConfig((prev) => {
-      if (prev.servicos.length >= 12) return prev;
+      if (prev.servicos.length >= 24) return prev;
       return {
         ...prev,
         servicos: [
@@ -501,7 +558,12 @@ export function GeradorCriarSitePage({ onAddCliente }: GeradorCriarSitePageProps
       destaque: Boolean(s.destaque),
       foto: s.foto || undefined,
       fotoAlt: s.foto ? (s.fotoAlt?.trim() || s.nome.trim() || 'Foto do item').slice(0, 140) : undefined,
+      precoPromocional: sanitizarPrecoPromocional(s),
       adicionais: sanitizarAdicionais(s.adicionais),
+      ...(typeof s.adicionaisLimite === 'number' && s.adicionaisLimite >= 1
+        ? { adicionaisLimite: Math.min(50, Math.trunc(s.adicionaisLimite)) }
+        : {}),
+      gruposEscolha: sanitizarGruposEscolha(s.gruposEscolha),
     }));
 
     const candidato: SiteConfig = {
@@ -1654,7 +1716,7 @@ export function GeradorCriarSitePage({ onAddCliente }: GeradorCriarSitePageProps
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                      {templateAtual.labelItens} ({config.servicos.length}/12)
+                      {templateAtual.labelItens} ({config.servicos.length}/24)
                     </h3>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
                       Deixe o preço em branco para exibir &ldquo;Sob consulta&rdquo;.
@@ -1662,7 +1724,7 @@ export function GeradorCriarSitePage({ onAddCliente }: GeradorCriarSitePageProps
                   </div>
                   <button
                     type="button"
-                    disabled={config.servicos.length >= 12}
+                    disabled={config.servicos.length >= 24}
                     onClick={addServico}
                     className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-500 disabled:opacity-40"
                   >

@@ -64,14 +64,40 @@ export interface SiteRestauranteConfig {
   taxaEntrega: number;
   categorias: string[];
   formasPagamento: string[];
+  /** Tempo médio de entrega exibido no topo do cardápio (ex.: "30 a 50 min"). */
   tempoEstimado: string;
   permitirReservaMesa: boolean;
+  /** Pedido mínimo (subtotal) para entrega; 0/ausente = sem mínimo. */
+  pedidoMinimo?: number;
 }
 
 export interface SiteAdicionalItem {
   id: string;
   nome: string;
   preco: number;
+  /** Quantidade máxima deste adicional por item (contador - / +). Padrão: 10. */
+  maxQuantidade?: number;
+}
+
+export interface SiteGrupoEscolhaOpcao {
+  id: string;
+  nome: string;
+  /** Valor somado ao item quando a opção é escolhida. Padrão: 0 (inclusa). */
+  precoExtra?: number;
+}
+
+/**
+ * Grupo de escolha do item (ex.: tamanho, batata do combo, bebida).
+ * Obrigatório = precisa escolher pelo menos `minEscolhas` (padrão 1)
+ * antes de adicionar ao pedido. `maxEscolhas` 1 = escolha única (radio).
+ */
+export interface SiteGrupoEscolha {
+  id: string;
+  titulo: string;
+  obrigatorio?: boolean;
+  minEscolhas?: number;
+  maxEscolhas?: number;
+  opcoes: SiteGrupoEscolhaOpcao[];
 }
 
 export interface SiteServicoItem {
@@ -87,8 +113,17 @@ export interface SiteServicoItem {
   destaque?: boolean;
   foto?: string;
   fotoAlt?: string;
-  /** Complementos liga/desliga do item (cardápio de lanchonete/restaurante). */
+  /**
+   * Preço promocional cobrado no pedido. Quando válido e menor que
+   * `preco`, o cardápio mostra `preco` riscado e o badge de desconto.
+   */
+  precoPromocional?: number | null;
+  /** Complementos pagos do item, com contador de quantidade. */
   adicionais?: SiteAdicionalItem[];
+  /** Limite total de unidades de adicionais por item. Ausente = sem limite. */
+  adicionaisLimite?: number;
+  /** Grupos de escolha (obrigatórios ou opcionais) do item. */
+  gruposEscolha?: SiteGrupoEscolha[];
 }
 
 export interface SiteHorarioItem {
@@ -307,6 +342,12 @@ export interface HorarioLivreSlot {
 export interface CarrinhoItemArmazenado {
   id: string;
   quantidade: number;
-  /** Ids dos adicionais escolhidos; a linha do carrinho é item + adicionais. */
+  /** Legado: ids dos adicionais escolhidos (1 unidade cada). */
   adicionais?: string[];
+  /** Adicionais escolhidos com quantidade: adicionalId -> unidades. */
+  adicionaisQtd?: Record<string, number>;
+  /** Escolhas dos grupos: grupoId -> ids das opções escolhidas. */
+  escolhas?: Record<string, string[]>;
+  /** Observação livre do item (ex.: "sem cebola"). */
+  observacao?: string;
 }

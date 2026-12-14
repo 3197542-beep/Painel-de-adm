@@ -9,7 +9,7 @@ import {
 import { SiteConfigSchema, clonarConfig } from '../../sites/schema';
 import { clonarDefaultConfig } from '../../sites/templates';
 
-describe('carrinho da lanchonete — adicionais liga/desliga', () => {
+describe('carrinho da lanchonete — adicionais com quantidade', () => {
   const cfg = clonarDefaultConfig('restaurante');
 
   beforeEach(() => {
@@ -89,14 +89,20 @@ describe('carrinho da lanchonete — adicionais liga/desliga', () => {
     const lidos = lerCarrinhoSite('lanche-teste');
     expect(lidos).toHaveLength(2);
     expect(lidos[0].quantidade).toBe(3);
-    expect(lidos[0].adicionais).toEqual(['adic-ovo', 'adic-queijo']);
+    // Legado liga/desliga é convertido para adicionais com quantidade
+    expect(lidos[0].adicionaisQtd).toEqual({ 'adic-ovo': 1, 'adic-queijo': 1 });
     expect(lidos[1].quantidade).toBe(1);
   });
 
   it('monta mensagem de pedido organizada para entrega e retirada', () => {
     const resumo = calcularTotaisCarrinho(
       [
-        { id: 'pizza-calabresa', quantidade: 1, adicionais: ['adic-borda'] },
+        {
+          id: 'pizza-calabresa',
+          quantidade: 1,
+          adicionais: ['adic-borda'],
+          escolhas: { 'grupo-tamanho': ['tamanho-grande'] },
+        },
         { id: 'bebida-milkshake', quantidade: 2 },
       ],
       cfg.servicos,
@@ -151,5 +157,125 @@ describe('carrinho da lanchonete — adicionais liga/desliga', () => {
 
     const antigo = clonarDefaultConfig('barbearia');
     expect(SiteConfigSchema.safeParse(antigo).success).toBe(true);
+  });
+});
+
+describe('carrinho da lanchonete — combos, obrigatórios, desconto e mínimo', () => {
+  const cfg = clonarDefaultConfig('restaurante');
+  const comboCompleto = {
+    id: 'combo-smash',
+    quantidade: 1,
+    adicionaisQtd: { 'adic-bacon': 2 },
+    escolhas: {
+      'grupo-batata': ['batata-200'],
+      'grupo-bebida': ['suco-laranja'],
+    },
+    observacao: 'Sem cebola',
+  };
+
+  it('cobra preço promocional, soma escolhas/adicionais com quantidade e calcula desconto', () => {
+    const resumo = calcularTotaisCarrinho([comboCompleto], cfg.servicos, 8, 'entrega', {
+      pedidoMinimo: 20,
+    });
+    // Promo 29,90 + batata 200g 6,00 + suco 3,00 + 2x bacon 4,00 = 46,90
+    expect(resumo.itens).toHaveLength(1);
+    expect(resumo.itens[0].precoUnitario).toBe(46.9);
+    expect(resumo.itens[0].desconto).toBe(10);
+    expect(resumo.descontoTotal).toBe(10);
+    expect(resumo.subtotal).toBe(46.9);
+    expect(resumo.total).toBe(54.9);
+    expect(resumo.abaixoDoMinimo).toBe(false);
+    expect(resumo.itens[0].adicionais[0]).toMatchObject({ id: 'adic-bacon', quantidade: 2 });
+    expect(resumo.itens[0].escolhas.map((e) => e.grupoTitulo)).toEqual([
+      'Escolha sua batata frita',
+      'Escolha seu refrigerante',
+    ]);
+  });
+
+  it('grupo obrigatório sem escolha bloqueia a linha (não vende item incompleto)', () => {
+    const semBebida = {
+      ...comboCompleto,
+      escolhas: { 'grupo-batata': ['batata-100'] },
+    };
+    const resumo = calcularTotaisCarrinho([semBebida], cfg.servicos, 8, 'entrega');
+    expect(resumo.itens).toHaveLength(0);
+    expect(resumo.total).toBe(0);
+
+    const escolhaFantasma = {
+      ...comboCompleto,
+      escolhas: { 'grupo-batata': ['batata-100'], 'grupo-bebida': ['refri-fantasma'] },
+    };
+    expect(calcularTotaisCarrinho([escolhaFantasma], cfg.servicos, 8, 'entrega').itens).toHaveLength(0);
+  });
+
+  it('limita adicionais pelo máximo de cada um e pelo limite do item', () => {
+    const resumo = calcularTotaisCarrinho(
+      [
+        {
+          id: 'lanche-smash',
+          quantidade: 1,
+          adicionaisQtd: { 'adic-queijo': 10, 'adic-bacon': 10, 'adic-ovo': 10, 'adic-molho': 10 },
+        },
+      ],
+      cfg.servicos,
+      8,
+      'retirada',
+    );
+    // Limite do item = 6 unidades, na ordem do config: queijo 3 + bacon 3
+    const porId = Object.fromEntries(resumo.itens[0].adicionais.map((a) => [a.id, a.quantidade]));
+    expect(porId).toEqual({ 'adic-queijo': 3, 'adic-bacon': 3 });
+    expect(resumo.itens[0].precoUnitario).toBe(24.9 + 3 * 3 + 3 * 4);
+  });
+
+  it('pedido mínimo bloqueia entrega abaixo do valor e libera na retirada', () => {
+    const soRefri = [{ id: 'bebida-refri', quantidade: 1 }];
+    const entrega = calcularTotaisCarrinho(soRefri, cfg.servicos, 8, 'entrega', {
+      pedidoMinimo: 20,
+    });
+    expect(entrega.abaixoDoMinimo).toBe(true);
+    expect(entrega.faltaParaMinimo).toBe(13);
+
+    const retirada = calcularTotaisCarrinho(soRefri, cfg.servicos, 8, 'retirada', {
+      pedidoMinimo: 20,
+    });
+    expect(retirada.abaixoDoMinimo).toBe(false);
+    expect(retirada.faltaParaMinimo).toBe(0);
+  });
+
+  it('monta mensagem completa: escolhas, adicionais com qtd, observação e economia', () => {
+    const resumo = calcularTotaisCarrinho([comboCompleto], cfg.servicos, 8, 'entrega', {
+      pedidoMinimo: 20,
+    });
+    const msg = montarMensagemPedidoWhatsapp({
+      nomeRestaurante: 'Brasa Burger',
+      resumo,
+      nomeCliente: 'Maria',
+      tipo: 'entrega',
+      endereco: 'Rua A, 123 — Centro',
+      formaPagamento: 'Pix',
+    });
+    expect(msg).toContain('1x Combo Smash da Casa — R$ 46,90');
+    expect(msg).toContain('- Escolha sua batata frita: Batata frita 200g (+ R$ 6,00)');
+    expect(msg).toContain('- Escolha seu refrigerante: Suco natural de laranja 400ml (+ R$ 3,00)');
+    expect(msg).toContain('+ 2x Bacon crocante (R$ 4,00 cada)');
+    expect(msg).toContain('Obs.: Sem cebola');
+    expect(msg).toContain('Você economizou: R$ 10,00');
+    expect(msg).toContain('Total: R$ 54,90');
+  });
+
+  it('schema preserva grupos/promoção/limites e clone é independente', () => {
+    const parsed = SiteConfigSchema.parse(clonarDefaultConfig('restaurante'));
+    const combo = parsed.servicos.find((s) => s.id === 'combo-smash');
+    expect(combo?.precoPromocional).toBe(29.9);
+    expect(combo?.adicionaisLimite).toBe(6);
+    expect(combo?.gruposEscolha?.map((g) => g.id)).toEqual(['grupo-batata', 'grupo-bebida']);
+    expect(combo?.gruposEscolha?.[0].opcoes[1].precoExtra).toBe(6);
+    expect(parsed.restaurante?.pedidoMinimo).toBe(20);
+    expect(parsed.servicos.length).toBeGreaterThan(12);
+
+    const clone = clonarConfig(cfg);
+    const comboClone = clone.servicos.find((s) => s.id === 'combo-smash');
+    comboClone!.gruposEscolha![0].opcoes[0].nome = 'Mudou';
+    expect(cfg.servicos.find((s) => s.id === 'combo-smash')?.gruposEscolha?.[0].opcoes[0].nome).not.toBe('Mudou');
   });
 });

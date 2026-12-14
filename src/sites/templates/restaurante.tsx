@@ -11,33 +11,75 @@ import {
   SiteSobreHorariosContatoRodape,
   usarCarrinhoRestaurante,
 } from '../sections';
-import type { SiteAdicionalItem, SiteConfig } from '../types';
+import type { SiteAdicionalItem, SiteConfig, SiteGrupoEscolha } from '../types';
 import { construirVariaveisSite, type SiteTemplateProps } from './shared';
 
 /**
  * Template Restaurante/Lanchonete — escuro neutro + laranja contido.
- * Cardápio por categorias com fotos, produto com adicionais liga/desliga,
- * carrinho calculado na hora e pedido montado no WhatsApp (entrega ou
- * retirada). Fotos de demonstração servidas do próprio app em
+ * Cardápio estilo app de delivery: busca, infos da loja (aberto/fechado,
+ * tempo, taxa, pedido mínimo), abas fixas por categoria com scrollspy,
+ * lista compacta com promoção, montagem do item (escolhas obrigatórias,
+ * adicionais com contador e limite, observação) e pedido no WhatsApp. Fotos de demonstração servidas do próprio app em
  * /assets/templates/restaurante/, sem imagem externa. Números e depoimentos
  * nascem desligados/vazios de propósito.
  */
 const ADICIONAIS_LANCHE: SiteAdicionalItem[] = [
-  { id: 'adic-queijo', nome: 'Queijo extra', preco: 3 },
-  { id: 'adic-bacon', nome: 'Bacon crocante', preco: 4 },
-  { id: 'adic-ovo', nome: 'Ovo', preco: 2.5 },
-  { id: 'adic-molho', nome: 'Molho da casa', preco: 2 },
+  { id: 'adic-queijo', nome: 'Queijo extra', preco: 3, maxQuantidade: 3 },
+  { id: 'adic-bacon', nome: 'Bacon crocante', preco: 4, maxQuantidade: 3 },
+  { id: 'adic-ovo', nome: 'Ovo', preco: 2.5, maxQuantidade: 2 },
+  { id: 'adic-molho', nome: 'Molho da casa', preco: 2, maxQuantidade: 2 },
 ];
 
 const ADICIONAIS_PIZZA: SiteAdicionalItem[] = [
-  { id: 'adic-borda', nome: 'Borda recheada de catupiry', preco: 8 },
-  { id: 'adic-queijo-pizza', nome: 'Queijo extra', preco: 6 },
+  { id: 'adic-borda', nome: 'Borda recheada de catupiry', preco: 8, maxQuantidade: 1 },
+  { id: 'adic-queijo-pizza', nome: 'Queijo extra', preco: 6, maxQuantidade: 2 },
 ];
 
 const ADICIONAIS_PORCAO: SiteAdicionalItem[] = [
-  { id: 'adic-cheddar', nome: 'Cheddar extra', preco: 5 },
-  { id: 'adic-bacon-porcao', nome: 'Bacon extra', preco: 5 },
-  { id: 'adic-molho-porcao', nome: 'Molho da casa', preco: 2 },
+  { id: 'adic-cheddar', nome: 'Cheddar extra', preco: 5, maxQuantidade: 2 },
+  { id: 'adic-bacon-porcao', nome: 'Bacon extra', preco: 5, maxQuantidade: 2 },
+  { id: 'adic-molho-porcao', nome: 'Molho da casa', preco: 2, maxQuantidade: 2 },
+];
+
+/** Escolhas obrigatórias dos combos: batata e bebida inclusas. */
+const GRUPOS_COMBO: SiteGrupoEscolha[] = [
+  {
+    id: 'grupo-batata',
+    titulo: 'Escolha sua batata frita',
+    obrigatorio: true,
+    minEscolhas: 1,
+    maxEscolhas: 1,
+    opcoes: [
+      { id: 'batata-100', nome: 'Batata frita 100g', precoExtra: 0 },
+      { id: 'batata-200', nome: 'Batata frita 200g', precoExtra: 6 },
+    ],
+  },
+  {
+    id: 'grupo-bebida',
+    titulo: 'Escolha seu refrigerante',
+    obrigatorio: true,
+    minEscolhas: 1,
+    maxEscolhas: 1,
+    opcoes: [
+      { id: 'refri-cola', nome: 'Refrigerante de cola lata 350ml', precoExtra: 0 },
+      { id: 'refri-guarana', nome: 'Refrigerante de guaraná lata 350ml', precoExtra: 0 },
+      { id: 'suco-laranja', nome: 'Suco natural de laranja 400ml', precoExtra: 3 },
+    ],
+  },
+];
+
+const GRUPO_TAMANHO_PIZZA: SiteGrupoEscolha[] = [
+  {
+    id: 'grupo-tamanho',
+    titulo: 'Escolha o tamanho',
+    obrigatorio: true,
+    minEscolhas: 1,
+    maxEscolhas: 1,
+    opcoes: [
+      { id: 'tamanho-grande', nome: 'Grande (8 fatias)', precoExtra: 0 },
+      { id: 'tamanho-familia', nome: 'Família (12 fatias)', precoExtra: 15 },
+    ],
+  },
 ];
 
 export const RESTAURANTE_DEFAULT_CONFIG: SiteConfig = {
@@ -137,10 +179,11 @@ export const RESTAURANTE_DEFAULT_CONFIG: SiteConfig = {
   depoimentos: [],
   restaurante: {
     taxaEntrega: 8,
-    categorias: ['Lanches', 'Pizzas', 'Porções', 'Bebidas', 'Sobremesas'],
+    categorias: ['Combos', 'Lanches', 'Pizzas', 'Porções', 'Bebidas', 'Sobremesas'],
     formasPagamento: ['Pix', 'Cartão na entrega', 'Dinheiro'],
     tempoEstimado: '30 a 50 min',
     permitirReservaMesa: false,
+    pedidoMinimo: 20,
   },
   servicos: [
     {
@@ -155,6 +198,7 @@ export const RESTAURANTE_DEFAULT_CONFIG: SiteConfig = {
       foto: '/assets/templates/restaurante/lanche-smash.webp',
       fotoAlt: 'Burger smash com queijo derretido e bacon em fundo escuro',
       adicionais: ADICIONAIS_LANCHE,
+      adicionaisLimite: 6,
     },
     {
       id: 'lanche-bacon',
@@ -168,6 +212,7 @@ export const RESTAURANTE_DEFAULT_CONFIG: SiteConfig = {
       foto: '/assets/templates/restaurante/lanche-bacon.webp',
       fotoAlt: 'Burger com bacon, queijo e fritas em fundo escuro',
       adicionais: ADICIONAIS_LANCHE,
+      adicionaisLimite: 6,
     },
     {
       id: 'lanche-frango',
@@ -181,6 +226,7 @@ export const RESTAURANTE_DEFAULT_CONFIG: SiteConfig = {
       foto: '/assets/templates/restaurante/lanche-frango.webp',
       fotoAlt: 'Lanche de frango crocante com alface e molho branco',
       adicionais: ADICIONAIS_LANCHE,
+      adicionaisLimite: 6,
     },
     {
       id: 'pizza-calabresa',
@@ -194,6 +240,8 @@ export const RESTAURANTE_DEFAULT_CONFIG: SiteConfig = {
       foto: '/assets/templates/restaurante/pizza-calabresa.webp',
       fotoAlt: 'Pizza de calabresa com queijo derretido',
       adicionais: ADICIONAIS_PIZZA,
+      adicionaisLimite: 3,
+      gruposEscolha: GRUPO_TAMANHO_PIZZA,
     },
     {
       id: 'pizza-marguerita',
@@ -206,6 +254,8 @@ export const RESTAURANTE_DEFAULT_CONFIG: SiteConfig = {
       foto: '/assets/templates/restaurante/pizza-marguerita.webp',
       fotoAlt: 'Pizza marguerita com manjericão fresco',
       adicionais: ADICIONAIS_PIZZA,
+      adicionaisLimite: 3,
+      gruposEscolha: GRUPO_TAMANHO_PIZZA,
     },
     {
       id: 'porcao-batata',
@@ -218,6 +268,7 @@ export const RESTAURANTE_DEFAULT_CONFIG: SiteConfig = {
       foto: '/assets/templates/restaurante/porcao-batata.webp',
       fotoAlt: 'Porção de batata rústica com cheddar e bacon',
       adicionais: ADICIONAIS_PORCAO,
+      adicionaisLimite: 4,
     },
     {
       id: 'porcao-frango',
@@ -230,6 +281,7 @@ export const RESTAURANTE_DEFAULT_CONFIG: SiteConfig = {
       foto: '/assets/templates/restaurante/porcao-frango.webp',
       fotoAlt: 'Isca de frango crocante com fritas e molhos',
       adicionais: ADICIONAIS_PORCAO,
+      adicionaisLimite: 4,
     },
     {
       id: 'bebida-refri',
@@ -274,6 +326,38 @@ export const RESTAURANTE_DEFAULT_CONFIG: SiteConfig = {
       esgotado: false,
       foto: '/assets/templates/restaurante/sobremesa-brownie.webp',
       fotoAlt: 'Brownie com sorvete e calda de chocolate',
+    },
+    {
+      id: 'combo-smash',
+      nome: 'Combo Smash da Casa',
+      descricao: 'Smash da Casa + batata frita + refrigerante lata. O clássico completo, com desconto.',
+      preco: 39.9,
+      precoPromocional: 29.9,
+      duracao_min: 20,
+      categoria: 'Combos',
+      destaque: true,
+      esgotado: false,
+      foto: '/assets/templates/restaurante/lanche-smash.webp',
+      fotoAlt: 'Burger smash com queijo derretido e bacon em fundo escuro',
+      adicionais: ADICIONAIS_LANCHE,
+      adicionaisLimite: 6,
+      gruposEscolha: GRUPOS_COMBO,
+    },
+    {
+      id: 'combo-bacon',
+      nome: 'Combo Brasa Bacon',
+      descricao: 'Brasa Bacon + batata frita + refrigerante lata. Para quem quer o combo reforçado.',
+      preco: 44.9,
+      precoPromocional: 34.9,
+      duracao_min: 20,
+      categoria: 'Combos',
+      destaque: true,
+      esgotado: false,
+      foto: '/assets/templates/restaurante/lanche-bacon.webp',
+      fotoAlt: 'Burger com bacon, queijo e fritas em fundo escuro',
+      adicionais: ADICIONAIS_LANCHE,
+      adicionaisLimite: 6,
+      gruposEscolha: GRUPOS_COMBO,
     },
   ],
   horarios: [

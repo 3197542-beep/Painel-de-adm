@@ -77,11 +77,11 @@ export const TEMPLATES_LISTA: TemplateRegistro[] = [
   },
   {
     id: 'restaurante',
-    version: 4,
+    version: 5,
     nome: 'Restaurante e Lanchonete',
     categoria: 'Gastronomia',
     descricao:
-      'Escuro neutro com laranja contido: foto grande do lanche, cardápio por categorias, adicionais liga/desliga, carrinho e pedido montado no WhatsApp para entrega ou retirada.',
+      'Escuro neutro com laranja contido: cardápio estilo delivery com busca, combos em promoção, escolhas obrigatórias, adicionais com contador, carrinho e pedido montado no WhatsApp para entrega ou retirada.',
     labelItens: 'Itens do cardápio',
     palavrasChave: [
       'restaurante',

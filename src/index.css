@@ -6937,3 +6937,418 @@ html.dark .vw-gen-card {
 .vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-photo-wrap {
   border-radius: 24px;
 }
+
+/* =========================================================
+   CARDÁPIO ESTILO DELIVERY (restaurante/lanchonete)
+   Busca, infos da loja, abas fixas, lista compacta, montagem
+   com obrigatórios/contadores/observação. Escuro + laranja.
+   ========================================================= */
+
+/* clip (não hidden) para o sticky das abas/cabeçalho funcionar */
+.vw-site-root[data-site-modelo="restaurante"] {
+  overflow-x: clip;
+}
+
+.vw-site-root[data-site] .vw-site-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.vw-site-root[data-site] .vw-site-loja-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.vw-site-root[data-site] .vw-site-loja-status,
+.vw-site-root[data-site] .vw-site-loja-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--site-border-strong);
+  background-color: var(--site-surface);
+  color: var(--site-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.vw-site-root[data-site] .vw-site-loja-ponto {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background-color: #ef4444;
+  flex-shrink: 0;
+}
+
+.vw-site-root[data-site] .vw-site-loja-aberta {
+  color: var(--site-text);
+}
+
+.vw-site-root[data-site] .vw-site-loja-aberta .vw-site-loja-ponto {
+  background-color: #22c55e;
+  box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.18);
+}
+
+.vw-site-root[data-site] .vw-site-busca {
+  position: relative;
+  margin-bottom: 14px;
+}
+
+.vw-site-root[data-site] .vw-site-busca-icone {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  color: var(--site-muted);
+  pointer-events: none;
+}
+
+.vw-site-root[data-site] .vw-site-busca-input {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 48px 12px 44px;
+  border-radius: 16px;
+  border: 1px solid var(--site-border-strong);
+  background-color: var(--site-surface);
+  color: var(--site-text);
+  font-size: 1rem;
+}
+
+.vw-site-root[data-site] .vw-site-busca-input::placeholder {
+  color: var(--site-subtle);
+}
+
+.vw-site-root[data-site] .vw-site-busca-input:focus-visible {
+  outline: 2px solid var(--site-destaque, #e87722);
+  outline-offset: 2px;
+}
+
+.vw-site-root[data-site] .vw-site-busca-limpar {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: none;
+  background-color: var(--site-surface-alt);
+  color: var(--site-muted);
+  cursor: pointer;
+}
+
+/* Abas de categoria fixas abaixo do cabeçalho (82px) */
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-cat-tabs-fixas {
+  position: sticky;
+  top: 82px;
+  z-index: 25;
+  margin-inline: -16px;
+  padding: 10px 16px;
+  background-color: rgba(18, 16, 14, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--site-border);
+}
+
+.vw-site-root[data-site-modelo="restaurante"][data-site-tema="claro"] .vw-site-cat-tabs-fixas {
+  background-color: rgba(253, 248, 241, 0.94);
+}
+
+.vw-site-root[data-site] .vw-site-cat-secao {
+  scroll-margin-top: 150px;
+  margin-bottom: 26px;
+}
+
+.vw-site-root[data-site] .vw-site-cat-titulo {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--site-text);
+  margin: 4px 0 12px;
+}
+
+.vw-site-root[data-site] .vw-site-itens-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Card compacto em lista: texto à esquerda, foto quadrada à direita */
+.vw-site-root[data-site] .vw-site-item-lista {
+  display: flex;
+  gap: 14px;
+  padding: 14px;
+  align-items: stretch;
+}
+
+.vw-site-root[data-site] .vw-site-item-texto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.vw-site-root[data-site] .vw-site-desc-2linhas {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.vw-site-root[data-site] .vw-site-item-precos {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.vw-site-root[data-site] .vw-site-preco-riscado {
+  color: var(--site-subtle);
+  font-size: 0.9rem;
+}
+
+.vw-site-root[data-site] .vw-site-desconto-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: rgba(34, 197, 94, 0.16);
+  color: #4ade80;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.vw-site-root[data-site][data-site-tema="claro"] .vw-site-desconto-badge {
+  color: #15803d;
+}
+
+.vw-site-root[data-site] .vw-site-item-btn {
+  margin-top: auto;
+  min-height: 44px;
+  padding-inline: 16px;
+  border-radius: 12px;
+}
+
+.vw-site-root[data-site] .vw-site-item-foto {
+  position: relative;
+  flex-shrink: 0;
+  width: 112px;
+  height: 112px;
+}
+
+.vw-site-root[data-site] .vw-site-item-img,
+.vw-site-root[data-site] .vw-site-item-fallback {
+  width: 112px;
+  height: 112px;
+  border-radius: 16px;
+  object-fit: cover;
+  display: block;
+}
+
+.vw-site-root[data-site] .vw-site-item-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--site-surface-alt);
+}
+
+.vw-site-root[data-site] .vw-site-item-foto .vw-site-esgotado-badge {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+}
+
+@media (max-width: 420px) {
+  .vw-site-root[data-site] .vw-site-item-foto,
+  .vw-site-root[data-site] .vw-site-item-img,
+  .vw-site-root[data-site] .vw-site-item-fallback {
+    width: 96px;
+    height: 96px;
+  }
+}
+
+/* Grupos de escolha obrigatória/opcional no modal */
+.vw-site-root[data-site] .vw-site-grupo-escolha {
+  border: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vw-site-root[data-site] .vw-site-grupo-escolha legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--site-text);
+  margin-bottom: 2px;
+}
+
+.vw-site-root[data-site] .vw-site-obrigatorio-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: rgba(232, 119, 34, 0.18);
+  color: var(--site-destaque, #e87722);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.vw-site-root[data-site] .vw-site-grupo-dica {
+  font-size: 0.82rem;
+  color: var(--site-muted);
+  margin: 0 0 4px;
+}
+
+.vw-site-root[data-site] .vw-site-grupo-pendente {
+  outline: 1px solid rgba(239, 68, 68, 0.55);
+  outline-offset: 6px;
+  border-radius: 12px;
+}
+
+.vw-site-root[data-site] .vw-site-opcao {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--site-border);
+  background-color: var(--site-surface-alt);
+  color: var(--site-text);
+  font-size: 0.95rem;
+  cursor: pointer;
+  text-align: left;
+  margin-bottom: 8px;
+}
+
+.vw-site-root[data-site] .vw-site-opcao:last-child {
+  margin-bottom: 0;
+}
+
+.vw-site-root[data-site] .vw-site-opcao-on {
+  border-color: var(--site-destaque, #e87722);
+  background-color: rgba(232, 119, 34, 0.1);
+}
+
+.vw-site-root[data-site] .vw-site-opcao-marca {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: 2px solid var(--site-border-strong);
+  position: relative;
+}
+
+.vw-site-root[data-site] .vw-site-opcao-radio {
+  border-radius: 999px;
+}
+
+.vw-site-root[data-site] .vw-site-opcao-on .vw-site-opcao-marca {
+  border-color: var(--site-destaque, #e87722);
+  background-color: var(--site-destaque, #e87722);
+}
+
+.vw-site-root[data-site] .vw-site-opcao-on .vw-site-opcao-marca::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: inherit;
+  background-color: #1d1206;
+}
+
+.vw-site-root[data-site] .vw-site-opcao:focus-visible,
+.vw-site-root[data-site] .vw-site-cat-tab:focus-visible,
+.vw-site-root[data-site] .vw-site-qty-btn:focus-visible {
+  outline: 2px solid var(--site-destaque, #e87722);
+  outline-offset: 2px;
+}
+
+/* Adicionais com contador - / + */
+.vw-site-root[data-site] .vw-site-contador {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.vw-site-root[data-site] .vw-site-contador .vw-site-qty-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Observação do item com contador de caracteres */
+.vw-site-root[data-site] .vw-site-obs-item {
+  position: relative;
+  margin-top: 12px;
+}
+
+.vw-site-root[data-site] .vw-site-obs-textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 56px;
+  padding-bottom: 22px;
+}
+
+.vw-site-root[data-site] .vw-site-obs-contador {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  font-size: 0.75rem;
+  color: var(--site-subtle);
+}
+
+/* Barra inferior fixa do modal (quantidade + total) */
+.vw-site-root[data-site] .vw-site-produto-acoes {
+  position: sticky;
+  bottom: 0;
+  margin-inline: -18px;
+  margin-bottom: -22px;
+  padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+  background-color: var(--site-surface);
+  border-top: 1px solid var(--site-border);
+}
+
+.vw-site-root[data-site] .vw-site-produto-add[aria-disabled="true"] {
+  opacity: 0.55;
+}
+
+/* Pedido mínimo e desconto no painel do pedido */
+.vw-site-root[data-site] .vw-site-minimo-aviso {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(232, 119, 34, 0.45);
+  background-color: rgba(232, 119, 34, 0.1);
+  color: var(--site-text);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.vw-site-root[data-site] .vw-site-cart-desconto dd {
+  color: #4ade80;
+  font-weight: 700;
+}
+
+.vw-site-root[data-site][data-site-tema="claro"] .vw-site-cart-desconto dd {
+  color: #15803d;
+}

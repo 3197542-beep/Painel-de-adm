@@ -197,6 +197,7 @@ export const SiteRestauranteConfigSchema = z
     formasPagamento: z.array(z.string().trim().min(1).max(40)).max(10).default([]),
     tempoEstimado: z.string().trim().max(40).default('30 a 45 min'),
     permitirReservaMesa: z.boolean().default(true),
+    pedidoMinimo: z.coerce.number().finite().min(0).max(10_000).optional().default(0),
   })
   .optional();
 
@@ -204,7 +205,28 @@ export const SiteAdicionalItemSchema = z.object({
   id: z.string().trim().min(1).max(60),
   nome: z.string().trim().min(1, 'Informe o nome do adicional.').max(60),
   preco: z.number().finite().min(0).max(10_000),
+  maxQuantidade: z.coerce.number().int().min(1).max(20).optional(),
 });
+
+export const SiteGrupoEscolhaOpcaoSchema = z.object({
+  id: z.string().trim().min(1).max(60),
+  nome: z.string().trim().min(1, 'Informe o nome da opção.').max(80),
+  precoExtra: z.number().finite().min(0).max(10_000).optional().default(0),
+});
+
+export const SiteGrupoEscolhaSchema = z
+  .object({
+    id: z.string().trim().min(1).max(60),
+    titulo: z.string().trim().min(1, 'Informe o título do grupo de escolha.').max(80),
+    obrigatorio: z.boolean().optional().default(false),
+    minEscolhas: z.coerce.number().int().min(0).max(12).optional(),
+    maxEscolhas: z.coerce.number().int().min(1).max(12).optional(),
+    opcoes: z.array(SiteGrupoEscolhaOpcaoSchema).min(1).max(12),
+  })
+  .refine(
+    (g) => (g.maxEscolhas ?? g.opcoes.length) >= (g.minEscolhas ?? (g.obrigatorio ? 1 : 0)),
+    'O máximo de escolhas deve ser maior ou igual ao mínimo.',
+  );
 
 export const SiteServicoItemSchema = z
   .object({
@@ -229,7 +251,13 @@ export const SiteServicoItemSchema = z
     destaque: z.boolean().optional().default(false),
     foto: ImagemValorSchema.optional(),
     fotoAlt: z.string().trim().max(140).optional(),
+    precoPromocional: z
+      .union([z.number().finite().min(0).max(100_000_000), z.null()])
+      .optional()
+      .transform((v) => (v === undefined ? null : v)),
     adicionais: z.array(SiteAdicionalItemSchema).max(12).optional().default([]),
+    adicionaisLimite: z.coerce.number().int().min(1).max(50).optional(),
+    gruposEscolha: z.array(SiteGrupoEscolhaSchema).max(6).optional().default([]),
   })
   .refine(
     (s) => !s.foto || (s.fotoAlt && s.fotoAlt.trim().length > 0),
@@ -314,7 +342,7 @@ export const SiteConfigSchema = z
     numeros: z.array(SiteNumeroItemSchema).max(6).optional().default([]),
     depoimentos: z.array(SiteDepoimentoItemSchema).max(6).optional().default([]),
     restaurante: SiteRestauranteConfigSchema,
-    servicos: z.array(SiteServicoItemSchema).min(0).max(12),
+    servicos: z.array(SiteServicoItemSchema).min(0).max(24),
     horarios: z.array(SiteHorarioItemSchema).length(7, 'Informe os 7 dias da semana.'),
     whatsapp: z
       .string()
@@ -611,6 +639,12 @@ export function clonarConfig(config: SiteConfig): SiteConfig {
     servicos: config.servicos.map((s) => ({
       ...s,
       adicionais: s.adicionais ? s.adicionais.map((a) => ({ ...a })) : undefined,
+      gruposEscolha: s.gruposEscolha
+        ? s.gruposEscolha.map((g) => ({
+            ...g,
+            opcoes: g.opcoes.map((o) => ({ ...o })),
+          }))
+        : undefined,
     })),
     horarios: config.horarios.map((h) => ({ ...h })),
     agenda: config.agenda
