@@ -41,6 +41,13 @@ declare
   v_site_eq_id uuid;
   v_ag_id uuid;
   v_res_json jsonb;
+  -- Segurança v2 (seções x/y/z)
+  v_seg_msg text;
+  v_seg_i integer;
+  v_seg_token_a text;
+  v_seg_cli_c_id uuid;
+  v_seg_site_b_id uuid;
+  v_seg_tabela text;
 begin
   -- ---------------------------------------------------------------------------
   -- SETUP DE FIXTURES (como owner/postgres antes de trocar de role)
@@ -91,6 +98,12 @@ begin
   insert into public.sites_gerados (cliente_id, user_id, slug, template_id, template_version, config, publicado)
   values
     (v_cli_a_id, v_admin_id, 'alfa-rascunho', 'loja-virtual', 1, '{"nomeNegocio":"Alfa Rascunho"}'::jsonb, false);
+
+  -- IP simulado (header que o PostgREST expõe) para o rate limit da
+  -- Segurança v2 contar por IP de teste, e não no balde compartilhado
+  -- 'sem-ip'. Troca de IP antes das seções (r)/(t) porque criar_agendamento
+  -- tem limite de 5 sucessos/hora por IP e a suíte cria mais que isso.
+  perform set_config('request.headers', '{"x-forwarded-for":"203.0.113.10"}', true);
 
   -- ---------------------------------------------------------------------------
   -- (a) TESTE ANON: nenhum acesso direto às tabelas; Gate retorna só status
@@ -767,6 +780,7 @@ begin
   -- ---------------------------------------------------------------------------
   -- (r) TESTE MODELO SALÃO + ALOCAÇÃO "QUALQUER PROFISSIONAL" NO BANCO
   -- ---------------------------------------------------------------------------
+  perform set_config('request.headers', '{"x-forwarded-for":"203.0.113.11"}', true);
   set local role authenticated;
   perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
 
@@ -998,6 +1012,7 @@ begin
   -- ---------------------------------------------------------------------------
   -- (t) TESTE INTERSEÇÃO 2 TURNOS + BLOQUEIO + CONCORRÊNCIA ENTRE PROFISSIONAIS
   -- ---------------------------------------------------------------------------
+  perform set_config('request.headers', '{"x-forwarded-for":"203.0.113.12"}', true);
   set local role anon;
   perform set_config('request.jwt.claims', '{}', true);
 
@@ -1163,6 +1178,522 @@ begin
   end if;
 
   raise notice 'PASSOU (u)+(v): proteção de exclusão, REVOKE de colunas financeiras, snapshot congelado e pagamento validados.';
+
+  -- ---------------------------------------------------------------------------
+  -- (x) SEGURANÇA V2: HONEYPOT + TEMPO MÍNIMO + RATE LIMIT (criar/get_site)
+  -- Requer supabase-seguranca.sql executado. IPs de teste 203.0.113.50+.
+  -- ---------------------------------------------------------------------------
+  set local role anon;
+  perform set_config('request.jwt.claims', '{}', true);
+  perform set_config('request.headers', '{"x-forwarded-for":"203.0.113.50"}', true);
+
+  -- Honeypot preenchido: rejeita com erro genérico, sem revelar o motivo
+  v_blocked := false;
+  begin
+    perform * from public.criar_agendamento_publico(
+      'barbearia-agenda-teste', array['rapido'], v_ini_1400 + interval '1 hour',
+      'Robô Spam', '31977770001', 'prof-1', '', 'https://spam.exemplo', now() - interval '1 minute'
+    );
+  exception when raise_exception then
+    v_seg_msg := sqlerrm;
+    v_blocked := true;
+  end;
+  if not v_blocked or v_seg_msg like '%honeypot%' or v_seg_msg like '%robô%' then
+    raise exception 'FALHA (x): honeypot preenchido não foi rejeitado genericamente (msg: %)', v_seg_msg;
+  end if;
+
+  -- Formulário rápido demais (< 3s): mesmo erro genérico.
+  -- now() é o início da transação do teste; _form_aberto_em = now() simula
+  -- envio instantâneo (diferença 0).
+  v_blocked := false;
+  begin
+    perform * from public.criar_agendamento_publico(
+      'barbearia-agenda-teste', array['rapido'], v_ini_1400 + interval '1 hour',
+      'Robô Rápido', '31977770002', 'prof-1', '', '', now()
+    );
+  exception when raise_exception then
+    v_seg_msg := sqlerrm;
+    v_blocked := true;
+  end;
+  if not v_blocked or v_seg_msg <> 'Confira os dados do agendamento e tente novamente.' then
+    raise exception 'FALHA (x): formulário rápido demais não foi rejeitado genericamente (msg: %)', v_seg_msg;
+  end if;
+
+  -- 5 criações válidas do mesmo IP (15:00..17:00, serviço de 30 min) passam;
+  -- a 1ª com _form_aberto_em antigo, a 2ª SEM os parâmetros novos (front
+  -- antigo, defaults) e as demais completas.
+  perform * from public.criar_agendamento_publico(
+    'barbearia-agenda-teste', array['rapido'], v_ini_1400 + interval '1 hour',
+    'Seg Cliente 1', '31977770011', 'prof-1', '', '', now() - interval '1 minute'
+  );
+  perform * from public.criar_agendamento_publico(
+    'barbearia-agenda-teste', array['rapido'], v_ini_1400 + interval '90 minutes',
+    'Seg Cliente 2', '31977770012', 'prof-1', ''
+  );
+  for v_seg_i in 3..5 loop
+    perform * from public.criar_agendamento_publico(
+      'barbearia-agenda-teste', array['rapido'],
+      v_ini_1400 + make_interval(mins => 60 + (v_seg_i - 1) * 30),
+      'Seg Cliente ' || v_seg_i, '3197777001' || v_seg_i, 'prof-1', '', '',
+      now() - interval '1 minute'
+    );
+  end loop;
+
+  -- 6ª criação na mesma hora/IP: rate limit com a mensagem exata
+  v_blocked := false;
+  begin
+    perform * from public.criar_agendamento_publico(
+      'barbearia-agenda-teste', array['rapido'], v_ini_1400 + interval '210 minutes',
+      'Seg Cliente 6', '31977770016', 'prof-1', '', '', now() - interval '1 minute'
+    );
+  exception when raise_exception then
+    v_seg_msg := sqlerrm;
+    v_blocked := true;
+  end;
+  if not v_blocked or v_seg_msg <> 'Muitas tentativas, tente em alguns minutos.' then
+    raise exception 'FALHA (x): 6ª criação/hora do mesmo IP não bateu no rate limit (msg: %)', v_seg_msg;
+  end if;
+
+  -- Outro IP continua conseguindo agendar no mesmo site (limite é por IP)
+  perform set_config('request.headers', '{"x-forwarded-for":"203.0.113.51"}', true);
+  perform * from public.criar_agendamento_publico(
+    'barbearia-agenda-teste', array['rapido'], v_ini_1400 + interval '210 minutes',
+    'Seg Outro IP', '31977770017', 'prof-1', '', '', now() - interval '1 minute'
+  );
+
+  -- _rate_limit e limpar_rate_limits_antigos não são chamáveis pela API
+  v_blocked := false;
+  begin
+    perform public._rate_limit('teste', 1, 60, '');
+  exception when insufficient_privilege then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (x): anon conseguiu chamar public._rate_limit direto';
+  end if;
+
+  v_blocked := false;
+  begin
+    perform public.limpar_rate_limits_antigos();
+  exception when insufficient_privilege then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (x): anon conseguiu chamar limpar_rate_limits_antigos';
+  end if;
+
+  -- get_site_publico: contador semeado no teto (120/min) como owner, depois
+  -- a chamada anon do mesmo IP deve ser barrada. Semear evita 121 chamadas
+  -- e a flakiness da virada de minuto. Chave = sha256('ip:acao:escopo').
+  execute 'set local role none';
+  insert into public.rate_limits (chave, janela_inicio, contador)
+  values (
+    encode(sha256(convert_to('203.0.113.60:get_site_publico:', 'UTF8')), 'hex'),
+    to_timestamp((floor(extract(epoch from now()) / 60) * 60)::double precision),
+    120
+  ),
+  (
+    encode(sha256(convert_to('203.0.113.60:get_site_publico:', 'UTF8')), 'hex'),
+    to_timestamp((floor(extract(epoch from now()) / 60) * 60)::double precision) + interval '1 minute',
+    120
+  )
+  on conflict (chave, janela_inicio) do update set contador = 120;
+
+  -- Limpeza apaga janela com mais de 2 dias
+  insert into public.rate_limits (chave, janela_inicio, contador)
+  values ('teste-limpeza-seguranca', now() - interval '3 days', 1)
+  on conflict (chave, janela_inicio) do nothing;
+  perform public.limpar_rate_limits_antigos();
+  select count(*) into v_count from public.rate_limits where chave = 'teste-limpeza-seguranca';
+  if v_count <> 0 then
+    raise exception 'FALHA (x): limpar_rate_limits_antigos não apagou janela antiga';
+  end if;
+
+  set local role anon;
+  perform set_config('request.jwt.claims', '{}', true);
+  perform set_config('request.headers', '{"x-forwarded-for":"203.0.113.60"}', true);
+  v_blocked := false;
+  begin
+    perform * from public.get_site_publico('alfa-barbearia');
+  exception when raise_exception then
+    v_seg_msg := sqlerrm;
+    v_blocked := true;
+  end;
+  if not v_blocked or v_seg_msg <> 'Muitas tentativas, tente em alguns minutos.' then
+    raise exception 'FALHA (x): get_site_publico acima de 120/min não foi barrado (msg: %)', v_seg_msg;
+  end if;
+  raise notice 'PASSOU (x): honeypot, tempo mínimo, rate limit criar 5/h/IP e get_site_publico 120/min validados.';
+
+  -- ---------------------------------------------------------------------------
+  -- (y) SEGURANÇA V2: DONO (senha 10+, login por IP, IDOR, revogar sessões)
+  -- ---------------------------------------------------------------------------
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
+  perform set_config('request.headers', '{"x-forwarded-for":"203.0.113.70"}', true);
+
+  -- Segundo site ativo (site B do IDOR); site A = alfa-barbearia (v_site_a_id)
+  insert into public.clientes (user_id, owner_id, nome, site_url, whatsapp, endereco, valor_mensal, status)
+  values (v_admin_id, v_client_a_id, 'Segurança Dono B', 'https://seg-dono-b.com.br', '(31) 97777-0001', 'Rua S, 1', 80.00, 'ativo')
+  returning id into v_seg_cli_c_id;
+
+  insert into public.sites_gerados (cliente_id, user_id, slug, template_id, template_version, config, publicado)
+  values (v_seg_cli_c_id, v_admin_id, 'seg-dono-b', 'barbearia', 1, '{"nomeNegocio":"Segurança Dono B"}'::jsonb, true)
+  returning id into v_seg_site_b_id;
+
+  -- Senha do dono com menos de 10 caracteres é recusada pelo admin
+  v_blocked := false;
+  begin
+    perform public.admin_definir_senha_dono(v_site_a_id, 'curta123');
+  exception when raise_exception then
+    v_seg_msg := sqlerrm;
+    v_blocked := true;
+  end;
+  if not v_blocked or v_seg_msg not like '%pelo menos 10 caracteres%' then
+    raise exception 'FALHA (y): admin_definir_senha_dono aceitou senha curta (msg: %)', v_seg_msg;
+  end if;
+
+  perform public.admin_definir_senha_dono(v_site_a_id, 'senha-dono-a-123');
+  perform public.admin_definir_senha_dono(v_seg_site_b_id, 'senha-dono-b-123');
+
+  -- Login do dono A (anon, como no /dono/:slug)
+  set local role anon;
+  perform set_config('request.jwt.claims', '{}', true);
+  v_res_json := public.dono_login('alfa-barbearia', 'senha-dono-a-123');
+  v_seg_token_a := v_res_json ->> 'token';
+  if v_seg_token_a is null or char_length(v_seg_token_a) <> 64 then
+    raise exception 'FALHA (y): dono_login não retornou token de sessão válido';
+  end if;
+
+  -- IDOR: token do site A não abre o painel do site B
+  v_blocked := false;
+  begin
+    perform public.dono_obter_painel('seg-dono-b', v_seg_token_a);
+  exception when raise_exception then
+    v_seg_msg := sqlerrm;
+    v_blocked := true;
+  end;
+  if not v_blocked or v_seg_msg not like 'Sessão expirada%' then
+    raise exception 'FALHA (y): IDOR — token do site A abriu painel do site B (msg: %)', v_seg_msg;
+  end if;
+
+  -- IDOR: token do site A não altera agendamento pelo slug do site B
+  v_blocked := false;
+  begin
+    perform public.dono_alterar_status('seg-dono-b', v_seg_token_a, v_ag_id, 'cancelado');
+  exception when raise_exception then
+    v_seg_msg := sqlerrm;
+    v_blocked := true;
+  end;
+  if not v_blocked or v_seg_msg not like 'Sessão expirada%' then
+    raise exception 'FALHA (y): IDOR — token do site A alterou status no site B (msg: %)', v_seg_msg;
+  end if;
+
+  -- Trocar senha: nova curta recusada; nova válida funciona e a antiga morre
+  v_blocked := false;
+  begin
+    perform public.dono_trocar_senha('alfa-barbearia', v_seg_token_a, 'senha-dono-a-123', 'curta123');
+  exception when raise_exception then
+    v_seg_msg := sqlerrm;
+    v_blocked := true;
+  end;
+  if not v_blocked or v_seg_msg not like '%pelo menos 10 caracteres%' then
+    raise exception 'FALHA (y): dono_trocar_senha aceitou senha curta (msg: %)', v_seg_msg;
+  end if;
+
+  perform public.dono_trocar_senha('alfa-barbearia', v_seg_token_a, 'senha-dono-a-123', 'nova-senha-a-123');
+
+  -- Segurança v2: falha de login RETORNA {erro} (sem exceção) para o
+  -- contador/bloqueio persistirem; senha antiga não pode retornar token.
+  v_res_json := public.dono_login('alfa-barbearia', 'senha-dono-a-123');
+  if coalesce(v_res_json ->> 'erro', '') = '' or v_res_json ? 'token' then
+    raise exception 'FALHA (y): senha antiga continuou entrando após a troca';
+  end if;
+
+  v_res_json := public.dono_login('alfa-barbearia', 'nova-senha-a-123');
+  v_seg_token_a := v_res_json ->> 'token';
+
+  -- Rate limit do dono_login por IP: contador semeado no teto (10/hora).
+  -- Falhas retornam {erro} e contam (teste de bloqueio abaixo); aqui o teto
+  -- é semeado como owner e a chamada barrada usa a senha CERTA, para isolar
+  -- a mensagem exata do rate limit.
+  execute 'set local role none';
+  insert into public.rate_limits (chave, janela_inicio, contador)
+  values (
+    encode(sha256(convert_to('203.0.113.71:dono_login:', 'UTF8')), 'hex'),
+    to_timestamp((floor(extract(epoch from now()) / 3600) * 3600)::double precision),
+    10
+  ),
+  (
+    encode(sha256(convert_to('203.0.113.71:dono_login:', 'UTF8')), 'hex'),
+    to_timestamp((floor(extract(epoch from now()) / 3600) * 3600)::double precision) + interval '1 hour',
+    10
+  )
+  on conflict (chave, janela_inicio) do update set contador = 10;
+
+  set local role anon;
+  perform set_config('request.jwt.claims', '{}', true);
+  perform set_config('request.headers', '{"x-forwarded-for":"203.0.113.71"}', true);
+  v_blocked := false;
+  begin
+    perform public.dono_login('alfa-barbearia', 'nova-senha-a-123');
+  exception when raise_exception then
+    v_seg_msg := sqlerrm;
+    v_blocked := true;
+  end;
+  if not v_blocked or v_seg_msg <> 'Muitas tentativas, tente em alguns minutos.' then
+    raise exception 'FALHA (y): dono_login acima de 10/hora/IP não foi barrado (msg: %)', v_seg_msg;
+  end if;
+
+  -- admin_revogar_sessoes_dono: não-admin não pode; admin revoga e o token morre
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_client_a_id, 'role', 'authenticated')::text, true);
+  perform set_config('request.headers', '{"x-forwarded-for":"203.0.113.70"}', true);
+  v_blocked := false;
+  begin
+    perform public.admin_revogar_sessoes_dono(v_site_a_id);
+  exception when raise_exception then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (y): não-admin revogou sessões do dono';
+  end if;
+
+  v_blocked := false;
+  begin
+    perform public.admin_listar_auditoria(10);
+  exception when raise_exception then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (y): não-admin listou a auditoria';
+  end if;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
+  if public.admin_revogar_sessoes_dono(v_site_a_id) is not true then
+    raise exception 'FALHA (y): admin_revogar_sessoes_dono não retornou true';
+  end if;
+
+  set local role anon;
+  perform set_config('request.jwt.claims', '{}', true);
+  v_blocked := false;
+  begin
+    perform public.dono_obter_painel('alfa-barbearia', v_seg_token_a);
+  exception when raise_exception then
+    v_seg_msg := sqlerrm;
+    v_blocked := true;
+  end;
+  if not v_blocked or v_seg_msg not like 'Sessão expirada%' then
+    raise exception 'FALHA (y): token continuou válido após revogação (msg: %)', v_seg_msg;
+  end if;
+
+  -- admin_listar_auditoria: formato do contrato, limite saneado, evento presente
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
+  v_res_json := public.admin_listar_auditoria(0);
+  if jsonb_typeof(v_res_json) <> 'array' or jsonb_array_length(v_res_json) <> 1 then
+    raise exception 'FALHA (y): admin_listar_auditoria(0) deveria sanear para 1 item, veio %', v_res_json;
+  end if;
+  if not ((v_res_json -> 0) ?& array['id', 'criado_em', 'ator', 'acao', 'tabela', 'registro_id', 'resumo']) then
+    raise exception 'FALHA (y): item da auditoria fora do contrato: %', v_res_json -> 0;
+  end if;
+
+  v_res_json := public.admin_listar_auditoria(99999);
+  if jsonb_array_length(v_res_json) > 500 then
+    raise exception 'FALHA (y): admin_listar_auditoria não saneou o limite para 500';
+  end if;
+  select count(*) into v_count
+    from jsonb_array_elements(v_res_json) as item
+   where item ->> 'acao' = 'admin_revogar_sessoes_dono'
+     and item ->> 'registro_id' = v_site_a_id::text;
+  if v_count < 1 then
+    raise exception 'FALHA (y): evento admin_revogar_sessoes_dono não apareceu na auditoria';
+  end if;
+  -- Bloqueio do dono por falhas PERSISTE (retorno {erro}, sem exceção):
+  -- 5 senhas erradas bloqueiam o site por 15 min e geram evento de auditoria.
+  set local role anon;
+  perform set_config('request.jwt.claims', '{}', true);
+  perform set_config('request.headers', '{"x-forwarded-for":"203.0.113.72"}', true);
+  for v_seg_i in 1..5 loop
+    v_res_json := public.dono_login('alfa-barbearia', 'senha-errada-' || v_seg_i);
+    if coalesce(v_res_json ->> 'erro', '') = '' then
+      raise exception 'FALHA (y): dono_login com senha errada não retornou erro (tentativa %)', v_seg_i;
+    end if;
+  end loop;
+  execute 'set local role none';
+  select count(*) into v_count
+    from public.dono_acessos da
+   where da.site_id = v_site_a_id and da.bloqueado_ate > now();
+  if v_count <> 1 then
+    raise exception 'FALHA (y): bloqueio de 15 min do dono não persistiu após 5 falhas';
+  end if;
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
+  v_res_json := public.admin_listar_auditoria(500);
+  select count(*) into v_count
+    from jsonb_array_elements(v_res_json) as item
+   where item ->> 'acao' = 'dono_login_falhas'
+     and item ->> 'registro_id' = v_site_a_id::text;
+  if v_count < 1 then
+    raise exception 'FALHA (y): evento dono_login_falhas não apareceu na auditoria';
+  end if;
+  -- Desbloqueia para não afetar as seções seguintes (como owner: a tabela
+  -- não tem grant para authenticated, de propósito).
+  execute 'set local role none';
+  update public.dono_acessos
+     set tentativas_falhas = 0, bloqueado_ate = null
+   where site_id = v_site_a_id;
+
+  raise notice 'PASSOU (y): senha 10+, IDOR entre sites, rate limit dono_login, bloqueio por falhas persistido, revogar sessões e listar auditoria validados.';
+
+  -- ---------------------------------------------------------------------------
+  -- (z) SEGURANÇA V2: AUDITORIA (triggers) + RLS DAS TABELAS NOVAS E PÚBLICAS
+  -- ---------------------------------------------------------------------------
+  execute 'set local role none';
+  perform set_config('request.jwt.claims', '{}', true);
+  perform set_config('request.headers', '{"x-forwarded-for":"203.0.113.80"}', true);
+
+  -- Insert/update/delete em clientes geram 3 eventos com resumo seguro
+  insert into public.clientes (nome, site_url, whatsapp, valor_mensal, status)
+  values ('Auditoria Teste', 'https://auditoria-teste.com.br', '(31) 97777-0002', 10.00, 'ativo')
+  returning id into v_seg_cli_c_id;
+
+  update public.clientes set valor_mensal = 123.00 where id = v_seg_cli_c_id;
+  delete from public.clientes where id = v_seg_cli_c_id;
+
+  select count(*) into v_count
+    from public.auditoria
+   where tabela = 'clientes'
+     and registro_id = v_seg_cli_c_id::text
+     and acao in ('insert', 'update', 'delete');
+  if v_count <> 3 then
+    raise exception 'FALHA (z): auditoria de clientes deveria ter insert+update+delete, achou %', v_count;
+  end if;
+
+  select count(*) into v_count
+    from public.auditoria
+   where tabela = 'clientes'
+     and registro_id = v_seg_cli_c_id::text
+     and acao = 'update'
+     and (resumo -> 'campos_alterados') ? 'valor_mensal'
+     and (resumo -> 'depois' ->> 'valor_mensal')::numeric = 123.00;
+  if v_count <> 1 then
+    raise exception 'FALHA (z): resumo do update de clientes sem antes/depois de valor_mensal';
+  end if;
+
+  -- Agendamento público (seção x) foi auditado como ator 'publico'
+  select count(*) into v_count
+    from public.auditoria
+   where tabela = 'agendamentos' and acao = 'insert' and ator = 'publico';
+  if v_count < 1 then
+    raise exception 'FALHA (z): insert público em agendamentos não foi auditado como publico';
+  end if;
+
+  -- Resumo nunca carrega hash de senha/token
+  select count(*) into v_count
+    from public.auditoria
+   where resumo::text like '%$2a$%'
+      or resumo::text like '%senha_hash":"%'
+      or resumo::text like '%token_hash":"%';
+  if v_count <> 0 then
+    raise exception 'FALHA (z): auditoria vazou hash no resumo (% linhas)', v_count;
+  end if;
+
+  -- Anon: select direto negado em TODAS as tabelas públicas (sem grant)
+  set local role anon;
+  perform set_config('request.jwt.claims', '{}', true);
+  foreach v_seg_tabela in array array[
+    'user_roles', 'clientes', 'assinaturas', 'agendamentos', 'sites_gerados',
+    'servicos_site', 'profissionais_site', 'profissionais', 'profissional_servicos',
+    'dono_acessos', 'dono_sessoes', 'rate_limits', 'auditoria'
+  ] loop
+    v_blocked := false;
+    begin
+      execute format('select count(*) from public.%I', v_seg_tabela);
+    exception when insufficient_privilege then
+      v_blocked := true;
+    end;
+    if not v_blocked then
+      raise exception 'FALHA (z): anon conseguiu SELECT direto em public.%', v_seg_tabela;
+    end if;
+  end loop;
+
+  -- Authenticated não-admin: auditoria invisível (policy) e sem escrita;
+  -- rate_limits sem grant nenhum
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_client_a_id, 'role', 'authenticated')::text, true);
+
+  select count(*) into v_count from public.auditoria;
+  if v_count <> 0 then
+    raise exception 'FALHA (z): não-admin leu % linhas da auditoria', v_count;
+  end if;
+
+  v_blocked := false;
+  begin
+    insert into public.auditoria (ator, acao, tabela) values ('invasor', 'insert', 'clientes');
+  exception when insufficient_privilege then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (z): authenticated inseriu na auditoria';
+  end if;
+
+  v_blocked := false;
+  begin
+    update public.auditoria set ator = 'invasor' where true;
+  exception when insufficient_privilege then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (z): authenticated atualizou a auditoria';
+  end if;
+
+  v_blocked := false;
+  begin
+    delete from public.auditoria where true;
+  exception when insufficient_privilege then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (z): authenticated apagou da auditoria';
+  end if;
+
+  v_blocked := false;
+  begin
+    perform count(*) from public.rate_limits;
+  exception when insufficient_privilege then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (z): authenticated leu rate_limits';
+  end if;
+
+  -- Admin lê a auditoria, mas nem admin edita/apaga pela API
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
+  select count(*) into v_count from public.auditoria;
+  if v_count < 1 then
+    raise exception 'FALHA (z): admin não conseguiu ler a auditoria';
+  end if;
+
+  v_blocked := false;
+  begin
+    update public.auditoria set ator = 'admin' where true;
+  exception when insufficient_privilege then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (z): admin conseguiu UPDATE na auditoria pela API';
+  end if;
+
+  v_blocked := false;
+  begin
+    delete from public.auditoria where true;
+  exception when insufficient_privilege then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (z): admin conseguiu DELETE na auditoria pela API';
+  end if;
+  raise notice 'PASSOU (z): auditoria insert/update/delete, resumo sem segredos e RLS das tabelas novas/públicas validados.';
 end
 $$;
 
