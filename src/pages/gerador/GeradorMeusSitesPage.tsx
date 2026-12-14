@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Calendar,
@@ -6,6 +6,7 @@ import {
   ExternalLink,
   Eye,
   Globe,
+  KeyRound,
   Pencil,
   Plus,
   Search,
@@ -13,6 +14,11 @@ import {
   Users,
 } from 'lucide-react';
 import { ConfirmDeleteModal } from '../../components/ConfirmDeleteModal';
+import { DonoAcessoModal } from '../../components/DonoAcessoModal';
+import {
+  adminListarAcessosDono,
+  type DonoAcessoStatus,
+} from '../../data/donoRepo';
 import { SitePreviewModal } from '../../components/SitePreviewModal';
 import { useClientes } from '../../contexts/ClientesContext';
 import { useSites } from '../../contexts/SitesContext';
@@ -34,6 +40,23 @@ export function GeradorMeusSitesPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionMsg, setActionMsg] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [donoSite, setDonoSite] = useState<SiteGerado | null>(null);
+  const [acessosDono, setAcessosDono] = useState<Map<string, DonoAcessoStatus>>(new Map());
+
+  const recarregarAcessosDono = useCallback(async () => {
+    try {
+      const lista = await adminListarAcessosDono();
+      setAcessosDono(new Map(lista.map((item) => [item.site_id, item])));
+    } catch {
+      // Antes de rodar o SQL do painel do dono, a lista só fica vazia;
+      // o modal mostra a orientação ao tentar definir a senha.
+      setAcessosDono(new Map());
+    }
+  }, []);
+
+  useEffect(() => {
+    void recarregarAcessosDono();
+  }, [recarregarAcessosDono]);
 
   const clientesPorId = useMemo(
     () => new Map(clientes.map((c) => [c.id, c])),
@@ -303,6 +326,20 @@ export function GeradorMeusSitesPage() {
                       </button>
                     </div>
 
+                    <button
+                      type="button"
+                      onClick={() => setDonoSite(site)}
+                      className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
+                    >
+                      <KeyRound className="h-3.5 w-3.5" />
+                      <span>
+                        Painel do dono
+                        {acessosDono.get(site.id)?.senha_definida
+                          ? ' · senha ativa'
+                          : ' · definir senha'}
+                      </span>
+                    </button>
+
                     <div className="grid grid-cols-3 gap-2">
                       <button
                         type="button"
@@ -353,6 +390,18 @@ export function GeradorMeusSitesPage() {
           templateId={previewSite.template_id}
           config={previewSite.config}
           onClose={() => setPreviewSite(null)}
+        />
+      )}
+
+      {donoSite && (
+        <DonoAcessoModal
+          site={donoSite}
+          status={acessosDono.get(donoSite.id) ?? null}
+          onClose={() => setDonoSite(null)}
+          onChanged={async (mensagem) => {
+            setActionMsg(mensagem);
+            await recarregarAcessosDono();
+          }}
         />
       )}
 

@@ -175,6 +175,17 @@ export interface ProfissionalPublico {
   servicos_override?: Record<string, ProfissionalPublicoServicoOverride>;
 }
 
+export interface SiteBloqueioIntervalo {
+  id: string;
+  /** Instante inicial em ISO 8601 (UTC). */
+  inicio: string;
+  /** Instante final em ISO 8601 (UTC), exclusivo. */
+  fim: string;
+  /** Código público do profissional; null/ausente bloqueia o estabelecimento inteiro. */
+  profissional_codigo?: string | null;
+  motivo?: string;
+}
+
 export interface SiteAgendaConfig {
   ativa: boolean;
   passo_min: PassoGradeMin;
@@ -183,6 +194,8 @@ export interface SiteAgendaConfig {
   limite_dias: number;
   pausas: SitePausaAgenda[];
   dias_bloqueados: string[];
+  /** Bloqueios pontuais criados no painel do dono (folga/horário indisponível). */
+  bloqueios_intervalos?: SiteBloqueioIntervalo[];
   profissionais: SiteProfissionalAgenda[];
 }
 

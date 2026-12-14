@@ -254,6 +254,23 @@ export const SiteProfissionalAgendaSchema = z
     'Informe o texto alternativo (alt) da foto do profissional.',
   );
 
+export const SiteBloqueioIntervaloSchema = z
+  .object({
+    id: z.string().trim().min(1).max(80),
+    inicio: z.string().trim().min(1).max(40),
+    fim: z.string().trim().min(1).max(40),
+    profissional_codigo: z.string().trim().min(1).max(80).nullable().optional().default(null),
+    motivo: z.string().trim().max(120).optional().default(''),
+  })
+  .refine(
+    (b) => {
+      const ini = Date.parse(b.inicio);
+      const fim = Date.parse(b.fim);
+      return Number.isFinite(ini) && Number.isFinite(fim) && fim > ini;
+    },
+    'Bloqueio de horário inválido.',
+  );
+
 export const SiteAgendaConfigSchema = z.object({
   ativa: z.boolean().default(false),
   passo_min: z
@@ -267,6 +284,7 @@ export const SiteAgendaConfigSchema = z.object({
     .array(z.string().trim().regex(DATA_ISO_REGEX, 'Data bloqueada inválida (AAAA-MM-DD).'))
     .max(120)
     .default([]),
+  bloqueios_intervalos: z.array(SiteBloqueioIntervaloSchema).max(120).default([]),
   profissionais: z.array(SiteProfissionalAgendaSchema).max(20).default([]),
 });
 
@@ -591,6 +609,9 @@ export function clonarConfig(config: SiteConfig): SiteConfig {
           ...config.agenda,
           pausas: config.agenda.pausas.map((p) => ({ ...p })),
           dias_bloqueados: [...config.agenda.dias_bloqueados],
+          bloqueios_intervalos: (config.agenda.bloqueios_intervalos ?? []).map((b) => ({
+            ...b,
+          })),
           profissionais: config.agenda.profissionais.map((pr) => ({ ...pr })),
         }
       : undefined,

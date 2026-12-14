@@ -21,6 +21,7 @@ export const AGENDA_CONFIG_PADRAO: SiteAgendaConfig = {
   limite_dias: 30,
   pausas: [],
   dias_bloqueados: [],
+  bloqueios_intervalos: [],
   profissionais: [],
 };
 
@@ -622,8 +623,11 @@ function verificarIntervaloEmDiaEstabelecimento(params: {
 
 export function validarEscalaIntervaloProfissional(params: {
   horariosSalao: SiteHorarioItem[];
-  agendaCfg: Pick<SiteAgendaConfig, 'pausas' | 'dias_bloqueados'>;
-  profissional: Pick<Profissional, 'ativo' | 'excluido_em' | 'horarios'> | null;
+  agendaCfg: Pick<SiteAgendaConfig, 'pausas' | 'dias_bloqueados' | 'bloqueios_intervalos'>;
+  profissional:
+    | (Pick<Profissional, 'ativo' | 'excluido_em' | 'horarios'> &
+        Partial<Pick<Profissional, 'id' | 'codigo_publico'>>)
+    | null;
   inicio: Date | string;
   fim: Date | string;
 }): string | null {
@@ -679,6 +683,32 @@ export function validarEscalaIntervaloProfissional(params: {
   }
 
   const prof = params.profissional;
+
+  // Bloqueios pontuais do painel do dono: sem profissional = estabelecimento
+  // inteiro; com código = somente aquele profissional.
+  for (const bloqueio of params.agendaCfg.bloqueios_intervalos ?? []) {
+    const codigoBloqueio = bloqueio.profissional_codigo?.trim() || null;
+    const atingeProfissional =
+      codigoBloqueio === null ||
+      (prof !== null &&
+        (codigoBloqueio === prof.codigo_publico || codigoBloqueio === prof.id));
+    if (!atingeProfissional) continue;
+    const bloqueioIni = paraDate(bloqueio.inicio);
+    const bloqueioFim = paraDate(bloqueio.fim);
+    if (
+      Number.isNaN(bloqueioIni.getTime()) ||
+      Number.isNaN(bloqueioFim.getTime()) ||
+      bloqueioFim.getTime() <= bloqueioIni.getTime()
+    ) {
+      continue;
+    }
+    if (temConflito({ inicio: iniDate, fim: fimDate }, { inicio: bloqueioIni, fim: bloqueioFim })) {
+      return codigoBloqueio === null
+        ? 'Horário bloqueado pelo estabelecimento.'
+        : 'Horário bloqueado para este profissional.';
+    }
+  }
+
   if (!prof) {
     return null;
   }
@@ -809,7 +839,16 @@ export function gerarHorariosLivresEquipe(params: {
       bloqueios: params.agendaCfg.dias_bloqueados,
       profissionalId: null,
       agora: params.agora,
-    });
+    }).filter(
+      (slot) =>
+        validarEscalaIntervaloProfissional({
+          horariosSalao: params.horariosSalao,
+          agendaCfg: params.agendaCfg,
+          profissional: null,
+          inicio: slot.inicioIso,
+          fim: slot.fimIso,
+        }) === null,
+    );
     return { slots, semProfissionalCompativel: false };
   }
 

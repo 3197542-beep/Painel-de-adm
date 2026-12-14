@@ -1256,6 +1256,12 @@ declare
   _t_ini timestamptz;
   _t_fim timestamptz;
   _cabe_turno boolean := false;
+  _bloqueio jsonb;
+  _bloq_ini timestamptz;
+  _bloq_fim timestamptz;
+  _bloq_prof text;
+  _prof_codigo text;
+  _prof_legado text;
 begin
   if _inicio is null or _fim is null or _fim <= _inicio then
     return 'Intervalo de horário inválido.';
@@ -1281,6 +1287,42 @@ begin
       return _err_hoje;
     end if;
   end if;
+
+  -- Bloqueios pontuais do painel do dono (folga/horário indisponível):
+  -- sem profissional bloqueia o estabelecimento; com código, só ele.
+  if _prof_id is not null then
+    select p.codigo_publico, p.codigo_legado
+      into _prof_codigo, _prof_legado
+      from public.profissionais p
+     where p.id = _prof_id
+     limit 1;
+  end if;
+
+  for _bloqueio in
+    select value
+      from jsonb_array_elements(coalesce(_site_config->'agenda'->'bloqueios_intervalos', '[]'::jsonb))
+  loop
+    _bloq_prof := nullif(trim(coalesce(_bloqueio->>'profissional_codigo', '')), '');
+    if _bloq_prof is null
+       or (_prof_id is not null and _bloq_prof in (_prof_codigo, _prof_legado, _prof_id::text)) then
+      begin
+        _bloq_ini := (_bloqueio->>'inicio')::timestamptz;
+        _bloq_fim := (_bloqueio->>'fim')::timestamptz;
+      exception when others then
+        _bloq_ini := null;
+        _bloq_fim := null;
+      end;
+      if _bloq_ini is not null
+         and _bloq_fim is not null
+         and _bloq_fim > _bloq_ini
+         and tstzrange(_inicio, _fim, '[)') && tstzrange(_bloq_ini, _bloq_fim, '[)') then
+        return case
+          when _bloq_prof is null then 'Horário bloqueado pelo estabelecimento.'
+          else 'Horário bloqueado para este profissional.'
+        end;
+      end if;
+    end if;
+  end loop;
 
   if _prof_id is null then
     return null;
@@ -2943,11 +2985,12 @@ $$;
 revoke all on function public.admin_criar_agendamento(uuid, text[], timestamptz, text, text, text, text) from public;
 grant execute on function public.admin_criar_agendamento(uuid, text[], timestamptz, text, text, text, text) to authenticated;
 
-create or replace function public.admin_alterar_status_agendamento(
+-- Núcleo compartilhado (admin e painel do dono): comissão/snapshot ao concluir
+create or replace function public._agenda_alterar_status_interno(
   _agendamento_id uuid,
   _status text
 )
-returns jsonb
+returns public.agendamentos
 language plpgsql
 security definer
 set search_path = public
@@ -2963,10 +3006,6 @@ declare
   _pct_efetivo numeric(5,2) := 0;
   _atualizado public.agendamentos%rowtype;
 begin
-  if not public.has_role((select auth.uid()), 'admin') then
-    raise exception 'Acesso restrito a administradores.';
-  end if;
-
   if _status not in ('confirmado', 'cancelado', 'concluido', 'faltou') then
     raise exception 'Status inválido.';
   end if;
@@ -2981,7 +3020,7 @@ begin
   if _status = 'concluido' then
     -- Idempotência: preserva snapshot histórico caso já tenha sido concluído anteriormente
     if _atual.status = 'concluido' and _atual.comissao_valor is not null then
-      return public._agenda_serializar_agendamento_admin(_atual);
+      return _atual;
     end if;
 
     if _atual.profissional_id is not null then
@@ -3045,7 +3084,29 @@ begin
      returning * into _atualizado;
   end if;
 
-  return public._agenda_serializar_agendamento_admin(_atualizado);
+  return _atualizado;
+end;
+$$;
+
+revoke all on function public._agenda_alterar_status_interno(uuid, text) from public, anon, authenticated;
+
+create or replace function public.admin_alterar_status_agendamento(
+  _agendamento_id uuid,
+  _status text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.has_role((select auth.uid()), 'admin') then
+    raise exception 'Acesso restrito a administradores.';
+  end if;
+
+  return public._agenda_serializar_agendamento_admin(
+    public._agenda_alterar_status_interno(_agendamento_id, _status)
+  );
 end;
 $$;
 
@@ -3089,13 +3150,14 @@ $$;
 revoke all on function public.admin_marcar_comissao_paga(uuid, uuid[], boolean) from public;
 grant execute on function public.admin_marcar_comissao_paga(uuid, uuid[], boolean) to authenticated;
 
-create or replace function public.admin_remarcar_agendamento(
+-- Núcleo compartilhado (admin e painel do dono): valida escala, profissional e conflito
+create or replace function public._agenda_remarcar_interno(
   _agendamento_id uuid,
   _novo_inicio timestamptz,
   _profissional_id text default null,
   _alterar_profissional boolean default false
 )
-returns jsonb
+returns public.agendamentos
 language plpgsql
 security definer
 set search_path = public
@@ -3118,10 +3180,6 @@ declare
   _erro_escala text;
   _atualizado public.agendamentos%rowtype;
 begin
-  if not public.has_role((select auth.uid()), 'admin') then
-    raise exception 'Acesso restrito a administradores.';
-  end if;
-
   select * into _atual from public.agendamentos where id = _agendamento_id limit 1;
   if not found then
     raise exception 'Agendamento não encontrado.';
@@ -3214,7 +3272,36 @@ begin
     raise exception 'Esse horário acabou de ser ocupado, escolha outro.' using errcode = '23P01';
   end;
 
-  return public._agenda_serializar_agendamento_admin(_atualizado);
+  return _atualizado;
+end;
+$$;
+
+revoke all on function public._agenda_remarcar_interno(uuid, timestamptz, text, boolean) from public, anon, authenticated;
+
+create or replace function public.admin_remarcar_agendamento(
+  _agendamento_id uuid,
+  _novo_inicio timestamptz,
+  _profissional_id text default null,
+  _alterar_profissional boolean default false
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.has_role((select auth.uid()), 'admin') then
+    raise exception 'Acesso restrito a administradores.';
+  end if;
+
+  return public._agenda_serializar_agendamento_admin(
+    public._agenda_remarcar_interno(
+      _agendamento_id,
+      _novo_inicio,
+      _profissional_id,
+      _alterar_profissional
+    )
+  );
 end;
 $$;
 
@@ -3681,6 +3768,811 @@ create policy "site_imagens_admin_delete"
     bucket_id = 'site-imagens'
     and public.has_role((select auth.uid()), 'admin')
   );
+
+-- =============================================================================
+-- 10) PAINEL DO DONO (senha por site + sessão opaca; acesso só via RPC)
+-- =============================================================================
+-- Modelo: o admin define a senha de cada site; o dono entra em /dono/:slug.
+-- A senha fica somente como hash bcrypt. O token de sessão (12h) fica somente
+-- como hash SHA-256. As tabelas abaixo não têm policy nem grant para
+-- anon/authenticated: todo acesso passa pelas RPCs security definer, que
+-- validam slug + token e retornam apenas dados daquele site.
+create extension if not exists pgcrypto with schema extensions;
+
+create table if not exists public.dono_acessos (
+  site_id uuid primary key references public.sites_gerados(id) on delete cascade,
+  senha_hash text not null,
+  tentativas_falhas integer not null default 0,
+  bloqueado_ate timestamptz,
+  ultimo_login_em timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.dono_acessos add column if not exists tentativas_falhas integer not null default 0;
+alter table public.dono_acessos add column if not exists bloqueado_ate timestamptz;
+alter table public.dono_acessos add column if not exists ultimo_login_em timestamptz;
+alter table public.dono_acessos add column if not exists created_at timestamptz not null default now();
+alter table public.dono_acessos add column if not exists updated_at timestamptz not null default now();
+
+alter table public.dono_acessos drop constraint if exists dono_acessos_senha_hash_check;
+alter table public.dono_acessos
+  add constraint dono_acessos_senha_hash_check
+  check (char_length(senha_hash) between 50 and 100);
+
+alter table public.dono_acessos drop constraint if exists dono_acessos_tentativas_check;
+alter table public.dono_acessos
+  add constraint dono_acessos_tentativas_check
+  check (tentativas_falhas >= 0 and tentativas_falhas <= 100);
+
+create table if not exists public.dono_sessoes (
+  id uuid primary key default gen_random_uuid(),
+  site_id uuid not null references public.sites_gerados(id) on delete cascade,
+  token_hash text not null unique,
+  expira_em timestamptz not null,
+  revogado_em timestamptz,
+  ultimo_uso_em timestamptz not null default now(),
+  created_at timestamptz not null default now()
+);
+
+alter table public.dono_sessoes add column if not exists revogado_em timestamptz;
+alter table public.dono_sessoes add column if not exists ultimo_uso_em timestamptz not null default now();
+alter table public.dono_sessoes add column if not exists created_at timestamptz not null default now();
+
+create index if not exists idx_dono_sessoes_site_expira
+  on public.dono_sessoes (site_id, expira_em desc);
+
+alter table public.dono_acessos enable row level security;
+alter table public.dono_acessos force row level security;
+alter table public.dono_sessoes enable row level security;
+alter table public.dono_sessoes force row level security;
+
+revoke all on table public.dono_acessos from public, anon, authenticated;
+revoke all on table public.dono_sessoes from public, anon, authenticated;
+
+-- Helper interno: hash do token opaco (nunca guardar o token puro)
+create or replace function public._dono_hash_token(_token text)
+returns text
+language sql
+immutable
+security definer
+set search_path = public, extensions
+as $$
+  select encode(digest(coalesce(_token, ''), 'sha256'), 'hex');
+$$;
+
+revoke all on function public._dono_hash_token(text) from public, anon, authenticated;
+
+-- Helper interno: valida slug + token e devolve o site_id da sessão.
+-- Cliente suspenso/pendente não entra, mesmo com token ainda válido.
+create or replace function public._dono_validar_sessao(_slug text, _token text)
+returns uuid
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  _site_id uuid;
+  _sessao_id uuid;
+  _ultimo_uso timestamptz;
+begin
+  if _token is null or _token !~ '^[0-9a-f]{64}$' then
+    raise exception 'Sessão expirada. Entre novamente.';
+  end if;
+
+  select s.id, ds.id, ds.ultimo_uso_em
+    into _site_id, _sessao_id, _ultimo_uso
+    from public.sites_gerados s
+    join public.clientes c on c.id = s.cliente_id
+    join public.dono_sessoes ds on ds.site_id = s.id
+   where s.slug = lower(trim(left(coalesce(_slug, ''), 40)))
+     and c.status = 'ativo'
+     and ds.token_hash = public._dono_hash_token(_token)
+     and ds.revogado_em is null
+     and ds.expira_em > now()
+   limit 1;
+
+  if _site_id is null then
+    raise exception 'Sessão expirada. Entre novamente.';
+  end if;
+
+  if _ultimo_uso < now() - interval '5 minutes' then
+    update public.dono_sessoes
+       set ultimo_uso_em = now()
+     where id = _sessao_id;
+  end if;
+
+  return _site_id;
+end;
+$$;
+
+revoke all on function public._dono_validar_sessao(text, text) from public, anon, authenticated;
+
+-- Serializador do dono: sem comissão, sem token, sem UUID de profissional
+create or replace function public._dono_serializar_agendamento(_ag public.agendamentos)
+returns jsonb
+language sql
+stable
+set search_path = public
+as $$
+  select jsonb_build_object(
+    'id', _ag.id,
+    'profissional_codigo', (
+      select p.codigo_publico from public.profissionais p where p.id = _ag.profissional_id limit 1
+    ),
+    'profissional_nome', coalesce(
+      nullif(_ag.profissional_nome, ''),
+      (select p.nome from public.profissionais p where p.id = _ag.profissional_id limit 1)
+    ),
+    'nome_cliente', _ag.nome_cliente,
+    'telefone', _ag.telefone,
+    'servicos', _ag.servicos,
+    'duracao_total_min', _ag.duracao_total_min,
+    'preco_total', _ag.preco_total,
+    'valor_servico', _ag.valor_servico,
+    'inicio', _ag.inicio,
+    'fim', _ag.fim,
+    'status', _ag.status,
+    'observacao', _ag.observacao,
+    'created_at', _ag.created_at
+  );
+$$;
+
+revoke all on function public._dono_serializar_agendamento(public.agendamentos) from public, anon, authenticated;
+
+-- Login do dono: senha por site, bloqueio após 5 erros (15 minutos)
+create or replace function public.dono_login(_slug text, _senha text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  _site record;
+  _token text;
+  _expira timestamptz;
+begin
+  if _senha is null or char_length(_senha) = 0 or octet_length(_senha) > 72 then
+    raise exception 'Senha incorreta ou acesso não liberado.';
+  end if;
+
+  select
+    s.id as site_id,
+    s.slug,
+    s.publicado,
+    s.config,
+    c.status as cliente_status,
+    da.senha_hash,
+    da.tentativas_falhas,
+    da.bloqueado_ate
+    into _site
+    from public.sites_gerados s
+    join public.clientes c on c.id = s.cliente_id
+    join public.dono_acessos da on da.site_id = s.id
+   where s.slug = lower(trim(left(coalesce(_slug, ''), 40)))
+   limit 1
+   for update of da;
+
+  if not found or _site.cliente_status <> 'ativo' then
+    -- Custo parecido com o de uma senha errada, sem revelar o motivo
+    perform crypt(_senha, '$2a$12$abcdefghijklmnopqrstuuabcdefghijklmnopqrstuvwxyzabcde');
+    raise exception 'Senha incorreta ou acesso não liberado.';
+  end if;
+
+  if _site.bloqueado_ate is not null and _site.bloqueado_ate > now() then
+    raise exception 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
+  end if;
+
+  if _site.senha_hash <> crypt(_senha, _site.senha_hash) then
+    if coalesce(_site.tentativas_falhas, 0) + 1 >= 5 then
+      update public.dono_acessos
+         set tentativas_falhas = 0,
+             bloqueado_ate = now() + interval '15 minutes',
+             updated_at = now()
+       where site_id = _site.site_id;
+      raise exception 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
+    end if;
+
+    update public.dono_acessos
+       set tentativas_falhas = coalesce(tentativas_falhas, 0) + 1,
+           updated_at = now()
+     where site_id = _site.site_id;
+    raise exception 'Senha incorreta ou acesso não liberado.';
+  end if;
+
+  update public.dono_acessos
+     set tentativas_falhas = 0,
+         bloqueado_ate = null,
+         ultimo_login_em = now(),
+         updated_at = now()
+   where site_id = _site.site_id;
+
+  delete from public.dono_sessoes
+   where site_id = _site.site_id
+     and (expira_em <= now() or revogado_em is not null);
+
+  _token := encode(gen_random_bytes(32), 'hex');
+  _expira := now() + interval '12 hours';
+
+  insert into public.dono_sessoes (site_id, token_hash, expira_em)
+  values (_site.site_id, public._dono_hash_token(_token), _expira);
+
+  return jsonb_build_object(
+    'token', _token,
+    'expira_em', _expira,
+    'slug', _site.slug,
+    'publicado', _site.publicado,
+    'nome_negocio', coalesce(nullif(_site.config->>'nomeNegocio', ''), _site.slug),
+    'logo', _site.config->'logo'
+  );
+end;
+$$;
+
+revoke all on function public.dono_login(text, text) from public;
+grant execute on function public.dono_login(text, text) to anon, authenticated;
+
+create or replace function public.dono_logout(_slug text, _token text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+begin
+  if _token is not null and _token ~ '^[0-9a-f]{64}$' then
+    update public.dono_sessoes ds
+       set revogado_em = now()
+      from public.sites_gerados s
+     where ds.site_id = s.id
+       and s.slug = lower(trim(left(coalesce(_slug, ''), 40)))
+       and ds.token_hash = public._dono_hash_token(_token)
+       and ds.revogado_em is null;
+  end if;
+  return true;
+end;
+$$;
+
+revoke all on function public.dono_logout(text, text) from public;
+grant execute on function public.dono_logout(text, text) to anon, authenticated;
+
+-- Painel completo do dono: site, equipe, agenda, bloqueios e financeiro real
+create or replace function public.dono_obter_painel(_slug text, _token text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  _site_id uuid;
+  _site record;
+  _profissionais jsonb;
+  _agendamentos jsonb;
+  _financeiro jsonb;
+  _hoje_ini timestamptz;
+  _semana_ini timestamptz;
+  _mes_ini timestamptz;
+begin
+  _site_id := public._dono_validar_sessao(_slug, _token);
+
+  select s.slug, s.publicado, s.config
+    into _site
+    from public.sites_gerados s
+   where s.id = _site_id
+   limit 1;
+
+  if not found then
+    raise exception 'Sessão expirada. Entre novamente.';
+  end if;
+
+  _hoje_ini := date_trunc('day', now() at time zone 'America/Sao_Paulo')
+    at time zone 'America/Sao_Paulo';
+  _semana_ini := date_trunc('week', now() at time zone 'America/Sao_Paulo')
+    at time zone 'America/Sao_Paulo';
+  _mes_ini := date_trunc('month', now() at time zone 'America/Sao_Paulo')
+    at time zone 'America/Sao_Paulo';
+
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'codigo', p.codigo_publico,
+        'nome', p.nome,
+        'especialidade', p.especialidade,
+        'ativo', p.ativo
+      )
+      order by p.ordem asc, p.created_at asc
+    ),
+    '[]'::jsonb
+  )
+    into _profissionais
+    from public.profissionais p
+   where p.site_id = _site_id
+     and p.excluido_em is null;
+
+  select coalesce(jsonb_agg(x.item order by x.inicio asc), '[]'::jsonb)
+    into _agendamentos
+    from (
+      select public._dono_serializar_agendamento(a) as item, a.inicio
+        from (
+          (
+            select *
+              from public.agendamentos
+             where site_id = _site_id
+               and inicio >= _hoje_ini - interval '7 days'
+               and inicio < _hoje_ini
+             order by inicio desc
+             limit 100
+          )
+          union all
+          (
+            select *
+              from public.agendamentos
+             where site_id = _site_id
+               and inicio >= _hoje_ini
+               and inicio < now() + interval '90 days'
+             order by inicio asc
+             limit 400
+          )
+        ) a
+    ) x;
+
+  with periodos(chave, inicio, fim) as (
+    values
+      ('hoje', _hoje_ini, _hoje_ini + interval '1 day'),
+      ('semana', _semana_ini, _semana_ini + interval '7 days'),
+      ('mes', _mes_ini, _mes_ini + interval '1 month')
+  ),
+  agregados as (
+    select
+      p.chave,
+      coalesce(sum(coalesce(a.valor_servico, a.preco_total, 0))
+        filter (where a.status = 'concluido'), 0) as recebido,
+      coalesce(sum(coalesce(a.preco_total, 0))
+        filter (where a.status = 'confirmado'), 0) as previsto,
+      count(*) filter (where a.status = 'concluido') as concluidos,
+      count(*) filter (where a.status = 'confirmado') as confirmados
+    from periodos p
+    left join public.agendamentos a
+      on a.site_id = _site_id
+     and a.inicio >= p.inicio
+     and a.inicio < p.fim
+    group by p.chave
+  )
+  select jsonb_object_agg(
+    chave,
+    jsonb_build_object(
+      'recebido', round(recebido, 2),
+      'previsto', round(previsto, 2),
+      'concluidos', concluidos,
+      'confirmados', confirmados,
+      'ticket_medio', case
+        when concluidos > 0 then round(recebido / concluidos, 2)
+        else 0
+      end
+    )
+  )
+    into _financeiro
+    from agregados;
+
+  return jsonb_build_object(
+    'slug', _site.slug,
+    'publicado', _site.publicado,
+    'nome_negocio', coalesce(nullif(_site.config->>'nomeNegocio', ''), _site.slug),
+    'logo', _site.config->'logo',
+    'cor_principal', _site.config->>'corPrincipal',
+    'cor_destaque', _site.config->>'corDestaque',
+    'servicos', coalesce(_site.config->'servicos', '[]'::jsonb),
+    'horarios', coalesce(_site.config->'horarios', '[]'::jsonb),
+    'whatsapp', coalesce(_site.config->>'whatsapp', ''),
+    'endereco', coalesce(_site.config->>'endereco', ''),
+    'instagram', coalesce(_site.config->>'instagram', ''),
+    'agenda_ativa', coalesce((_site.config->'agenda'->>'ativa')::boolean, false),
+    'bloqueios', coalesce(_site.config->'agenda'->'bloqueios_intervalos', '[]'::jsonb),
+    'profissionais', _profissionais,
+    'agendamentos', _agendamentos,
+    'financeiro', coalesce(_financeiro, '{}'::jsonb)
+  );
+end;
+$$;
+
+revoke all on function public.dono_obter_painel(text, text) from public;
+grant execute on function public.dono_obter_painel(text, text) to anon, authenticated;
+
+create or replace function public.dono_alterar_status(
+  _slug text,
+  _token text,
+  _agendamento_id uuid,
+  _status text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  _site_id uuid;
+  _atualizado public.agendamentos%rowtype;
+begin
+  _site_id := public._dono_validar_sessao(_slug, _token);
+
+  if _status not in ('confirmado', 'concluido', 'faltou', 'cancelado') then
+    raise exception 'Status inválido.';
+  end if;
+
+  if not exists (
+    select 1
+      from public.agendamentos a
+     where a.id = _agendamento_id
+       and a.site_id = _site_id
+  ) then
+    raise exception 'Agendamento não encontrado.';
+  end if;
+
+  _atualizado := public._agenda_alterar_status_interno(_agendamento_id, _status);
+  return public._dono_serializar_agendamento(_atualizado);
+end;
+$$;
+
+revoke all on function public.dono_alterar_status(text, text, uuid, text) from public;
+grant execute on function public.dono_alterar_status(text, text, uuid, text) to anon, authenticated;
+
+create or replace function public.dono_remarcar(
+  _slug text,
+  _token text,
+  _agendamento_id uuid,
+  _novo_inicio timestamptz,
+  _profissional_codigo text default null,
+  _alterar_profissional boolean default false
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  _site_id uuid;
+  _atualizado public.agendamentos%rowtype;
+begin
+  _site_id := public._dono_validar_sessao(_slug, _token);
+
+  if _novo_inicio is null or _novo_inicio < now() - interval '5 minutes' then
+    raise exception 'Escolha um novo horário no futuro.';
+  end if;
+
+  if not exists (
+    select 1
+      from public.agendamentos a
+     where a.id = _agendamento_id
+       and a.site_id = _site_id
+  ) then
+    raise exception 'Agendamento não encontrado.';
+  end if;
+
+  _atualizado := public._agenda_remarcar_interno(
+    _agendamento_id,
+    _novo_inicio,
+    _profissional_codigo,
+    coalesce(_alterar_profissional, false)
+  );
+  return public._dono_serializar_agendamento(_atualizado);
+end;
+$$;
+
+revoke all on function public.dono_remarcar(text, text, uuid, timestamptz, text, boolean) from public;
+grant execute on function public.dono_remarcar(text, text, uuid, timestamptz, text, boolean) to anon, authenticated;
+
+-- Bloquear folga/horário: grava no config do próprio site e a agenda pública
+-- passa a respeitar o intervalo (ver _agenda_profissional_atende_intervalo).
+create or replace function public.dono_criar_bloqueio(
+  _slug text,
+  _token text,
+  _inicio timestamptz,
+  _fim timestamptz,
+  _profissional_codigo text default null,
+  _motivo text default ''
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  _site_id uuid;
+  _config jsonb;
+  _bloqueios jsonb;
+  _novo jsonb;
+  _prof_codigo text := nullif(trim(coalesce(_profissional_codigo, '')), '');
+  _item jsonb;
+  _item_fim timestamptz;
+begin
+  _site_id := public._dono_validar_sessao(_slug, _token);
+
+  if _inicio is null or _fim is null or _fim <= _inicio then
+    raise exception 'Informe um período válido para bloquear.';
+  end if;
+  if _fim <= now() then
+    raise exception 'Esse período já passou.';
+  end if;
+  if _inicio < now() - interval '1 day' or _inicio > now() + interval '365 days' then
+    raise exception 'Escolha uma data dentro do próximo ano.';
+  end if;
+  if _fim - _inicio > interval '31 days' then
+    raise exception 'Bloqueie no máximo 31 dias por vez.';
+  end if;
+
+  if _prof_codigo is not null then
+    select p.codigo_publico
+      into _prof_codigo
+      from public.profissionais p
+     where p.site_id = _site_id
+       and (p.codigo_publico = _prof_codigo or p.codigo_legado = _prof_codigo)
+       and p.ativo = true
+       and p.excluido_em is null
+     limit 1;
+    if _prof_codigo is null then
+      raise exception 'Profissional não encontrado neste site.';
+    end if;
+  end if;
+
+  select s.config
+    into _config
+    from public.sites_gerados s
+   where s.id = _site_id
+   for update;
+
+  _bloqueios := '[]'::jsonb;
+  for _item in
+    select value
+      from jsonb_array_elements(coalesce(_config->'agenda'->'bloqueios_intervalos', '[]'::jsonb))
+  loop
+    begin
+      _item_fim := (_item->>'fim')::timestamptz;
+    exception when others then
+      _item_fim := null;
+    end;
+    if _item_fim is not null and _item_fim > now() then
+      _bloqueios := _bloqueios || jsonb_build_array(_item);
+    end if;
+  end loop;
+
+  if jsonb_array_length(_bloqueios) >= 120 then
+    raise exception 'Limite de bloqueios atingido. Remova um bloqueio antigo.';
+  end if;
+
+  _novo := jsonb_build_object(
+    'id', gen_random_uuid()::text,
+    'inicio', to_char(_inicio at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+    'fim', to_char(_fim at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+    'profissional_codigo', _prof_codigo,
+    'motivo', left(trim(coalesce(_motivo, '')), 120)
+  );
+  _bloqueios := _bloqueios || jsonb_build_array(_novo);
+
+  begin
+    update public.sites_gerados
+       set config = jsonb_set(
+             coalesce(config, '{}'::jsonb),
+             '{agenda,bloqueios_intervalos}',
+             _bloqueios,
+             true
+           )
+     where id = _site_id;
+  exception when check_violation then
+    raise exception 'Não foi possível salvar o bloqueio: o site está no limite de tamanho.';
+  end;
+
+  return _novo;
+end;
+$$;
+
+revoke all on function public.dono_criar_bloqueio(text, text, timestamptz, timestamptz, text, text) from public;
+grant execute on function public.dono_criar_bloqueio(text, text, timestamptz, timestamptz, text, text) to anon, authenticated;
+
+create or replace function public.dono_remover_bloqueio(
+  _slug text,
+  _token text,
+  _bloqueio_id text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  _site_id uuid;
+  _config jsonb;
+  _bloqueios jsonb := '[]'::jsonb;
+  _item jsonb;
+  _removido boolean := false;
+begin
+  _site_id := public._dono_validar_sessao(_slug, _token);
+
+  select s.config
+    into _config
+    from public.sites_gerados s
+   where s.id = _site_id
+   for update;
+
+  for _item in
+    select value
+      from jsonb_array_elements(coalesce(_config->'agenda'->'bloqueios_intervalos', '[]'::jsonb))
+  loop
+    if coalesce(_item->>'id', '') = coalesce(_bloqueio_id, '') then
+      _removido := true;
+    else
+      _bloqueios := _bloqueios || jsonb_build_array(_item);
+    end if;
+  end loop;
+
+  if not _removido then
+    raise exception 'Bloqueio não encontrado.';
+  end if;
+
+  update public.sites_gerados
+     set config = jsonb_set(
+           coalesce(config, '{}'::jsonb),
+           '{agenda,bloqueios_intervalos}',
+           _bloqueios,
+           true
+         )
+   where id = _site_id;
+
+  return true;
+end;
+$$;
+
+revoke all on function public.dono_remover_bloqueio(text, text, text) from public;
+grant execute on function public.dono_remover_bloqueio(text, text, text) to anon, authenticated;
+
+create or replace function public.dono_trocar_senha(
+  _slug text,
+  _token text,
+  _senha_atual text,
+  _nova_senha text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  _site_id uuid;
+  _senha_hash text;
+begin
+  _site_id := public._dono_validar_sessao(_slug, _token);
+
+  if _nova_senha is null
+     or char_length(_nova_senha) < 6
+     or octet_length(_nova_senha) > 72 then
+    raise exception 'A nova senha precisa ter pelo menos 6 caracteres.';
+  end if;
+  if _senha_atual is null or octet_length(_senha_atual) > 72 then
+    raise exception 'Senha atual incorreta.';
+  end if;
+  if _nova_senha = _senha_atual then
+    raise exception 'A nova senha precisa ser diferente da atual.';
+  end if;
+
+  select da.senha_hash
+    into _senha_hash
+    from public.dono_acessos da
+   where da.site_id = _site_id
+   for update;
+
+  if _senha_hash is null or _senha_hash <> crypt(_senha_atual, _senha_hash) then
+    raise exception 'Senha atual incorreta.';
+  end if;
+
+  update public.dono_acessos
+     set senha_hash = crypt(_nova_senha, gen_salt('bf', 12)),
+         tentativas_falhas = 0,
+         bloqueado_ate = null,
+         updated_at = now()
+   where site_id = _site_id;
+
+  -- Mantém somente a sessão atual; as outras precisam entrar com a nova senha
+  update public.dono_sessoes
+     set revogado_em = now()
+   where site_id = _site_id
+     and revogado_em is null
+     and token_hash <> public._dono_hash_token(_token);
+
+  return true;
+end;
+$$;
+
+revoke all on function public.dono_trocar_senha(text, text, text, text) from public;
+grant execute on function public.dono_trocar_senha(text, text, text, text) to anon, authenticated;
+
+-- Admin: definir/resetar a senha do dono de um site (revoga sessões abertas)
+create or replace function public.admin_definir_senha_dono(_site_id uuid, _senha text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+begin
+  if not public.has_role((select auth.uid()), 'admin') then
+    raise exception 'Acesso restrito a administradores.';
+  end if;
+
+  if _senha is null or char_length(_senha) < 6 or octet_length(_senha) > 72 then
+    raise exception 'A senha do dono precisa ter pelo menos 6 caracteres.';
+  end if;
+
+  if not exists (select 1 from public.sites_gerados s where s.id = _site_id) then
+    raise exception 'Site não encontrado.';
+  end if;
+
+  insert into public.dono_acessos (site_id, senha_hash)
+  values (_site_id, crypt(_senha, gen_salt('bf', 12)))
+  on conflict (site_id) do update
+    set senha_hash = excluded.senha_hash,
+        tentativas_falhas = 0,
+        bloqueado_ate = null,
+        updated_at = now();
+
+  update public.dono_sessoes
+     set revogado_em = now()
+   where site_id = _site_id
+     and revogado_em is null;
+
+  return true;
+end;
+$$;
+
+revoke all on function public.admin_definir_senha_dono(uuid, text) from public, anon;
+grant execute on function public.admin_definir_senha_dono(uuid, text) to authenticated;
+
+-- Admin: desativar o acesso do dono (sem senha definida, ninguém entra)
+create or replace function public.admin_remover_acesso_dono(_site_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+begin
+  if not public.has_role((select auth.uid()), 'admin') then
+    raise exception 'Acesso restrito a administradores.';
+  end if;
+
+  update public.dono_sessoes
+     set revogado_em = now()
+   where site_id = _site_id
+     and revogado_em is null;
+
+  delete from public.dono_acessos where site_id = _site_id;
+  return true;
+end;
+$$;
+
+revoke all on function public.admin_remover_acesso_dono(uuid) from public, anon;
+grant execute on function public.admin_remover_acesso_dono(uuid) to authenticated;
+
+-- Admin: status do acesso de cada site (nunca retorna senha nem hash)
+create or replace function public.admin_listar_acessos_dono()
+returns setof jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+begin
+  if not public.has_role((select auth.uid()), 'admin') then
+    raise exception 'Acesso restrito a administradores.';
+  end if;
+
+  return query
+  select jsonb_build_object(
+    'site_id', da.site_id,
+    'senha_definida', true,
+    'atualizado_em', da.updated_at,
+    'ultimo_login_em', da.ultimo_login_em,
+    'bloqueado_ate', da.bloqueado_ate
+  )
+  from public.dono_acessos da;
+end;
+$$;
+
+revoke all on function public.admin_listar_acessos_dono() from public, anon;
+grant execute on function public.admin_listar_acessos_dono() to authenticated;
 
 -- =============================================================================
 -- CADASTRE SEU USUÁRIO COMO ADMIN (onde achar o UUID: Authentication > Users)

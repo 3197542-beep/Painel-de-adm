@@ -11,6 +11,7 @@ import { ClientSiteGatePage } from './pages/ClientSiteGatePage';
 import { ClientesPage } from './pages/ClientesPage';
 import { ConfiguracoesPage } from './pages/ConfiguracoesPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { DonoPainelPage } from './pages/DonoPainelPage';
 import { FinanceiroPage } from './pages/FinanceiroPage';
 import { LoginPage } from './pages/LoginPage';
 import { MapaClientesPage } from './pages/MapaClientesPage';
@@ -132,6 +133,7 @@ export default function App() {
               <Route path="/login" element={<LoginPage />} />
               <Route path="/site" element={<ClientSiteGatePage />} />
               <Route path="/s/:slug" element={<PublicSitePage />} />
+              <Route path="/dono/:slug" element={<DonoPainelPage />} />
               <Route
                 path="/*"
                 element={
