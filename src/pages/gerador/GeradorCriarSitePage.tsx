@@ -82,6 +82,22 @@ function isTemplateIdValido(valor: string | null): valor is TemplateId {
   return Boolean(valor && (TEMPLATE_IDS as readonly string[]).includes(valor));
 }
 
+/** Preserva os adicionais do cardápio (liga/desliga) ao reconstruir os itens. */
+function sanitizarAdicionais(
+  adicionais: SiteServicoItem['adicionais'],
+): SiteServicoItem['adicionais'] {
+  if (!adicionais || adicionais.length === 0) return undefined;
+  const limpos = adicionais
+    .filter((a) => a && a.id?.trim() && a.nome?.trim() && Number.isFinite(a.preco) && a.preco >= 0)
+    .slice(0, 12)
+    .map((a) => ({
+      id: a.id.trim().slice(0, 60),
+      nome: a.nome.trim().slice(0, 60),
+      preco: Math.round(a.preco * 100) / 100,
+    }));
+  return limpos.length > 0 ? limpos : undefined;
+}
+
 function formatarTelefoneMask(valor: string): string {
   const digits = extrairDigitos(valor).slice(0, 13);
   if (digits.length === 10 || digits.length === 11) {
@@ -125,6 +141,7 @@ function construirConfigParaPreview(draft: SiteConfig, fallbackTemplate: Templat
       destaque: Boolean(s.destaque),
       foto: s.foto || undefined,
       fotoAlt: s.foto ? (s.fotoAlt?.trim() || s.nome.trim() || 'Foto do item').slice(0, 140) : undefined,
+      adicionais: sanitizarAdicionais(s.adicionais),
     }));
 
   const candidato: SiteConfig = {
@@ -484,6 +501,7 @@ export function GeradorCriarSitePage({ onAddCliente }: GeradorCriarSitePageProps
       destaque: Boolean(s.destaque),
       foto: s.foto || undefined,
       fotoAlt: s.foto ? (s.fotoAlt?.trim() || s.nome.trim() || 'Foto do item').slice(0, 140) : undefined,
+      adicionais: sanitizarAdicionais(s.adicionais),
     }));
 
     const candidato: SiteConfig = {
@@ -1762,7 +1780,7 @@ export function GeradorCriarSitePage({ onAddCliente }: GeradorCriarSitePageProps
                             maxLength={40}
                             value={item.categoria ?? ''}
                             onChange={(e) => updateServico(idx, { categoria: e.target.value })}
-                            placeholder="Categoria (ex.: Carnes)"
+                            placeholder="Categoria (ex.: Lanches)"
                             className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
                           />
                           <label className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200">
@@ -1921,7 +1939,7 @@ export function GeradorCriarSitePage({ onAddCliente }: GeradorCriarSitePageProps
                             permitirReservaMesa: config.restaurante?.permitirReservaMesa ?? true,
                           })
                         }
-                        placeholder="Carnes, Massas, Pizzas, Bebidas"
+                        placeholder="Lanches, Pizzas, Porções, Bebidas"
                         className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-slate-950/70 dark:text-white"
                       />
                     </div>

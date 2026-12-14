@@ -6623,3 +6623,317 @@ html.dark .vw-gen-card {
   font-size: 1.18rem;
   letter-spacing: 0.01em;
 }
+
+/* =========================================================
+   CARDÁPIO: PRODUTO COM ADICIONAIS + BARRA DO PEDIDO
+   (usado pelo modelo restaurante/lanchonete)
+   ========================================================= */
+
+.vw-site-root[data-site] .vw-site-dish-adicionais-hint {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--site-muted);
+}
+
+.vw-site-root[data-site] .vw-site-cart-adicionais {
+  font-size: 0.8rem;
+  color: var(--site-muted);
+  line-height: 1.35;
+}
+
+.vw-site-root[data-site] .vw-site-cart-bar {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 18px;
+  border-radius: 16px;
+  background-color: var(--site-destaque, #e87722);
+  color: var(--site-texto-destaque, #ffffff);
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.65);
+}
+
+.vw-site-root[data-site] .vw-site-cart-bar-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@container (min-width: 860px) {
+  .vw-site-root[data-site] .vw-site-cart-bar {
+    display: none;
+  }
+}
+
+.vw-site-root[data-site] .vw-site-produto-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background-color: rgba(8, 6, 5, 0.72);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.vw-site-root[data-site] .vw-site-produto-modal {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  max-height: 92dvh;
+  overflow-y: auto;
+  border-radius: 24px 24px 0 0;
+  background-color: var(--site-surface);
+  color: var(--site-text);
+  border: 1px solid var(--site-border-strong);
+  border-bottom: none;
+  box-shadow: 0 -18px 48px -18px rgba(0, 0, 0, 0.8);
+}
+
+@container (min-width: 640px) {
+  .vw-site-root[data-site] .vw-site-produto-overlay {
+    align-items: center;
+    padding: 20px;
+  }
+  .vw-site-root[data-site] .vw-site-produto-modal {
+    border-radius: 24px;
+    border-bottom: 1px solid var(--site-border-strong);
+  }
+}
+
+.vw-site-root[data-site] .vw-site-produto-fechar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--site-border-strong);
+  background-color: rgba(10, 8, 7, 0.55);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.vw-site-root[data-site] .vw-site-produto-foto {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+.vw-site-root[data-site] .vw-site-produto-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 18px 22px;
+}
+
+.vw-site-root[data-site] .vw-site-produto-nome {
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--site-text);
+}
+
+.vw-site-root[data-site] .vw-site-adicionais {
+  border: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vw-site-root[data-site] .vw-site-adicionais legend {
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--site-muted);
+  margin-bottom: 8px;
+}
+
+.vw-site-root[data-site] .vw-site-adicional {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--site-border);
+  background-color: var(--site-surface-alt);
+  color: var(--site-text);
+  font-size: 0.95rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.vw-site-root[data-site] .vw-site-adicional-nome {
+  flex: 1;
+  font-weight: 600;
+}
+
+.vw-site-root[data-site] .vw-site-adicional-on {
+  border-color: var(--site-destaque, #e87722);
+}
+
+.vw-site-root[data-site] .vw-site-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 46px;
+  height: 27px;
+  border-radius: 999px;
+  background-color: var(--site-border-strong);
+  transition: background-color 0.18s ease;
+}
+
+.vw-site-root[data-site] .vw-site-switch-bola {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 21px;
+  height: 21px;
+  border-radius: 999px;
+  background-color: #ffffff;
+  transition: transform 0.18s ease;
+}
+
+.vw-site-root[data-site] .vw-site-adicional-on .vw-site-switch {
+  background-color: var(--site-destaque, #e87722);
+}
+
+.vw-site-root[data-site] .vw-site-adicional-on .vw-site-switch-bola {
+  transform: translateX(19px);
+}
+
+.vw-site-root[data-site] .vw-site-produto-acoes {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.vw-site-root[data-site] .vw-site-produto-qty {
+  align-items: center;
+  border: 1px solid var(--site-border-strong);
+  border-radius: 999px;
+  padding: 4px 8px;
+}
+
+.vw-site-root[data-site] .vw-site-produto-add {
+  flex: 1;
+  min-height: 54px;
+  font-size: 1rem;
+}
+
+/* =========================================================
+   MODELO RESTAURANTE/LANCHONETE v2 (escuro neutro + laranja)
+   Sobrescreve o visual gastronômico anterior; simples e limpo.
+   ========================================================= */
+
+.vw-site-root[data-site-modelo="restaurante"][data-site-tema="escuro"] {
+  --site-bg: #12100E;
+  --site-surface: #1A1714;
+  --site-surface-alt: #221D19;
+  --site-border: rgba(232, 119, 34, 0.12);
+  --site-border-strong: rgba(232, 119, 34, 0.26);
+  --site-text: #FAF6F0;
+  --site-muted: #D8C9B8;
+  --site-subtle: #A8937D;
+  background-image:
+    radial-gradient(circle at 85% 0%, rgba(232, 119, 34, 0.1), transparent 44%),
+    linear-gradient(180deg, #171310 0%, #12100E 340px);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-title-editorial,
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-sec-title,
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-brand-name,
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-service-title,
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-dish-price,
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-cart-title {
+  font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-hl-restaurante {
+  font-style: normal;
+  background-image: none;
+  color: var(--site-destaque, #e87722);
+  -webkit-text-fill-color: currentColor;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-sec-head .vw-site-sec-title::after,
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-sec-head-split .vw-site-sec-title::after {
+  background-image: linear-gradient(90deg, #e87722, transparent);
+}
+
+.vw-site-root[data-site-modelo="restaurante"][data-site-tema="escuro"] .vw-site-btn-accent {
+  background-image: linear-gradient(135deg, #F08A3C 0%, #E87722 60%, #D96A18 100%);
+  color: #1D1206;
+  border-color: rgba(240, 138, 60, 0.4);
+  box-shadow: 0 12px 26px -12px rgba(232, 119, 34, 0.45);
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-btn {
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-size: 0.95rem;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-cat-tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-cat-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-cat-tab {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-dish-card {
+  border-radius: 20px;
+  padding: 12px;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-dish-price {
+  color: var(--site-destaque, #e87722);
+  font-size: 1.15rem;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-dish-card .vw-site-btn {
+  min-height: 48px;
+  border-radius: 14px;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-cart-panel {
+  border-radius: 20px;
+}
+
+.vw-site-root[data-site-modelo="restaurante"] .vw-site-hero-photo-wrap {
+  border-radius: 24px;
+}

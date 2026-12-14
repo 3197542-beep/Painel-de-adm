@@ -200,6 +200,12 @@ export const SiteRestauranteConfigSchema = z
   })
   .optional();
 
+export const SiteAdicionalItemSchema = z.object({
+  id: z.string().trim().min(1).max(60),
+  nome: z.string().trim().min(1, 'Informe o nome do adicional.').max(60),
+  preco: z.number().finite().min(0).max(10_000),
+});
+
 export const SiteServicoItemSchema = z
   .object({
     id: z.string().trim().min(1).max(60),
@@ -223,6 +229,7 @@ export const SiteServicoItemSchema = z
     destaque: z.boolean().optional().default(false),
     foto: ImagemValorSchema.optional(),
     fotoAlt: z.string().trim().max(140).optional(),
+    adicionais: z.array(SiteAdicionalItemSchema).max(12).optional().default([]),
   })
   .refine(
     (s) => !s.foto || (s.fotoAlt && s.fotoAlt.trim().length > 0),
@@ -601,7 +608,10 @@ export function clonarConfig(config: SiteConfig): SiteConfig {
           formasPagamento: [...config.restaurante.formasPagamento],
         }
       : undefined,
-    servicos: config.servicos.map((s) => ({ ...s })),
+    servicos: config.servicos.map((s) => ({
+      ...s,
+      adicionais: s.adicionais ? s.adicionais.map((a) => ({ ...a })) : undefined,
+    })),
     horarios: config.horarios.map((h) => ({ ...h })),
     agenda: config.agenda
       ? {

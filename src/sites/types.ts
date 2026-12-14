@@ -68,6 +68,12 @@ export interface SiteRestauranteConfig {
   permitirReservaMesa: boolean;
 }
 
+export interface SiteAdicionalItem {
+  id: string;
+  nome: string;
+  preco: number;
+}
+
 export interface SiteServicoItem {
   id: string;
   nome: string;
@@ -81,6 +87,8 @@ export interface SiteServicoItem {
   destaque?: boolean;
   foto?: string;
   fotoAlt?: string;
+  /** Complementos liga/desliga do item (cardápio de lanchonete/restaurante). */
+  adicionais?: SiteAdicionalItem[];
 }
 
 export interface SiteHorarioItem {
@@ -299,4 +307,6 @@ export interface HorarioLivreSlot {
 export interface CarrinhoItemArmazenado {
   id: string;
   quantidade: number;
+  /** Ids dos adicionais escolhidos; a linha do carrinho é item + adicionais. */
+  adicionais?: string[];
 }

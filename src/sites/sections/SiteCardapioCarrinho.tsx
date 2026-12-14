@@ -8,9 +8,11 @@ import {
   ShoppingBag,
   Trash2,
   UtensilsCrossed,
+  X,
 } from 'lucide-react';
 import {
   calcularTotaisCarrinho,
+  chaveLinhaCarrinho,
   lerCarrinhoSite,
   limparCarrinhoSite,
   montarMensagemPedidoWhatsapp,
@@ -19,7 +21,7 @@ import {
 import { resolverSrcImagemSite } from '../../lib/midia';
 import { aplicarMascaraWhatsApp, extrairDigitos } from '../../lib/metricas';
 import { linkWhatsappSite } from '../schema';
-import type { CarrinhoItemArmazenado, SiteConfig } from '../types';
+import type { CarrinhoItemArmazenado, SiteConfig, SiteServicoItem } from '../types';
 import { formatarPrecoSite } from '../templates/shared';
 
 export function SiteCardapioCarrinho({
@@ -35,7 +37,7 @@ export function SiteCardapioCarrinho({
 }) {
   const restCfg = config.restaurante ?? {
     taxaEntrega: 10,
-    categorias: ['Carnes', 'Massas', 'Pizzas', 'Bebidas', 'Sobremesas'],
+    categorias: ['Lanches', 'Pizzas', 'Porções', 'Bebidas', 'Sobremesas'],
     formasPagamento: ['Pix', 'Cartão na entrega', 'Dinheiro'],
     tempoEstimado: '30 a 45 min',
     permitirReservaMesa: true,
@@ -61,6 +63,24 @@ export function SiteCardapioCarrinho({
   );
   const [observacaoPedido, setObservacaoPedido] = useState('');
   const [erroPedido, setErroPedido] = useState<string | null>(null);
+  const [produtoAberto, setProdutoAberto] = useState<SiteServicoItem | null>(null);
+  const [adicionaisSel, setAdicionaisSel] = useState<string[]>([]);
+  const [qtdModal, setQtdModal] = useState(1);
+
+  useEffect(() => {
+    if (!produtoAberto) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setProdutoAberto(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [produtoAberto]);
+
+  const abrirProduto = (item: SiteServicoItem) => {
+    setProdutoAberto(item);
+    setAdicionaisSel([]);
+    setQtdModal(1);
+  };
   const [pedidoGeradoUrl, setPedidoGeradoUrl] = useState<string | null>(null);
 
   // Formulário de Reserva de Mesa
@@ -95,34 +115,46 @@ export function SiteCardapioCarrinho({
     [config.servicos, itensCarrinho, restCfg.taxaEntrega, tipoPedido],
   );
 
-  const adicionarItem = (id: string) => {
+  const adicionarItem = (id: string, adicionais: string[] = [], qtd = 1) => {
     setErroPedido(null);
     setPedidoGeradoUrl(null);
-    const existente = itensCarrinho.find((i) => i.id === id);
+    const chave = chaveLinhaCarrinho(id, adicionais);
+    const existente = itensCarrinho.find(
+      (i) => chaveLinhaCarrinho(i.id, i.adicionais ?? []) === chave,
+    );
     const proximos = existente
       ? itensCarrinho.map((i) =>
-          i.id === id ? { ...i, quantidade: Math.min(99, i.quantidade + 1) } : i,
+          chaveLinhaCarrinho(i.id, i.adicionais ?? []) === chave
+            ? { ...i, quantidade: Math.min(99, i.quantidade + qtd) }
+            : i,
         )
-      : [...itensCarrinho, { id, quantidade: 1 }];
+      : [
+          ...itensCarrinho,
+          { id, quantidade: Math.min(99, qtd), ...(adicionais.length ? { adicionais } : {}) },
+        ];
     salvarCarrinhoSite(siteId, proximos);
     onAlterarCarrinho(proximos);
   };
 
-  const alterarQuantidade = (id: string, delta: number) => {
+  const alterarQuantidade = (chave: string, delta: number) => {
     setErroPedido(null);
     setPedidoGeradoUrl(null);
     const proximos = itensCarrinho
       .map((i) =>
-        i.id === id ? { ...i, quantidade: Math.min(99, i.quantidade + delta) } : i,
+        chaveLinhaCarrinho(i.id, i.adicionais ?? []) === chave
+          ? { ...i, quantidade: Math.min(99, i.quantidade + delta) }
+          : i,
       )
       .filter((i) => i.quantidade > 0);
     salvarCarrinhoSite(siteId, proximos);
     onAlterarCarrinho(proximos);
   };
 
-  const removerItem = (id: string) => {
+  const removerItem = (chave: string) => {
     setPedidoGeradoUrl(null);
-    const proximos = itensCarrinho.filter((i) => i.id !== id);
+    const proximos = itensCarrinho.filter(
+      (i) => chaveLinhaCarrinho(i.id, i.adicionais ?? []) !== chave,
+    );
     salvarCarrinhoSite(siteId, proximos);
     onAlterarCarrinho(proximos);
   };
@@ -241,7 +273,10 @@ export function SiteCardapioCarrinho({
                 itensFiltrados.map((item, idx) => {
                   const fotoSrc = resolverSrcImagemSite(item.foto);
                   const esgotado = item.esgotado === true;
-                  const noCarrinho = itensCarrinho.find((c) => c.id === item.id);
+                  const qtdNoCarrinho = itensCarrinho
+                    .filter((c) => c.id === item.id)
+                    .reduce((acc, c) => acc + c.quantidade, 0);
+                  const temAdicionais = (item.adicionais?.length ?? 0) > 0;
 
                   return (
                     <article
@@ -279,20 +314,34 @@ export function SiteCardapioCarrinho({
                         {item.descricao && <p className="vw-site-service-desc">{item.descricao}</p>}
                         <p className="vw-site-dish-price vw-site-tabular">
                           {formatarPrecoSite(item.preco)}
+                          {temAdicionais && (
+                            <span className="vw-site-dish-adicionais-hint"> · monte do seu jeito</span>
+                          )}
                         </p>
                       </div>
 
                       <button
                         type="button"
                         disabled={esgotado || item.preco === null}
-                        onClick={() => adicionarItem(item.id)}
+                        onClick={() =>
+                          temAdicionais ? abrirProduto(item) : adicionarItem(item.id)
+                        }
                         className="vw-site-btn vw-site-btn-accent vw-site-btn-full"
+                        aria-label={
+                          temAdicionais
+                            ? `Montar ${item.nome} com adicionais`
+                            : `Adicionar ${item.nome} ao pedido`
+                        }
                       >
                         {esgotado
                           ? 'Indisponível'
-                          : noCarrinho
-                            ? `Adicionar + (${noCarrinho.quantidade})`
-                            : 'Adicionar +'}
+                          : temAdicionais
+                            ? qtdNoCarrinho > 0
+                              ? `Montar + (${qtdNoCarrinho} no pedido)`
+                              : 'Montar do meu jeito +'
+                            : qtdNoCarrinho > 0
+                              ? `Adicionar + (${qtdNoCarrinho})`
+                              : 'Adicionar +'}
                       </button>
                     </article>
                   );
@@ -324,7 +373,7 @@ export function SiteCardapioCarrinho({
                     {resumo.itens.map((entry) => {
                       const fotoSrc = resolverSrcImagemSite(entry.servico.foto);
                       return (
-                        <li key={entry.servico.id} className="vw-site-cart-item">
+                        <li key={entry.chave} className="vw-site-cart-item">
                           <div className="vw-site-cart-thumb">
                             {fotoSrc ? (
                               <img
@@ -342,6 +391,11 @@ export function SiteCardapioCarrinho({
 
                           <div className="vw-site-cart-info">
                             <strong>{entry.servico.nome}</strong>
+                            {entry.adicionais.length > 0 && (
+                              <span className="vw-site-cart-adicionais">
+                                {entry.adicionais.map((a) => `+ ${a.nome}`).join(' · ')}
+                              </span>
+                            )}
                             <span className="vw-site-tabular">
                               {formatarPrecoSite(entry.subtotal)}
                             </span>
@@ -349,7 +403,7 @@ export function SiteCardapioCarrinho({
                             <div className="vw-site-cart-qty">
                               <button
                                 type="button"
-                                onClick={() => alterarQuantidade(entry.servico.id, -1)}
+                                onClick={() => alterarQuantidade(entry.chave, -1)}
                                 aria-label={`Diminuir quantidade de ${entry.servico.nome}`}
                                 className="vw-site-qty-btn"
                               >
@@ -358,7 +412,7 @@ export function SiteCardapioCarrinho({
                               <span className="vw-site-tabular">{entry.quantidade}</span>
                               <button
                                 type="button"
-                                onClick={() => alterarQuantidade(entry.servico.id, 1)}
+                                onClick={() => alterarQuantidade(entry.chave, 1)}
                                 aria-label={`Aumentar quantidade de ${entry.servico.nome}`}
                                 className="vw-site-qty-btn"
                               >
@@ -366,7 +420,7 @@ export function SiteCardapioCarrinho({
                               </button>
                               <button
                                 type="button"
-                                onClick={() => removerItem(entry.servico.id)}
+                                onClick={() => removerItem(entry.chave)}
                                 aria-label={`Remover ${entry.servico.nome}`}
                                 className="vw-site-qty-remove"
                               >
@@ -523,6 +577,134 @@ export function SiteCardapioCarrinho({
           </div>
         </div>
       </section>
+
+      {resumo.itens.length > 0 && (
+        <a href="#seu-pedido" className="vw-site-cart-bar" aria-label="Ver seu pedido">
+          <span className="vw-site-cart-bar-info">
+            <ShoppingBag className="vw-site-icon" aria-hidden="true" />
+            {resumo.quantidadeTotal} {resumo.quantidadeTotal === 1 ? 'item' : 'itens'}
+          </span>
+          <strong className="vw-site-tabular">{formatarPrecoSite(resumo.total)}</strong>
+          <span>Ver pedido</span>
+        </a>
+      )}
+
+      {produtoAberto && (
+        <div
+          className="vw-site-produto-overlay"
+          role="presentation"
+          onClick={() => setProdutoAberto(null)}
+        >
+          <div
+            className="vw-site-produto-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Montar ${produtoAberto.nome}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="vw-site-produto-fechar"
+              aria-label="Fechar"
+              onClick={() => setProdutoAberto(null)}
+              autoFocus
+            >
+              <X className="vw-site-icon" aria-hidden="true" />
+            </button>
+            {resolverSrcImagemSite(produtoAberto.foto) && (
+              <img
+                src={resolverSrcImagemSite(produtoAberto.foto) as string}
+                alt={produtoAberto.fotoAlt || produtoAberto.nome}
+                width={800}
+                height={500}
+                className="vw-site-produto-foto"
+              />
+            )}
+            <div className="vw-site-produto-corpo">
+              <h3 className="vw-site-produto-nome">{produtoAberto.nome}</h3>
+              {produtoAberto.descricao && (
+                <p className="vw-site-service-desc">{produtoAberto.descricao}</p>
+              )}
+              <p className="vw-site-dish-price vw-site-tabular">
+                {formatarPrecoSite(produtoAberto.preco)}
+              </p>
+
+              {(produtoAberto.adicionais?.length ?? 0) > 0 && (
+                <fieldset className="vw-site-adicionais">
+                  <legend>Adicionais</legend>
+                  {produtoAberto.adicionais!.map((adic) => {
+                    const ligado = adicionaisSel.includes(adic.id);
+                    return (
+                      <button
+                        key={adic.id}
+                        type="button"
+                        role="switch"
+                        aria-checked={ligado}
+                        aria-label={`${adic.nome}, mais ${formatarPrecoSite(adic.preco)}`}
+                        className={`vw-site-adicional ${ligado ? 'vw-site-adicional-on' : ''}`}
+                        onClick={() =>
+                          setAdicionaisSel((atual) =>
+                            ligado
+                              ? atual.filter((x) => x !== adic.id)
+                              : [...atual, adic.id],
+                          )
+                        }
+                      >
+                        <span className="vw-site-adicional-nome">{adic.nome}</span>
+                        <span className="vw-site-tabular">+ {formatarPrecoSite(adic.preco)}</span>
+                        <span className="vw-site-switch" aria-hidden="true">
+                          <span className="vw-site-switch-bola" />
+                        </span>
+                      </button>
+                    );
+                  })}
+                </fieldset>
+              )}
+
+              <div className="vw-site-produto-acoes">
+                <div className="vw-site-cart-qty vw-site-produto-qty">
+                  <button
+                    type="button"
+                    className="vw-site-qty-btn"
+                    aria-label="Diminuir quantidade"
+                    onClick={() => setQtdModal((q) => Math.max(1, q - 1))}
+                  >
+                    <Minus className="vw-site-icon-xs" aria-hidden="true" />
+                  </button>
+                  <span className="vw-site-tabular" aria-live="polite">{qtdModal}</span>
+                  <button
+                    type="button"
+                    className="vw-site-qty-btn"
+                    aria-label="Aumentar quantidade"
+                    onClick={() => setQtdModal((q) => Math.min(99, q + 1))}
+                  >
+                    <Plus className="vw-site-icon-xs" aria-hidden="true" />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  className="vw-site-btn vw-site-btn-accent vw-site-produto-add"
+                  onClick={() => {
+                    adicionarItem(produtoAberto.id, adicionaisSel, qtdModal);
+                    setProdutoAberto(null);
+                  }}
+                >
+                  Adicionar ·{' '}
+                  <span className="vw-site-tabular">
+                    {formatarPrecoSite(
+                      ((produtoAberto.preco ?? 0) +
+                        (produtoAberto.adicionais ?? [])
+                          .filter((a) => adicionaisSel.includes(a.id))
+                          .reduce((acc, a) => acc + a.preco, 0)) *
+                        qtdModal,
+                    )}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {restCfg.permitirReservaMesa !== false && (
         <section id="reserva-mesa" className="vw-site-section">

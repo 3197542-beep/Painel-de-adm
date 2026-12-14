@@ -157,9 +157,11 @@ describe('Suíte QA Sênior — Modelos Elite/Premium/Odonto, Mídia Segura, Car
       />,
     );
     expect(htmlRest).toContain('vw-site-modelo-restaurante');
-    expect(htmlRest).toContain('Pratos em Destaque');
+    expect(htmlRest).toContain('Os Favoritos da Casa');
     expect(htmlRest).toContain('Seu Pedido');
-    expect(htmlRest).toContain('Reservar Mesa');
+    expect(htmlRest).toContain('Lanches');
+    expect(htmlRest).toContain('Montar do meu jeito');
+    expect(htmlRest).not.toContain('Reservar Mesa');
 
     const htmlClinica = renderToStaticMarkup(
       <SiteRenderer
@@ -471,8 +473,8 @@ describe('Suíte QA Sênior — Modelos Elite/Premium/Odonto, Mídia Segura, Car
     );
     expect(resumoEntrega.itens).toHaveLength(1);
     expect(resumoEntrega.subtotal).toBe(240);
-    expect(resumoEntrega.taxaEntrega).toBe(10);
-    expect(resumoEntrega.total).toBe(250);
+    expect(resumoEntrega.taxaEntrega).toBe(8);
+    expect(resumoEntrega.total).toBe(248);
 
     const resumoRetirada = calcularTotaisCarrinho(
       itensLidos,
@@ -487,7 +489,10 @@ describe('Suíte QA Sênior — Modelos Elite/Premium/Odonto, Mídia Segura, Car
   it('(f) gera link de pedido e reserva de mesa no WhatsApp com codificação segura', () => {
     const rest = clonarDefaultConfig('restaurante');
     const resumo = calcularTotaisCarrinho(
-      [{ id: 'rest-1', quantidade: 1 }, { id: 'rest-6', quantidade: 2 }],
+      [
+        { id: 'lanche-smash', quantidade: 1, adicionais: ['adic-bacon'] },
+        { id: 'bebida-refri', quantidade: 2 },
+      ],
       rest.servicos,
       10,
       'entrega',
@@ -502,9 +507,10 @@ describe('Suíte QA Sênior — Modelos Elite/Premium/Odonto, Mídia Segura, Car
       observacao: 'Sem cebola & capricha',
     });
 
-    expect(msg).toContain('1x Picanha Premium');
-    expect(msg).toContain('2x Refrigerante 350ml');
-    expect(msg).toContain('Total: R$ 115,90');
+    expect(msg).toContain('1x Smash da Casa');
+    expect(msg).toContain('+ Bacon crocante (R$ 4,00 cada)');
+    expect(msg).toContain('2x Refrigerante Lata 350ml');
+    expect(msg).toContain('Total: R$ 52,90');
 
     const waUrl = linkWhatsappSite('(31) 96666-5555', msg);
     expect(waUrl).not.toBeNull();

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { CarrinhoItemArmazenado, SiteServicoItem } from '../sites/types';
+import type { CarrinhoItemArmazenado, SiteAdicionalItem, SiteServicoItem } from '../sites/types';
 
 export const CARRINHO_PREFIX = 'visaoweb:carrinho:';
 
@@ -8,6 +8,11 @@ const CarrinhoSchema = z
     z.object({
       id: z.string().trim().min(1).max(60),
       quantidade: z.coerce.number().int().min(1).max(99),
+      adicionais: z
+        .array(z.string().trim().min(1).max(60))
+        .max(12)
+        .optional()
+        .default([]),
     }),
   )
   .max(40);
@@ -26,13 +31,23 @@ export function lerCarrinhoSite(siteId: string): CarrinhoItemArmazenado[] {
     const res = CarrinhoSchema.safeParse(parsed);
     if (!res.success) return [];
 
-    // Consolida duplicatas respeitando limite 1..99
-    const mapa = new Map<string, number>();
+    // Consolida duplicatas (mesmo item + mesmos adicionais) respeitando limite 1..99
+    const mapa = new Map<string, CarrinhoItemArmazenado>();
     for (const item of res.data) {
-      const atual = mapa.get(item.id) ?? 0;
-      mapa.set(item.id, Math.min(99, atual + item.quantidade));
+      const adicionais = [...new Set(item.adicionais ?? [])].sort();
+      const chave = chaveLinhaCarrinho(item.id, adicionais);
+      const atual = mapa.get(chave);
+      if (atual) {
+        atual.quantidade = Math.min(99, atual.quantidade + item.quantidade);
+      } else {
+        mapa.set(chave, {
+          id: item.id,
+          quantidade: Math.min(99, item.quantidade),
+          ...(adicionais.length > 0 ? { adicionais } : {}),
+        });
+      }
     }
-    return Array.from(mapa.entries()).map(([id, quantidade]) => ({ id, quantidade }));
+    return Array.from(mapa.values());
   } catch {
     return [];
   }
@@ -62,8 +77,16 @@ export function limparCarrinhoSite(siteId: string): void {
   }
 }
 
+/** Identidade de uma linha do carrinho: item + conjunto de adicionais. */
+export function chaveLinhaCarrinho(id: string, adicionais: string[] = []): string {
+  const limpos = [...new Set(adicionais)].sort();
+  return limpos.length > 0 ? `${id}::${limpos.join('+')}` : id;
+}
+
 export interface ItemCarrinhoCalculado {
+  chave: string;
   servico: SiteServicoItem;
+  adicionais: SiteAdicionalItem[];
   quantidade: number;
   precoUnitario: number;
   subtotal: number;
@@ -102,10 +125,20 @@ export function calcularTotaisCarrinho(
     const srv = porId.get(entry.id);
     if (!srv || srv.preco === null) continue;
     const qtd = Math.max(1, Math.min(99, Math.trunc(Number(entry.quantidade) || 1)));
-    const unitario = Math.round(srv.preco * 100) / 100;
+    // Adicionais só valem se existirem no config do item (preço sempre do config).
+    const adicionaisValidos = (srv.adicionais ?? []).filter((a) =>
+      (entry.adicionais ?? []).includes(a.id),
+    );
+    const somaAdicionais = adicionaisValidos.reduce(
+      (acc, a) => acc + Math.round(a.preco * 100) / 100,
+      0,
+    );
+    const unitario = Math.round((srv.preco + somaAdicionais) * 100) / 100;
     const subItem = Math.round(unitario * qtd * 100) / 100;
     itens.push({
+      chave: chaveLinhaCarrinho(srv.id, adicionaisValidos.map((a) => a.id)),
       servico: srv,
+      adicionais: adicionaisValidos,
       quantidade: qtd,
       precoUnitario: unitario,
       subtotal: subItem,
@@ -149,10 +182,12 @@ export function montarMensagemPedidoWhatsapp(params: {
   formaPagamento: string;
   observacao?: string;
 }): string {
-  const linhasItens = params.resumo.itens.map(
-    (it) =>
-      `• ${it.quantidade}x ${it.servico.nome} — ${formatarMoedaTexto(it.subtotal)}`,
-  );
+  const linhasItens = params.resumo.itens.flatMap((it) => [
+    `• ${it.quantidade}x ${it.servico.nome} — ${formatarMoedaTexto(it.subtotal)}`,
+    ...it.adicionais.map(
+      (a) => `   + ${a.nome} (${formatarMoedaTexto(a.preco)} cada)`,
+    ),
+  ]);
 
   const tipoTexto =
     params.tipo === 'entrega'
