@@ -20,6 +20,7 @@ import { MapaClientesPage } from './pages/MapaClientesPage';
 import { MeusAppsPage } from './pages/MeusAppsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PublicSitePage } from './pages/PublicSitePage';
+import { RedefinirSenhaPage } from './pages/RedefinirSenhaPage';
 import { RelatoriosPage } from './pages/RelatoriosPage';
 import { SegurancaPage } from './pages/SegurancaPage';
 import { SitesPage } from './pages/SitesPage';
@@ -144,6 +145,7 @@ export default function App() {
           <BrowserRouter>
             <Routes>
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
               <Route path="/site" element={<ClientSiteGatePage />} />
               <Route path="/s/:slug" element={<PublicSitePage />} />
               <Route path="/dono/:slug" element={<DonoPainelPage />} />

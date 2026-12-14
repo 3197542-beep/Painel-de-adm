@@ -4,6 +4,8 @@ import { Lock, ShieldCheck } from 'lucide-react';
 import { ConfiguracaoAusente } from '../components/ConfiguracaoAusente';
 import { LOGOUT_INATIVIDADE_KEY } from '../components/ProtectedRoute';
 import { useAuth } from '../contexts/AuthContext';
+import { MENSAGEM_RECUPERACAO_GENERICA } from '../lib/recuperacaoSenha';
+import { supabase } from '../lib/supabase';
 
 export function LoginPage() {
   const { mode, user, lockoutUntil, signIn } = useAuth();
@@ -27,7 +29,10 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [avisoRecuperacao, setAvisoRecuperacao] = useState<string | null>(null);
+  const [enviandoRecuperacao, setEnviandoRecuperacao] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(0);
+  const senhaRedefinida = searchParams.get('senha') === 'redefinida';
 
   useEffect(() => {
     if (!lockoutUntil) {
@@ -79,6 +84,28 @@ export function LoginPage() {
     navigate('/');
   };
 
+  const handleEsqueciSenha = async () => {
+    setError(null);
+    setAvisoRecuperacao(null);
+
+    if (!email.trim()) {
+      setError('Informe seu e-mail no campo acima para receber o link de recuperação.');
+      return;
+    }
+
+    setEnviandoRecuperacao(true);
+    try {
+      await supabase?.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/redefinir-senha`,
+      });
+    } catch {
+      // Mensagem genérica abaixo em qualquer caso: nunca revelar se a
+      // conta existe nem detalhes do erro.
+    }
+    setEnviandoRecuperacao(false);
+    setAvisoRecuperacao(MENSAGEM_RECUPERACAO_GENERICA);
+  };
+
   return (
     <div className="vw-bg-canvas flex min-h-screen items-center justify-center p-4 text-slate-100">
       <div className="vw-glass-card w-full max-w-md rounded-2xl p-6 sm:p-8">
@@ -91,6 +118,12 @@ export function LoginPage() {
             <p className="text-xs text-slate-400">Autenticação via Supabase</p>
           </div>
         </div>
+
+        {senhaRedefinida && (
+          <div className="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-200">
+            Senha redefinida. Entre com a nova senha.
+          </div>
+        )}
 
         {avisoInatividade && (
           <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
@@ -144,6 +177,23 @@ export function LoginPage() {
             </span>
           </button>
         </form>
+
+        <div className="mt-3 text-center">
+          <button
+            type="button"
+            onClick={handleEsqueciSenha}
+            disabled={enviandoRecuperacao}
+            className="text-xs font-semibold text-sky-300 hover:text-sky-200 disabled:opacity-50"
+          >
+            {enviandoRecuperacao ? 'Enviando...' : 'Esqueci minha senha'}
+          </button>
+        </div>
+
+        {avisoRecuperacao && (
+          <div className="mt-3 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3.5 py-2.5 text-xs text-sky-200">
+            {avisoRecuperacao}
+          </div>
+        )}
 
         <div className="mt-5 rounded-xl border border-white/10 bg-slate-950/50 p-3 text-[11px] leading-relaxed text-slate-400">
           <div className="flex items-center gap-1.5 font-semibold text-slate-300">

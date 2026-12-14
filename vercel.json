@@ -56,6 +56,15 @@
       ]
     },
     {
+      "source": "/redefinir-senha(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
       "source": "/site(.*)",
       "headers": [
         {
