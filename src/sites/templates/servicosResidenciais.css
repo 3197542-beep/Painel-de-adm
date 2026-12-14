@@ -1,0 +1,71 @@
+/* Template Serviços Residenciais — ajustes escopados do modelo.
+   Base neutra escura (grafite) + uma cor contida (azul via --site-destaque).
+   Nada aqui vaza para outros modelos: tudo sob
+   [data-site-modelo="servicos-residenciais"]. */
+
+.vw-site-root[data-site-modelo="servicos-residenciais"] .vw-site-hero-hl-servicos-residenciais {
+  color: var(--site-destaque-texto, var(--site-destaque, #2f7de1));
+}
+
+/* Inputs um pouco mais sólidos que o padrão, combinando com o grafite. */
+.vw-site-root[data-site-modelo="servicos-residenciais"][data-site-tema="escuro"] .vw-site-input {
+  background-color: rgba(8, 11, 16, 0.55);
+}
+
+.vw-site-root[data-site-modelo="servicos-residenciais"][data-site-tema="claro"] .vw-site-input {
+  background-color: #ffffff;
+}
+
+/* Etiqueta de categoria do serviço na cor de destaque, sem exagero. */
+.vw-site-root[data-site-modelo="servicos-residenciais"] .vw-site-srv-cat-tag {
+  border: 1px solid rgba(var(--site-destaque-rgb, 47, 125, 225), 0.45);
+}
+
+/* Faixa de urgência: texto à esquerda, botão de WhatsApp à direita. */
+.vw-site-root[data-site-modelo="servicos-residenciais"] .vw-sos-urgencia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px;
+  border: 1px solid rgba(var(--site-destaque-rgb, 47, 125, 225), 0.4);
+}
+
+.vw-site-root[data-site-modelo="servicos-residenciais"] .vw-sos-urgencia-texto {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.vw-site-root[data-site-modelo="servicos-residenciais"] .vw-sos-urgencia-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.vw-site-root[data-site-modelo="servicos-residenciais"] .vw-sos-urgencia-sub {
+  margin: 0;
+  color: var(--site-muted, inherit);
+  line-height: 1.5;
+}
+
+/* Área atendida: bairros em etiquetas simples. */
+.vw-site-root[data-site-modelo="servicos-residenciais"] .vw-sos-area {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 20px 24px;
+}
+
+.vw-site-root[data-site-modelo="servicos-residenciais"] .vw-sos-area-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--site-destaque-rgb, 47, 125, 225), 0.35);
+  font-weight: 600;
+}

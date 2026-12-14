@@ -78,6 +78,10 @@ export function SitesProvider({ children }: { children: React.ReactNode }) {
       petshop: 0,
       oficina: 0,
       confeitaria: 0,
+      floricultura: 0,
+      'estetica-automotiva': 0,
+      'servicos-residenciais': 0,
+      limpeza: 0,
     };
     for (const s of sites) {
       if (s.template_id in base) {

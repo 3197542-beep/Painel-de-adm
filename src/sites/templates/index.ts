@@ -12,6 +12,10 @@ import { SALAO_DEFAULT_CONFIG, SalaoTemplate, SalaoThumbnail } from './salao';
 import { PETSHOP_DEFAULT_CONFIG, PetshopTemplate, PetshopThumbnail } from './petshop';
 import { OFICINA_DEFAULT_CONFIG, OficinaTemplate, OficinaThumbnail } from './oficina';
 import { CONFEITARIA_DEFAULT_CONFIG, ConfeitariaTemplate, ConfeitariaThumbnail } from './confeitaria';
+import { FLORICULTURA_DEFAULT_CONFIG, FloriculturaTemplate, FloriculturaThumbnail } from './floricultura';
+import { ESTETICA_AUTOMOTIVA_DEFAULT_CONFIG, EsteticaAutomotivaTemplate, EsteticaAutomotivaThumbnail } from './esteticaAutomotiva';
+import { SERVICOS_RESIDENCIAIS_DEFAULT_CONFIG, ServicosResidenciaisTemplate, ServicosResidenciaisThumbnail } from './servicosResidenciais';
+import { LIMPEZA_DEFAULT_CONFIG, LimpezaTemplate, LimpezaThumbnail } from './limpeza';
 import type { SiteTemplateProps } from './shared';
 
 export interface TemplateRegistro {
@@ -26,7 +30,8 @@ export interface TemplateRegistro {
     | 'Gastronomia'
     | 'Imóveis'
     | 'Pets'
-    | 'Automotivo';
+    | 'Automotivo'
+    | 'Serviços';
   descricao: string;
   labelItens: string;
   palavrasChave: string[];
@@ -283,6 +288,62 @@ export const TEMPLATES_LISTA: TemplateRegistro[] = [
     Component: ConfeitariaTemplate,
     Thumbnail: ConfeitariaThumbnail,
   },
+  {
+    id: 'floricultura',
+    version: 1,
+    nome: 'Floricultura',
+    categoria: 'Comércio',
+    descricao:
+      'Claro e suave em verde-folha e rosa queimado: catálogo de buquês, arranjos e cestas com tamanho e adicionais, carrinho e pedido com entrega organizado no WhatsApp.',
+    labelItens: 'Buquês, arranjos e presentes',
+    palavrasChave: ['floricultura', 'flores', 'buquê', 'buque', 'arranjo', 'cesta', 'rosas', 'presente'],
+    schema: SiteConfigSchema,
+    defaultConfig: FLORICULTURA_DEFAULT_CONFIG,
+    Component: FloriculturaTemplate,
+    Thumbnail: FloriculturaThumbnail,
+  },
+  {
+    id: 'estetica-automotiva',
+    version: 1,
+    nome: 'Estética Automotiva',
+    categoria: 'Automotivo',
+    descricao:
+      'Escuro neutro com vermelho discreto: lavagem detalhada, higienização, polimento e vitrificação com preços, equipe de detailers e agendamento online.',
+    labelItens: 'Serviços de estética',
+    palavrasChave: ['estética automotiva', 'estetica automotiva', 'detailing', 'polimento', 'higienização', 'lavagem', 'vitrificação', 'lava jato'],
+    schema: SiteConfigSchema,
+    defaultConfig: ESTETICA_AUTOMOTIVA_DEFAULT_CONFIG,
+    Component: EsteticaAutomotivaTemplate,
+    Thumbnail: EsteticaAutomotivaThumbnail,
+  },
+  {
+    id: 'servicos-residenciais',
+    version: 1,
+    nome: 'Serviços Residenciais',
+    categoria: 'Serviços',
+    descricao:
+      'Grafite com azul contido: eletricista, encanador e reparos com preço de referência, chamado de urgência no WhatsApp e solicitação de orçamento organizada.',
+    labelItens: 'Serviços e preços de referência',
+    palavrasChave: ['eletricista', 'encanador', 'marido de aluguel', 'reparos', 'desentupimento', 'chuveiro', 'vazamento', 'serviços residenciais'],
+    schema: SiteConfigSchema,
+    defaultConfig: SERVICOS_RESIDENCIAIS_DEFAULT_CONFIG,
+    Component: ServicosResidenciaisTemplate,
+    Thumbnail: ServicosResidenciaisThumbnail,
+  },
+  {
+    id: 'limpeza',
+    version: 1,
+    nome: 'Serviços de Limpeza',
+    categoria: 'Serviços',
+    descricao:
+      'Claro e suave em verde-azulado contido: faxina padrão, pesada e pós-obra com preços e duração, extras na mesma visita, equipe e agendamento online.',
+    labelItens: 'Faxinas e extras',
+    palavrasChave: ['limpeza', 'faxina', 'diarista', 'pós-obra', 'pos-obra', 'estofados', 'passadoria', 'organização'],
+    schema: SiteConfigSchema,
+    defaultConfig: LIMPEZA_DEFAULT_CONFIG,
+    Component: LimpezaTemplate,
+    Thumbnail: LimpezaThumbnail,
+  },
 ];
 
 export const TEMPLATES_POR_ID: Record<TemplateId, TemplateRegistro> = {
@@ -296,6 +357,10 @@ export const TEMPLATES_POR_ID: Record<TemplateId, TemplateRegistro> = {
   petshop: TEMPLATES_LISTA[7],
   oficina: TEMPLATES_LISTA[8],
   confeitaria: TEMPLATES_LISTA[9],
+  floricultura: TEMPLATES_LISTA[10],
+  'estetica-automotiva': TEMPLATES_LISTA[11],
+  'servicos-residenciais': TEMPLATES_LISTA[12],
+  limpeza: TEMPLATES_LISTA[13],
 };
 
 export function obterTemplate(id: TemplateId): TemplateRegistro {

@@ -8,7 +8,11 @@ export type TemplateId =
   | 'clinica'
   | 'petshop'
   | 'oficina'
-  | 'confeitaria';
+  | 'confeitaria'
+  | 'floricultura'
+  | 'estetica-automotiva'
+  | 'servicos-residenciais'
+  | 'limpeza';
 
 export type SiteTema = 'escuro' | 'claro';
 

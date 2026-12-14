@@ -5,6 +5,10 @@ import {
   Building2,
   CakeSlice,
   Car,
+  CarFront,
+  Flower2,
+  SprayCan,
+  Wrench,
   PawPrint,
   CheckCircle2,
   Dumbbell,
@@ -57,6 +61,14 @@ function IconeTemplate({ id }: { id: TemplateId }) {
       return <Car className="h-4 w-4 text-amber-500" />;
     case 'confeitaria':
       return <CakeSlice className="h-4 w-4 text-rose-400" />;
+    case 'floricultura':
+      return <Flower2 className="h-4 w-4 text-rose-300" />;
+    case 'estetica-automotiva':
+      return <CarFront className="h-4 w-4 text-red-400" />;
+    case 'servicos-residenciais':
+      return <Wrench className="h-4 w-4 text-sky-400" />;
+    case 'limpeza':
+      return <SprayCan className="h-4 w-4 text-cyan-400" />;
   }
 }
 
