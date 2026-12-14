@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { salvarCarrinhoSite } from '../../lib/carrinho';
 import { SiteConfigSchema } from '../schema';
 import {
   FLORICULTURA_DEFAULT_CONFIG,
@@ -78,6 +79,53 @@ describe('Template Floricultura', () => {
     expect(html).toContain('Orquídea no Vaso');
     expect(html).toContain('Entrega no Mesmo Dia');
     expect(html).not.toContain('Agendamento online');
+  });
+
+  it('checkout fala catálogo: título/busca próprios, data da entrega e sem Mesa', () => {
+    const store = new Map<string, string>();
+    Object.defineProperty(globalThis, 'sessionStorage', {
+      value: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => store.set(k, String(v)),
+        removeItem: (k: string) => store.delete(k),
+        clear: () => store.clear(),
+      },
+      configurable: true,
+      writable: true,
+    });
+    try {
+      salvarCarrinhoSite('demo-floricultura', [
+        {
+          id: 'buque-rosas',
+          quantidade: 1,
+          escolhas: {
+            'grupo-tamanho-buque': ['buque-p'],
+            'grupo-cor-rosas': ['rosas-vermelhas'],
+          },
+        },
+      ]);
+      const html = renderToStaticMarkup(
+        <FloriculturaTemplate
+          siteId="demo-floricultura"
+          config={FLORICULTURA_DEFAULT_CONFIG}
+          modoPreview
+        />,
+      );
+      expect(html).toContain('>Catálogo<');
+      expect(html).toContain('Buquês, arranjos e presentes montados na hora');
+      expect(html).toContain('placeholder="Buscar buquê ou arranjo..."');
+      expect(html).not.toContain('Escolha seus pratos favoritos');
+      expect(html).toContain('Data e horário da entrega (opcional)');
+      expect(html).toContain('type="date"');
+      expect(html).toContain('type="time"');
+      expect(html).toContain(
+        'placeholder="Nome de quem recebe, referência do endereço..."',
+      );
+      expect(html).not.toContain('>Mesa<');
+      expect(html).not.toContain('Reservar Mesa');
+    } finally {
+      Reflect.deleteProperty(globalThis, 'sessionStorage');
+    }
   });
 
   it('thumbnail é um SVG 320x180', () => {

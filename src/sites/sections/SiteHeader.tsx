@@ -24,6 +24,7 @@ export type SiteModeloVisual =
   | 'estetica-automotiva'
   | 'servicos-residenciais'
   | 'limpeza'
+  | 'fotografo'
   | 'padrao';
 
 export function BrandEmblemSvg({

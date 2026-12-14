@@ -16,6 +16,7 @@ import { FLORICULTURA_DEFAULT_CONFIG, FloriculturaTemplate, FloriculturaThumbnai
 import { ESTETICA_AUTOMOTIVA_DEFAULT_CONFIG, EsteticaAutomotivaTemplate, EsteticaAutomotivaThumbnail } from './esteticaAutomotiva';
 import { SERVICOS_RESIDENCIAIS_DEFAULT_CONFIG, ServicosResidenciaisTemplate, ServicosResidenciaisThumbnail } from './servicosResidenciais';
 import { LIMPEZA_DEFAULT_CONFIG, LimpezaTemplate, LimpezaThumbnail } from './limpeza';
+import { FOTOGRAFO_DEFAULT_CONFIG, FotografoTemplate, FotografoThumbnail } from './fotografo';
 import type { SiteTemplateProps } from './shared';
 
 export interface TemplateRegistro {
@@ -344,6 +345,20 @@ export const TEMPLATES_LISTA: TemplateRegistro[] = [
     Component: LimpezaTemplate,
     Thumbnail: LimpezaThumbnail,
   },
+  {
+    id: 'fotografo',
+    version: 1,
+    nome: 'Fotógrafo',
+    categoria: 'Serviços',
+    descricao:
+      'Escuro elegante com dourado discreto: pacotes de ensaio com preços e portfólio, reserva de data online e orçamento de casamento e aniversário pelo WhatsApp.',
+    labelItens: 'Pacotes de ensaio e eventos',
+    palavrasChave: ['fotógrafo', 'fotografo', 'fotografia', 'ensaio', 'casamento', 'newborn', 'gestante', 'retrato'],
+    schema: SiteConfigSchema,
+    defaultConfig: FOTOGRAFO_DEFAULT_CONFIG,
+    Component: FotografoTemplate,
+    Thumbnail: FotografoThumbnail,
+  },
 ];
 
 export const TEMPLATES_POR_ID: Record<TemplateId, TemplateRegistro> = {
@@ -361,6 +376,7 @@ export const TEMPLATES_POR_ID: Record<TemplateId, TemplateRegistro> = {
   'estetica-automotiva': TEMPLATES_LISTA[11],
   'servicos-residenciais': TEMPLATES_LISTA[12],
   limpeza: TEMPLATES_LISTA[13],
+  fotografo: TEMPLATES_LISTA[14],
 };
 
 export function obterTemplate(id: TemplateId): TemplateRegistro {

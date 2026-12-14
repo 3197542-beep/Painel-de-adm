@@ -12,7 +12,8 @@ export type TemplateId =
   | 'floricultura'
   | 'estetica-automotiva'
   | 'servicos-residenciais'
-  | 'limpeza';
+  | 'limpeza'
+  | 'fotografo';
 
 export type SiteTema = 'escuro' | 'claro';
 

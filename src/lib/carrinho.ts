@@ -339,6 +339,104 @@ export function calcularTotaisCarrinho(
   };
 }
 
+/**
+ * Data (e hora opcional) desejada para entrega/retirada — usada por
+ * confeitaria (data da festa) e floricultura (data/horário da entrega).
+ * O campo é opcional para não travar a venda; quando preenchido, não
+ * aceita data/hora passada (fuso America/Sao_Paulo, como o statusLoja).
+ */
+export interface ValidacaoDataEntrega {
+  valido: boolean;
+  erro: string | null;
+}
+
+function partesAgoraSaoPaulo(agora: Date): { data: string; hora: string } {
+  const partes = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(agora);
+  const get = (tipo: string) => partes.find((p) => p.type === tipo)?.value ?? '';
+  return {
+    data: `${get('year')}-${get('month')}-${get('day')}`,
+    hora: `${get('hour')}:${get('minute')}`,
+  };
+}
+
+/** Hoje (yyyy-mm-dd) em America/Sao_Paulo — para o atributo min do input. */
+export function dataMinimaEntregaPedido(agora: Date = new Date()): string {
+  return partesAgoraSaoPaulo(agora).data;
+}
+
+function dataCalendarioValida(data: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(data);
+  if (!m) return false;
+  const [ano, mes, dia] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const dt = new Date(Date.UTC(ano, mes - 1, dia));
+  return dt.getUTCFullYear() === ano && dt.getUTCMonth() === mes - 1 && dt.getUTCDate() === dia;
+}
+
+function horaValida(hora: string): boolean {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hora);
+  if (!m) return false;
+  return Number(m[1]) <= 23 && Number(m[2]) <= 59;
+}
+
+function normalizarHora(hora: string): string {
+  const [h, min] = hora.split(':');
+  return `${h.padStart(2, '0')}:${min}`;
+}
+
+/** "20/12/2026" ou "20/12/2026 às 15:00"; null quando a data é inválida. */
+export function formatarDataEntregaPedido(
+  dataEntrega?: string,
+  horaEntrega?: string,
+): string | null {
+  const data = String(dataEntrega ?? '').trim();
+  if (!dataCalendarioValida(data)) return null;
+  const [ano, mes, dia] = data.split('-');
+  const base = `${dia}/${mes}/${ano}`;
+  const hora = String(horaEntrega ?? '').trim();
+  return hora && horaValida(hora) ? `${base} às ${normalizarHora(hora)}` : base;
+}
+
+export function validarDataEntregaPedido(
+  dataEntrega?: string,
+  horaEntrega?: string,
+  agora: Date = new Date(),
+): ValidacaoDataEntrega {
+  const data = String(dataEntrega ?? '').trim();
+  const hora = String(horaEntrega ?? '').trim();
+  if (!data && !hora) return { valido: true, erro: null };
+  if (!data) {
+    return { valido: false, erro: 'Informe a data junto com o horário desejado.' };
+  }
+  if (!dataCalendarioValida(data)) {
+    return { valido: false, erro: 'Informe uma data válida.' };
+  }
+  if (hora && !horaValida(hora)) {
+    return { valido: false, erro: 'Informe um horário válido.' };
+  }
+  const hoje = partesAgoraSaoPaulo(agora);
+  if (data < hoje.data) {
+    return {
+      valido: false,
+      erro: 'A data escolhida já passou. Escolha uma data a partir de hoje.',
+    };
+  }
+  if (data === hoje.data && hora && normalizarHora(hora) < hoje.hora) {
+    return {
+      valido: false,
+      erro: 'O horário escolhido para hoje já passou. Escolha um horário mais tarde.',
+    };
+  }
+  return { valido: true, erro: null };
+}
+
 function formatarMoedaTexto(valor: number): string {
   return new Intl.NumberFormat('pt-BR', {
     style: 'currency',
@@ -356,6 +454,12 @@ export function montarMensagemPedidoWhatsapp(params: {
   endereco: string;
   formaPagamento: string;
   observacao?: string;
+  /** Data desejada (yyyy-mm-dd) — confeitaria/floricultura; omitida se inválida. */
+  dataEntrega?: string;
+  /** Hora desejada (HH:MM), opcional junto da data. */
+  horaEntrega?: string;
+  /** Rótulo da linha da data na mensagem. Padrão: "Data de entrega/retirada". */
+  rotuloDataEntrega?: string;
 }): string {
   const linhasItens = params.resumo.itens.flatMap((it) => [
     `• ${it.quantidade}x ${it.servico.nome} — ${formatarMoedaTexto(it.subtotal)}`,
@@ -381,10 +485,14 @@ export function montarMensagemPedidoWhatsapp(params: {
         ? 'Retirada no balcão'
         : 'Consumo no local (Mesa)';
 
+  const dataFormatada = formatarDataEntregaPedido(params.dataEntrega, params.horaEntrega);
   const partes = [
     `Novo pedido — ${params.nomeRestaurante}`,
     `Cliente: ${params.nomeCliente.trim()}`,
     `Modalidade: ${tipoTexto}`,
+    ...(dataFormatada
+      ? [`${params.rotuloDataEntrega?.trim() || 'Data de entrega/retirada'}: ${dataFormatada}`]
+      : []),
     `Pagamento: ${params.formaPagamento.trim() || 'A combinar'}`,
     '',
     'Itens:',

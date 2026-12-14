@@ -12,14 +12,19 @@ import {
   MessageCircle,
   RefreshCw,
   Scissors,
+  Search,
   Sparkles,
   Stethoscope,
   User,
+  X,
   XCircle,
 } from 'lucide-react';
 import {
   AGENDA_CONFIG_PADRAO,
+  categoriasDeServicos,
   clampDuracaoMin,
+  filtrarProfissionaisAgendamento,
+  filtrarServicosAgendamento,
   formatarDataSP,
   formatarHoraSP,
   formatarIntervaloSP,
@@ -47,6 +52,7 @@ import type {
 } from '../types';
 import { formatarPrecoSite } from '../templates/shared';
 import type { SiteModeloVisual } from './SiteHeader';
+import './SiteAgendamentoFluxo.css';
 
 const MESES_PT = [
   'Janeiro',
@@ -218,6 +224,9 @@ function SiteAgendamentoFluxoConteudo({
   const [loadingSlots, setLoadingSlots] = useState<boolean>(false);
   const [slotEscolhido, setSlotEscolhido] = useState<HorarioLivreSlot | null>(null);
   const [passoMobile, setPassoMobile] = useState<number>(1);
+  const [buscaServico, setBuscaServico] = useState('');
+  const [categoriaAtiva, setCategoriaAtiva] = useState<string | null>(null);
+  const [buscaProfissional, setBuscaProfissional] = useState('');
 
   const [nomeCliente, setNomeCliente] = useState('');
   const [telefone, setTelefone] = useState('');
@@ -254,6 +263,56 @@ function SiteAgendamentoFluxoConteudo({
       ),
     [equipePublica, selecionadosIds],
   );
+
+  // Busca só vale a pena com lista longa; chips só com categorias distintas.
+  const mostrarBuscaServico = config.servicos.length > 6;
+  const categoriasServicos = useMemo(
+    () => categoriasDeServicos(config.servicos),
+    [config.servicos],
+  );
+  const mostrarChipsCategoria = categoriasServicos.length >= 2;
+  const servicosVisiveis = useMemo(
+    () =>
+      filtrarServicosAgendamento(config.servicos, {
+        busca: mostrarBuscaServico ? buscaServico : '',
+        categoria: mostrarChipsCategoria ? categoriaAtiva : null,
+      }),
+    [
+      buscaServico,
+      categoriaAtiva,
+      config.servicos,
+      mostrarBuscaServico,
+      mostrarChipsCategoria,
+    ],
+  );
+  const selecionadosOcultos = useMemo(
+    () =>
+      servicosSelecionados.filter(
+        (s) => !servicosVisiveis.some((visivel) => visivel.id === s.id),
+      ).length,
+    [servicosSelecionados, servicosVisiveis],
+  );
+  const limparFiltroServico = () => {
+    setBuscaServico('');
+    setCategoriaAtiva(null);
+  };
+
+  // Busca de profissional só com equipe grande; a opção já escolhida nunca
+  // some do select, mesmo fora do filtro.
+  const mostrarBuscaProfissional = equipeCompativel.length > 4;
+  const profissionaisVisiveis = useMemo(() => {
+    if (!mostrarBuscaProfissional) return equipeCompativel;
+    const filtrados = filtrarProfissionaisAgendamento(equipeCompativel, buscaProfissional);
+    if (
+      profissionalId &&
+      profissionalId !== 'qualquer' &&
+      !filtrados.some((p) => p.codigo === profissionalId)
+    ) {
+      const escolhido = equipeCompativel.find((p) => p.codigo === profissionalId);
+      if (escolhido) return [escolhido, ...filtrados];
+    }
+    return filtrados;
+  }, [buscaProfissional, equipeCompativel, mostrarBuscaProfissional, profissionalId]);
 
   useEffect(() => {
     if (
@@ -701,16 +760,23 @@ function SiteAgendamentoFluxoConteudo({
                   </div>
                 </div>
 
+                {linkAvisarWhatsapp && (
+                  <p className="vw-site-sec-sub">
+                    Seu horário já está reservado. Se quiser, avise a loja pelo WhatsApp
+                    com um toque:
+                  </p>
+                )}
+
                 <div className="vw-site-contact-actions">
                   {linkAvisarWhatsapp && (
                     <a
                       href={linkAvisarWhatsapp}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="vw-site-btn vw-site-btn-accent"
+                      className="vw-site-btn vw-site-btn-accent vw-site-btn-lg"
                     >
                       <MessageCircle className="vw-site-icon" aria-hidden="true" />
-                      <span>Avisar pelo WhatsApp</span>
+                      <span>Avisar a loja pelo WhatsApp</span>
                     </a>
                   )}
                   <button
@@ -792,8 +858,131 @@ function SiteAgendamentoFluxoConteudo({
                         </span>
                       </div>
 
+                      <p className="vw-agf-extras-hint">
+                        Adicione extras ao mesmo horário: toque em mais de um serviço e o
+                        tempo e o valor somam automaticamente.
+                      </p>
+
+                      {mostrarBuscaServico && (
+                        <div className="vw-agf-busca">
+                          <Search className="vw-agf-busca-icone" aria-hidden="true" />
+                          <label className="vw-site-sr-only" htmlFor={`busca-srv-${siteId}`}>
+                            Buscar serviço
+                          </label>
+                          <input
+                            id={`busca-srv-${siteId}`}
+                            type="search"
+                            value={buscaServico}
+                            onChange={(e) => setBuscaServico(e.target.value)}
+                            placeholder="Buscar serviço..."
+                            autoComplete="off"
+                            className="vw-agf-busca-input"
+                          />
+                          {buscaServico.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setBuscaServico('')}
+                              aria-label="Limpar busca de serviço"
+                              className="vw-agf-busca-limpar"
+                            >
+                              <X className="vw-site-icon" aria-hidden="true" />
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                      {mostrarChipsCategoria && (
+                        <div
+                          className="vw-agf-chips"
+                          role="group"
+                          aria-label="Filtrar serviços por categoria"
+                        >
+                          <button
+                            type="button"
+                            aria-pressed={categoriaAtiva === null}
+                            onClick={() => setCategoriaAtiva(null)}
+                            className={`vw-agf-chip ${
+                              categoriaAtiva === null ? 'vw-agf-chip-ativo' : ''
+                            }`}
+                          >
+                            Todos
+                          </button>
+                          {categoriasServicos.map((categoria) => (
+                            <button
+                              key={categoria}
+                              type="button"
+                              aria-pressed={categoriaAtiva === categoria}
+                              onClick={() =>
+                                setCategoriaAtiva((prev) =>
+                                  prev === categoria ? null : categoria,
+                                )
+                              }
+                              className={`vw-agf-chip ${
+                                categoriaAtiva === categoria ? 'vw-agf-chip-ativo' : ''
+                              }`}
+                            >
+                              {categoria}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="vw-agf-selecionados" aria-live="polite">
+                        {servicosSelecionados.length > 0 ? (
+                          <>
+                            <strong>
+                              {servicosSelecionados.length}{' '}
+                              {servicosSelecionados.length === 1
+                                ? 'serviço selecionado'
+                                : 'serviços selecionados'}
+                            </strong>
+                            <span className="vw-site-tabular">
+                              {duracaoTotalMin} min · {formatarPrecoSite(precoTotal)}
+                            </span>
+                            {selecionadosOcultos > 0 && (
+                              <>
+                                <span>
+                                  ({selecionadosOcultos}{' '}
+                                  {selecionadosOcultos === 1
+                                    ? 'fora do filtro atual'
+                                    : 'fora do filtro atual'}
+                                  )
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={limparFiltroServico}
+                                  className="vw-agf-ver-selecionados"
+                                >
+                                  Ver selecionados
+                                </button>
+                              </>
+                            )}
+                          </>
+                        ) : (
+                          <span>Nenhum serviço selecionado ainda.</span>
+                        )}
+                      </div>
+
+                      {servicosVisiveis.length === 0 ? (
+                        <div className="vw-agf-vazio">
+                          <p>
+                            Nenhum serviço encontrado
+                            {buscaServico.trim()
+                              ? ` para “${buscaServico.trim()}”`
+                              : ' nesta categoria'}
+                            . Tente outro termo ou veja a lista completa.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={limparFiltroServico}
+                            className="vw-site-btn vw-site-btn-secondary"
+                          >
+                            Limpar busca e filtros
+                          </button>
+                        </div>
+                      ) : (
                       <div className="vw-site-agenda-srv-cards">
-                        {config.servicos.map((srv, idx) => {
+                        {servicosVisiveis.map((srv, idx) => {
                           const marcado = selecionadosIds.includes(srv.id);
                           const override = profissionalSelecionado?.servicos_override?.[srv.id];
                           const dur = clampDuracaoMin(
@@ -832,7 +1021,17 @@ function SiteAgendamentoFluxoConteudo({
                               </div>
 
                               <div className="vw-site-agenda-srv-info">
+                                {mostrarChipsCategoria && srv.categoria?.trim() && (
+                                  <span className="vw-agf-srv-categoria">
+                                    {srv.categoria.trim()}
+                                  </span>
+                                )}
                                 <strong>{srv.nome}</strong>
+                                {srv.descricao?.trim() && (
+                                  <span className="vw-agf-srv-descricao">
+                                    {srv.descricao.trim()}
+                                  </span>
+                                )}
                                 <span className="vw-site-tabular">
                                   {formatarPrecoSite(precoExibicao)} · {dur} min
                                 </span>
@@ -845,6 +1044,7 @@ function SiteAgendamentoFluxoConteudo({
                           );
                         })}
                       </div>
+                      )}
 
                       <div className="vw-site-mob-step-nav">
                         <button
@@ -868,6 +1068,36 @@ function SiteAgendamentoFluxoConteudo({
                           <User className="vw-site-icon" aria-hidden="true" />
                           <span>2. Profissional</span>
                         </label>
+                        {mostrarBuscaProfissional && (
+                          <div className="vw-agf-busca">
+                            <Search className="vw-agf-busca-icone" aria-hidden="true" />
+                            <label
+                              className="vw-site-sr-only"
+                              htmlFor={`busca-prof-${siteId}`}
+                            >
+                              Buscar profissional
+                            </label>
+                            <input
+                              id={`busca-prof-${siteId}`}
+                              type="search"
+                              value={buscaProfissional}
+                              onChange={(e) => setBuscaProfissional(e.target.value)}
+                              placeholder="Buscar profissional..."
+                              autoComplete="off"
+                              className="vw-agf-busca-input"
+                            />
+                            {buscaProfissional.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => setBuscaProfissional('')}
+                                aria-label="Limpar busca de profissional"
+                                className="vw-agf-busca-limpar"
+                              >
+                                <X className="vw-site-icon" aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
+                        )}
                         <select
                           id={`prof-fluxo-${siteId}`}
                           value={profParaConsulta ?? 'qualquer'}
@@ -875,13 +1105,22 @@ function SiteAgendamentoFluxoConteudo({
                           className="vw-site-input"
                         >
                           <option value="qualquer">Qualquer profissional (primeiro disponível)</option>
-                          {equipeCompativel.map((pr, idx) => (
+                          {profissionaisVisiveis.map((pr, idx) => (
                             <option key={`${pr.codigo}-${idx}`} value={pr.codigo}>
                               {pr.nome}
                               {pr.especialidade ? ` (${pr.especialidade})` : ''}
                             </option>
                           ))}
                         </select>
+                        {mostrarBuscaProfissional &&
+                          buscaProfissional.trim().length > 0 &&
+                          profissionaisVisiveis.length === 0 && (
+                            <p className="vw-site-sec-sub">
+                              Nenhum profissional encontrado para “
+                              {buscaProfissional.trim()}”. Limpe a busca para ver toda a
+                              equipe.
+                            </p>
+                          )}
                         {equipeCompativel.length === 0 && selecionadosIds.length > 0 && (
                           <p className="vw-site-agenda-error">
                             Nenhuma profissional realiza todos os serviços selecionados juntos. Ajuste os serviços escolhidos.
@@ -1131,7 +1370,28 @@ function SiteAgendamentoFluxoConteudo({
                             </dd>
                           </div>
                         )}
+                        <div>
+                          <dt>Duração total</dt>
+                          <dd>
+                            {servicosSelecionados.length > 0
+                              ? `${duracaoTotalMin} min`
+                              : '—'}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>Valor total</dt>
+                          <dd>
+                            {servicosSelecionados.length > 0
+                              ? formatarPrecoSite(precoTotal)
+                              : '—'}
+                          </dd>
+                        </div>
                       </dl>
+                      {servicosSelecionados.length === 0 && (
+                        <p className="vw-site-sec-sub">
+                          Selecione pelo menos um serviço para ver o resumo completo.
+                        </p>
+                      )}
                     </div>
 
                     <div>

@@ -632,6 +632,13 @@ export function ConfeitariaTemplate({
           config={config}
           itensCarrinho={itens}
           onAlterarCarrinho={setItens}
+          titulo="Encomendas"
+          subtitulo="Bolos e doces feitos sob encomenda para a sua festa. Monte seu pedido."
+          placeholderBusca="Buscar bolo ou doce..."
+          pedirDataEntrega
+          rotuloDataEntrega="Data da festa/entrega"
+          placeholderObservacaoItem="Frase escrita no bolo, tema da festa..."
+          placeholderObservacaoPedido="Referência do endereço, troco, detalhes da festa..."
         />
 
         <SiteGaleriaCarousel

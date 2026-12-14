@@ -1,11 +1,17 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   calcularTotaisCarrinho,
   chaveLinhaCarrinho,
+  dataMinimaEntregaPedido,
+  formatarDataEntregaPedido,
   lerCarrinhoSite,
   montarMensagemPedidoWhatsapp,
   salvarCarrinhoSite,
+  validarDataEntregaPedido,
 } from '../carrinho';
+import { SiteCardapioCarrinho } from '../../sites/sections/SiteCardapioCarrinho';
 import { SiteConfigSchema, clonarConfig } from '../../sites/schema';
 import { clonarDefaultConfig } from '../../sites/templates';
 
@@ -277,5 +283,103 @@ describe('carrinho da lanchonete — combos, obrigatórios, desconto e mínimo',
     const comboClone = clone.servicos.find((s) => s.id === 'combo-smash');
     comboClone!.gruposEscolha![0].opcoes[0].nome = 'Mudou';
     expect(cfg.servicos.find((s) => s.id === 'combo-smash')?.gruposEscolha?.[0].opcoes[0].nome).not.toBe('Mudou');
+  });
+});
+
+describe('data de entrega/retirada — confeitaria e floricultura', () => {
+  const cfg = clonarDefaultConfig('restaurante');
+  // 15:00 UTC = 12:00 em America/Sao_Paulo
+  const agora = new Date('2026-12-14T15:00:00Z');
+  const resumo = calcularTotaisCarrinho(
+    [{ id: 'lanche-smash', quantidade: 1 }],
+    cfg.servicos,
+    8,
+    'entrega',
+  );
+  const base = {
+    nomeRestaurante: 'Doce Amor Confeitaria',
+    resumo,
+    nomeCliente: 'Maria',
+    tipo: 'entrega' as const,
+    endereco: 'Rua A, 123 — Centro',
+    formaPagamento: 'Pix',
+  };
+
+  it('mensagem inclui data e hora com o rótulo do nicho; sem data, nada muda', () => {
+    const comData = montarMensagemPedidoWhatsapp({
+      ...base,
+      dataEntrega: '2026-12-20',
+      horaEntrega: '15:00',
+      rotuloDataEntrega: 'Data da festa/entrega',
+    });
+    expect(comData).toContain('Data da festa/entrega: 20/12/2026 às 15:00');
+
+    const soData = montarMensagemPedidoWhatsapp({ ...base, dataEntrega: '2026-12-20' });
+    expect(soData).toContain('Data de entrega/retirada: 20/12/2026');
+    expect(soData).not.toContain('às');
+
+    const semData = montarMensagemPedidoWhatsapp(base);
+    expect(semData).not.toContain('Data de entrega');
+    expect(semData).toContain('Modalidade: Entrega (Rua A, 123 — Centro)');
+
+    // Data impossível é omitida, nunca vai quebrada para o WhatsApp
+    const invalida = montarMensagemPedidoWhatsapp({ ...base, dataEntrega: '2026-02-30' });
+    expect(invalida).not.toContain('30/02');
+    expect(formatarDataEntregaPedido('2026-02-30')).toBeNull();
+    expect(formatarDataEntregaPedido('2026-12-20', '9:05')).toBe('20/12/2026 às 09:05');
+  });
+
+  it('validação leve: opcional, mas não aceita passado nem hora sem data', () => {
+    expect(validarDataEntregaPedido('', '', agora).valido).toBe(true);
+    expect(validarDataEntregaPedido(undefined, undefined, agora).valido).toBe(true);
+    expect(validarDataEntregaPedido('2026-12-20', '15:00', agora).valido).toBe(true);
+    expect(validarDataEntregaPedido('2026-12-14', '13:00', agora).valido).toBe(true);
+
+    const passada = validarDataEntregaPedido('2026-12-13', '', agora);
+    expect(passada.valido).toBe(false);
+    expect(passada.erro).toContain('já passou');
+
+    const horaPassada = validarDataEntregaPedido('2026-12-14', '11:00', agora);
+    expect(horaPassada.valido).toBe(false);
+    expect(horaPassada.erro).toContain('horário');
+
+    expect(validarDataEntregaPedido('', '15:00', agora).valido).toBe(false);
+    expect(validarDataEntregaPedido('2026-02-30', '', agora).valido).toBe(false);
+    expect(dataMinimaEntregaPedido(agora)).toBe('2026-12-14');
+  });
+});
+
+describe('SiteCardapioCarrinho — modalidade Mesa e padrões do restaurante', () => {
+  const render = (permitirReservaMesa: boolean) => {
+    const config = clonarDefaultConfig('restaurante');
+    config.restaurante = { ...config.restaurante!, permitirReservaMesa };
+    return renderToStaticMarkup(
+      createElement(SiteCardapioCarrinho, {
+        siteId: 'teste-mesa',
+        config,
+        itensCarrinho: [{ id: 'lanche-smash', quantidade: 1 }],
+        onAlterarCarrinho: () => {},
+      }),
+    );
+  };
+
+  it('sem reserva de mesa: sem botão Mesa, sem seção de reserva, sem campo de data', () => {
+    const html = render(false);
+    expect(html).not.toContain('>Mesa<');
+    expect(html).not.toContain('Reservar Mesa');
+    expect(html).not.toContain('type="date"');
+    // Padrões atuais do restaurante intactos
+    expect(html).toContain('>Cardápio<');
+    expect(html).toContain('Escolha seus pratos favoritos e monte seu pedido.');
+    expect(html).toContain('placeholder="Buscar no cardápio..."');
+    expect(html).toContain('placeholder="Troco, referência do endereço..."');
+    expect(html).toContain('>Entrega<');
+    expect(html).toContain('>Retirada<');
+  });
+
+  it('com reserva de mesa: botão Mesa e seção de reserva aparecem', () => {
+    const html = render(true);
+    expect(html).toContain('>Mesa<');
+    expect(html).toContain('Reservar Mesa');
   });
 });

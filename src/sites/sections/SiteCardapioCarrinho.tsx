@@ -27,11 +27,14 @@ import {
 import {
   calcularTotaisCarrinho,
   chaveLinhaCarrinho,
+  dataMinimaEntregaPedido,
+  formatarDataEntregaPedido,
   lerCarrinhoSite,
   limparCarrinhoSite,
   montarMensagemPedidoWhatsapp,
   normalizarLinhaCarrinho,
   salvarCarrinhoSite,
+  validarDataEntregaPedido,
 } from '../../lib/carrinho';
 import { resolverSrcImagemSite } from '../../lib/midia';
 import { aplicarMascaraWhatsApp, extrairDigitos } from '../../lib/metricas';
@@ -39,10 +42,8 @@ import { linkWhatsappSite } from '../schema';
 import type { CarrinhoItemArmazenado, SiteConfig, SiteServicoItem } from '../types';
 import { formatarPrecoSite } from '../templates/shared';
 
-const CATEGORIA_SEM_NOME = 'Cardápio';
-
-function categoriaDoItem(item: SiteServicoItem): string {
-  return item.categoria?.trim() || CATEGORIA_SEM_NOME;
+function categoriaDoItem(item: SiteServicoItem, semNome = 'Cardápio'): string {
+  return item.categoria?.trim() || semNome;
 }
 
 export function SiteCardapioCarrinho({
@@ -50,11 +51,27 @@ export function SiteCardapioCarrinho({
   config,
   itensCarrinho,
   onAlterarCarrinho,
+  titulo = 'Cardápio',
+  subtitulo = 'Escolha seus pratos favoritos e monte seu pedido.',
+  placeholderBusca = 'Buscar no cardápio...',
+  pedirDataEntrega = false,
+  rotuloDataEntrega = 'Data de entrega/retirada',
+  placeholderObservacaoItem = 'Sem cebola, ponto da carne...',
+  placeholderObservacaoPedido = 'Troco, referência do endereço...',
 }: {
   siteId: string;
   config: SiteConfig;
   itensCarrinho: CarrinhoItemArmazenado[];
   onAlterarCarrinho: (proximos: CarrinhoItemArmazenado[]) => void;
+  /** Textos da seção — padrões são os da lanchonete/restaurante. */
+  titulo?: string;
+  subtitulo?: string;
+  placeholderBusca?: string;
+  /** Mostra data (e hora opcional) desejada no checkout — confeitaria/floricultura. */
+  pedirDataEntrega?: boolean;
+  rotuloDataEntrega?: string;
+  placeholderObservacaoItem?: string;
+  placeholderObservacaoPedido?: string;
 }) {
   const restCfg = config.restaurante ?? {
     taxaEntrega: 10,
@@ -65,21 +82,25 @@ export function SiteCardapioCarrinho({
     pedidoMinimo: 0,
   };
   const pedidoMinimo = restCfg.pedidoMinimo ?? 0;
+  // "Mesa" (modalidade do pedido e seção de reserva) só existe quando o
+  // negócio permite reserva de mesa — confeitaria/floricultura/lanchonete
+  // sem salão usam permitirReservaMesa: false e não veem a opção.
+  const permitirMesa = restCfg.permitirReservaMesa === true;
 
   // Categorias na ordem do config, só as que têm item; extras do cardápio no fim.
   const categorias = useMemo(() => {
-    const comItens = new Set(config.servicos.map(categoriaDoItem));
+    const comItens = new Set(config.servicos.map((i) => categoriaDoItem(i, titulo)));
     const ordenadas: string[] = [];
     for (const c of restCfg.categorias ?? []) {
       const nome = c.trim();
       if (nome && comItens.has(nome) && !ordenadas.includes(nome)) ordenadas.push(nome);
     }
     for (const item of config.servicos) {
-      const nome = categoriaDoItem(item);
+      const nome = categoriaDoItem(item, titulo);
       if (!ordenadas.includes(nome)) ordenadas.push(nome);
     }
     return ordenadas;
-  }, [config.servicos, restCfg.categorias]);
+  }, [config.servicos, restCfg.categorias, titulo]);
 
   const [busca, setBusca] = useState('');
   const [categoriaAtiva, setCategoriaAtiva] = useState<string>('');
@@ -102,10 +123,10 @@ export function SiteCardapioCarrinho({
       categorias
         .map((categoria) => ({
           categoria,
-          itens: itensVisiveis.filter((i) => categoriaDoItem(i) === categoria),
+          itens: itensVisiveis.filter((i) => categoriaDoItem(i, titulo) === categoria),
         }))
         .filter((g) => g.itens.length > 0),
-    [categorias, itensVisiveis],
+    [categorias, itensVisiveis, titulo],
   );
 
   // Scrollspy leve: destaca a categoria da seção visível na rolagem.
@@ -148,8 +169,26 @@ export function SiteCardapioCarrinho({
   const [enderecoEntrega, setEnderecoEntrega] = useState('');
   const [formaPagamento, setFormaPagamento] = useState(restCfg.formasPagamento?.[0] ?? 'Pix');
   const [observacaoPedido, setObservacaoPedido] = useState('');
+  const [dataEntrega, setDataEntrega] = useState('');
+  const [horaEntrega, setHoraEntrega] = useState('');
   const [erroPedido, setErroPedido] = useState<string | null>(null);
   const [pedidoGeradoUrl, setPedidoGeradoUrl] = useState<string | null>(null);
+
+  // Se a mesa deixar de ser permitida com "mesa" selecionada, volta p/ entrega.
+  useEffect(() => {
+    if (!permitirMesa && tipoPedido === 'mesa') setTipoPedido('entrega');
+  }, [permitirMesa, tipoPedido]);
+
+  const validacaoDataEntrega = useMemo(
+    () =>
+      pedirDataEntrega
+        ? validarDataEntregaPedido(dataEntrega, horaEntrega)
+        : { valido: true, erro: null },
+    [dataEntrega, horaEntrega, pedirDataEntrega],
+  );
+  const dataEntregaFormatada = pedirDataEntrega
+    ? formatarDataEntregaPedido(dataEntrega, horaEntrega)
+    : null;
 
   // Montagem do item no modal
   const [produtoAberto, setProdutoAberto] = useState<SiteServicoItem | null>(null);
@@ -327,6 +366,7 @@ export function SiteCardapioCarrinho({
     if (resumo.itens.length === 0 || resumo.abaixoDoMinimo) return null;
     if (!nomeCliente.trim()) return null;
     if (tipoPedido === 'entrega' && !enderecoEntrega.trim()) return null;
+    if (!validacaoDataEntrega.valido) return null;
 
     const msg = montarMensagemPedidoWhatsapp({
       nomeRestaurante: config.nomeNegocio,
@@ -336,17 +376,25 @@ export function SiteCardapioCarrinho({
       endereco: enderecoEntrega,
       formaPagamento,
       observacao: observacaoPedido,
+      ...(pedirDataEntrega
+        ? { dataEntrega, horaEntrega, rotuloDataEntrega }
+        : {}),
     });
     return linkWhatsappSite(config.whatsapp, msg);
   }, [
     config.nomeNegocio,
     config.whatsapp,
+    dataEntrega,
     enderecoEntrega,
     formaPagamento,
+    horaEntrega,
     nomeCliente,
     observacaoPedido,
+    pedirDataEntrega,
     resumo,
+    rotuloDataEntrega,
     tipoPedido,
+    validacaoDataEntrega.valido,
   ]);
 
   const handleValidarPedido = (e: React.FormEvent) => {
@@ -354,7 +402,7 @@ export function SiteCardapioCarrinho({
     setErroPedido(null);
 
     if (resumo.itens.length === 0) {
-      setErroPedido('Adicione pelo menos um item do cardápio antes de finalizar.');
+      setErroPedido('Adicione pelo menos um item antes de finalizar.');
       return;
     }
     if (resumo.abaixoDoMinimo) {
@@ -371,8 +419,12 @@ export function SiteCardapioCarrinho({
       setErroPedido('Informe o endereço completo para entrega.');
       return;
     }
+    if (!validacaoDataEntrega.valido) {
+      setErroPedido(validacaoDataEntrega.erro);
+      return;
+    }
     if (!urlPedidoWhatsapp) {
-      setErroPedido('Número de WhatsApp do restaurante não configurado.');
+      setErroPedido('Número de WhatsApp da loja não configurado.');
       return;
     }
     setPedidoGeradoUrl(urlPedidoWhatsapp);
@@ -418,8 +470,8 @@ export function SiteCardapioCarrinho({
       <section id="cardapio" className="vw-site-section">
         <div className="vw-site-container">
           <div className="vw-site-sec-head">
-            <h2 className="vw-site-sec-title">Cardápio</h2>
-            <p className="vw-site-sec-sub">Escolha seus pratos favoritos e monte seu pedido.</p>
+            <h2 className="vw-site-sec-title">{titulo}</h2>
+            <p className="vw-site-sec-sub">{subtitulo}</p>
           </div>
 
           {/* Informações resumidas da loja */}
@@ -450,14 +502,14 @@ export function SiteCardapioCarrinho({
           <div className="vw-site-busca">
             <Search className="vw-site-busca-icone" aria-hidden="true" />
             <label className="vw-site-sr-only" htmlFor={`busca-cardapio-${siteId}`}>
-              Buscar no cardápio
+              {placeholderBusca.replace(/\.+$/, '')}
             </label>
             <input
               id={`busca-cardapio-${siteId}`}
               type="search"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
-              placeholder="Buscar no cardápio..."
+              placeholder={placeholderBusca}
               className="vw-site-busca-input"
               autoComplete="off"
             />
@@ -475,7 +527,7 @@ export function SiteCardapioCarrinho({
 
           {/* Abas fixas por categoria */}
           {categorias.length > 1 && (
-            <div className="vw-site-cat-tabs vw-site-cat-tabs-fixas" role="tablist" aria-label="Categorias do cardápio">
+            <div className="vw-site-cat-tabs vw-site-cat-tabs-fixas" role="tablist" aria-label="Categorias">
               {categorias.map((cat) => {
                 const ativa = categoriaAtiva === cat;
                 return (
@@ -501,7 +553,7 @@ export function SiteCardapioCarrinho({
                 <div className="vw-site-card vw-site-empty-card">
                   {busca
                     ? `Nada encontrado para "${busca}". Tente outro nome.`
-                    : 'Nenhum item disponível no cardápio.'}
+                    : 'Nenhum item disponível no momento.'}
                 </div>
               ) : (
                 gruposVisiveis.map(({ categoria, itens }) => (
@@ -605,7 +657,7 @@ export function SiteCardapioCarrinho({
 
               {resumo.itens.length === 0 ? (
                 <p className="vw-site-sec-sub">
-                  Seu pedido está vazio. Toque em “Adicionar +” nos itens do cardápio.
+                  Seu pedido está vazio. Toque em “Adicionar +” nos itens.
                 </p>
               ) : (
                 <>
@@ -719,6 +771,15 @@ export function SiteCardapioCarrinho({
                     </p>
                   )}
 
+                  {dataEntregaFormatada && validacaoDataEntrega.valido && (
+                    <p className="vw-site-cart-eta">
+                      <Calendar className="vw-site-icon" aria-hidden="true" />
+                      <span>
+                        {rotuloDataEntrega}: {dataEntregaFormatada}
+                      </span>
+                    </p>
+                  )}
+
                   <form onSubmit={handleValidarPedido} className="vw-site-cart-checkout">
                     <div>
                       <label className="vw-site-agenda-label" htmlFor={`ped-nome-${siteId}`}>
@@ -736,7 +797,10 @@ export function SiteCardapioCarrinho({
                     </div>
 
                     <div className="vw-site-pedido-tipos" role="group" aria-label="Tipo de pedido">
-                      {(['entrega', 'retirada', 'mesa'] as const).map((t) => (
+                      {(permitirMesa
+                        ? (['entrega', 'retirada', 'mesa'] as const)
+                        : (['entrega', 'retirada'] as const)
+                      ).map((t) => (
                         <button
                           key={t}
                           type="button"
@@ -764,6 +828,39 @@ export function SiteCardapioCarrinho({
                           className="vw-site-input"
                         />
                       </div>
+                    )}
+
+                    {pedirDataEntrega && (
+                      <>
+                        <div>
+                          <label className="vw-site-agenda-label" htmlFor={`ped-data-${siteId}`}>
+                            {rotuloDataEntrega} (opcional)
+                          </label>
+                          <input
+                            id={`ped-data-${siteId}`}
+                            type="date"
+                            min={dataMinimaEntregaPedido()}
+                            value={dataEntrega}
+                            onChange={(e) => setDataEntrega(e.target.value)}
+                            className="vw-site-input vw-site-tabular"
+                          />
+                          <p className="vw-site-grupo-dica">
+                            Se já souber o dia, informe aqui — ajuda a gente a se programar.
+                          </p>
+                        </div>
+                        <div>
+                          <label className="vw-site-agenda-label" htmlFor={`ped-hora-${siteId}`}>
+                            Horário (opcional)
+                          </label>
+                          <input
+                            id={`ped-hora-${siteId}`}
+                            type="time"
+                            value={horaEntrega}
+                            onChange={(e) => setHoraEntrega(e.target.value)}
+                            className="vw-site-input vw-site-tabular"
+                          />
+                        </div>
+                      </>
                     )}
 
                     <div>
@@ -797,7 +894,7 @@ export function SiteCardapioCarrinho({
                         maxLength={180}
                         value={observacaoPedido}
                         onChange={(e) => setObservacaoPedido(e.target.value)}
-                        placeholder="Troco, referência do endereço..."
+                        placeholder={placeholderObservacaoPedido}
                         className="vw-site-input"
                       />
                     </div>
@@ -1002,7 +1099,7 @@ export function SiteCardapioCarrinho({
                   value={observacaoItem}
                   maxLength={OBSERVACAO_ITEM_MAX}
                   onChange={(e) => setObservacaoItem(e.target.value.slice(0, OBSERVACAO_ITEM_MAX))}
-                  placeholder="Sem cebola, ponto da carne..."
+                  placeholder={placeholderObservacaoItem}
                   className="vw-site-input vw-site-obs-textarea"
                   rows={2}
                 />
@@ -1056,7 +1153,7 @@ export function SiteCardapioCarrinho({
         </div>
       )}
 
-      {restCfg.permitirReservaMesa !== false && (
+      {permitirMesa && (
         <section id="reserva-mesa" className="vw-site-section">
           <div className="vw-site-container">
             <div className="vw-site-card vw-site-agenda-box">

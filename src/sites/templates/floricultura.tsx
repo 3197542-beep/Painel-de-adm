@@ -635,6 +635,13 @@ export function FloriculturaTemplate({
           config={config}
           itensCarrinho={itens}
           onAlterarCarrinho={setItens}
+          titulo="Catálogo"
+          subtitulo="Buquês, arranjos e presentes montados na hora. Monte seu pedido."
+          placeholderBusca="Buscar buquê ou arranjo..."
+          pedirDataEntrega
+          rotuloDataEntrega="Data e horário da entrega"
+          placeholderObservacaoItem="Mensagem do cartão e nome de quem vai receber..."
+          placeholderObservacaoPedido="Nome de quem recebe, referência do endereço..."
         />
 
         <SiteGaleriaCarousel

@@ -1,0 +1,147 @@
+/* SiteAgendamentoFluxo — busca de serviço, chips de categoria, extras e
+   busca de profissional. Escopado em .vw-site-root[data-site] como o
+   restante dos sites gerados; cores das variáveis --site-* do container. */
+
+.vw-site-root[data-site] .vw-agf-extras-hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--site-muted);
+}
+
+.vw-site-root[data-site] .vw-agf-busca {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.vw-site-root[data-site] .vw-agf-busca-icone {
+  position: absolute;
+  left: 12px;
+  width: 18px;
+  height: 18px;
+  color: var(--site-muted);
+  pointer-events: none;
+}
+
+.vw-site-root[data-site] .vw-agf-busca-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 48px 10px 40px;
+  border-radius: 12px;
+  border: 1px solid var(--site-border-strong);
+  background-color: var(--site-surface-alt);
+  color: var(--site-text);
+  font-size: 1rem;
+}
+
+.vw-site-root[data-site] .vw-agf-busca-input::placeholder {
+  color: var(--site-subtle);
+}
+
+.vw-site-root[data-site] .vw-agf-busca-limpar {
+  position: absolute;
+  right: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--site-muted);
+  cursor: pointer;
+}
+
+.vw-site-root[data-site] .vw-agf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vw-site-root[data-site] .vw-agf-chip {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--site-border-strong);
+  background-color: var(--site-surface-alt);
+  color: var(--site-text);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vw-site-root[data-site] .vw-agf-chip-ativo {
+  border-color: var(--site-destaque, #d97706);
+  background-color: rgba(var(--site-destaque-rgb, 217, 119, 6), 0.16);
+  color: var(--site-text);
+}
+
+.vw-site-root[data-site] .vw-agf-selecionados {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--site-border-strong);
+  font-size: 0.86rem;
+  color: var(--site-muted);
+}
+
+.vw-site-root[data-site] .vw-agf-selecionados strong {
+  color: var(--site-text);
+}
+
+.vw-site-root[data-site] .vw-agf-ver-selecionados {
+  min-height: 44px;
+  margin-left: auto;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--site-destaque, #d97706);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.vw-site-root[data-site] .vw-agf-vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--site-border);
+  background-color: var(--site-surface-alt);
+  font-size: 0.9rem;
+  color: var(--site-muted);
+}
+
+.vw-site-root[data-site] .vw-agf-vazio p {
+  margin: 0;
+}
+
+.vw-site-root[data-site] .vw-agf-srv-categoria {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--site-subtle);
+}
+
+.vw-site-root[data-site] .vw-agf-srv-descricao {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.vw-site-root[data-site] .vw-agf-busca-input:focus-visible,
+.vw-site-root[data-site] .vw-agf-busca-limpar:focus-visible,
+.vw-site-root[data-site] .vw-agf-chip:focus-visible,
+.vw-site-root[data-site] .vw-agf-ver-selecionados:focus-visible {
+  outline: 2px solid var(--site-destaque, #d97706);
+  outline-offset: 2px;
+}

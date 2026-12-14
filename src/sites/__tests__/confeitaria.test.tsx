@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { salvarCarrinhoSite } from '../../lib/carrinho';
 import { SiteConfigSchema } from '../schema';
 import {
   CONFEITARIA_DEFAULT_CONFIG,
@@ -75,6 +76,54 @@ describe('Template Confeitaria', () => {
     expect(html).toContain('Kit Festa Completo');
     expect(html).toContain('Encomenda Personalizada');
     expect(html).not.toContain('Agendamento online');
+  });
+
+  it('checkout fala encomenda: título/busca próprios, data da festa e sem Mesa', () => {
+    const store = new Map<string, string>();
+    Object.defineProperty(globalThis, 'sessionStorage', {
+      value: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => store.set(k, String(v)),
+        removeItem: (k: string) => store.delete(k),
+        clear: () => store.clear(),
+      },
+      configurable: true,
+      writable: true,
+    });
+    try {
+      salvarCarrinhoSite('demo-confeitaria', [
+        {
+          id: 'bolo-chocolate-belga',
+          quantidade: 1,
+          escolhas: {
+            'grupo-tamanho-bolo': ['bolo-1kg'],
+            'grupo-massa': ['massa-chocolate'],
+            'grupo-recheio': ['recheio-brigadeiro'],
+          },
+        },
+      ]);
+      const html = renderToStaticMarkup(
+        <ConfeitariaTemplate
+          siteId="demo-confeitaria"
+          config={CONFEITARIA_DEFAULT_CONFIG}
+          modoPreview
+        />,
+      );
+      expect(html).toContain('>Encomendas<');
+      expect(html).toContain('Bolos e doces feitos sob encomenda');
+      expect(html).toContain('placeholder="Buscar bolo ou doce..."');
+      expect(html).not.toContain('Escolha seus pratos favoritos');
+      expect(html).toContain('Data da festa/entrega (opcional)');
+      expect(html).toContain('type="date"');
+      expect(html).toContain('type="time"');
+      expect(html).toContain(
+        'placeholder="Referência do endereço, troco, detalhes da festa..."',
+      );
+      expect(html).not.toContain('>Mesa<');
+      expect(html).not.toContain('Reservar Mesa');
+    } finally {
+      Reflect.deleteProperty(globalThis, 'sessionStorage');
+    }
   });
 
   it('thumbnail é um SVG 320x180', () => {

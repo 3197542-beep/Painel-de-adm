@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Building2,
   CakeSlice,
+  Camera,
   Car,
   CarFront,
   Flower2,
@@ -69,6 +70,8 @@ function IconeTemplate({ id }: { id: TemplateId }) {
       return <Wrench className="h-4 w-4 text-sky-400" />;
     case 'limpeza':
       return <SprayCan className="h-4 w-4 text-cyan-400" />;
+    case 'fotografo':
+      return <Camera className="h-4 w-4 text-amber-300" />;
   }
 }
 

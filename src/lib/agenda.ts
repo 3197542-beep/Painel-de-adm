@@ -300,6 +300,89 @@ export function normalizarNomeDia(texto: string): string {
     .replace(/-feira$/, '');
 }
 
+/**
+ * Normaliza texto para busca no fluxo de agendamento: minúsculas, sem
+ * acentos e com espaços colapsados ("Pigmentação" casa com "pigmentacao").
+ */
+export function normalizarTextoBusca(texto: string | null | undefined): string {
+  return String(texto ?? '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Rótulo do grupo dos serviços sem categoria quando há categorias no site. */
+export const CATEGORIA_SERVICO_OUTROS = 'Outros';
+
+export function categoriaDoServico(servico: Pick<SiteServicoItem, 'categoria'>): string {
+  const categoria = String(servico.categoria ?? '').trim();
+  return categoria || CATEGORIA_SERVICO_OUTROS;
+}
+
+/**
+ * Categorias distintas dos serviços, na ordem em que aparecem. Retorna []
+ * quando nenhum serviço tem categoria (aí não vale mostrar filtro); serviços
+ * sem categoria viram "Outros" só quando existem categorias de verdade.
+ */
+export function categoriasDeServicos(
+  servicos: Array<Pick<SiteServicoItem, 'categoria'>>,
+): string[] {
+  const temCategoriaReal = servicos.some((s) => String(s.categoria ?? '').trim().length > 0);
+  if (!temCategoriaReal) return [];
+  const vistas = new Set<string>();
+  const categorias: string[] = [];
+  for (const servico of servicos) {
+    const categoria = categoriaDoServico(servico);
+    const chave = normalizarTextoBusca(categoria);
+    if (vistas.has(chave)) continue;
+    vistas.add(chave);
+    categorias.push(categoria);
+  }
+  return categorias;
+}
+
+/**
+ * Filtra serviços por categoria (null/'' = todas) e busca livre sobre
+ * nome, categoria e descrição, sem acento. Busca com vários termos exige
+ * todos os termos (ex.: "corte barba" casa "Corte + Barba").
+ */
+export function filtrarServicosAgendamento<T extends Pick<SiteServicoItem, 'nome' | 'descricao' | 'categoria'>>(
+  servicos: T[],
+  filtro: { busca?: string; categoria?: string | null },
+): T[] {
+  const categoriaFiltro = filtro.categoria ? normalizarTextoBusca(filtro.categoria) : '';
+  const termos = normalizarTextoBusca(filtro.busca).split(' ').filter(Boolean);
+  return servicos.filter((servico) => {
+    if (
+      categoriaFiltro &&
+      normalizarTextoBusca(categoriaDoServico(servico)) !== categoriaFiltro
+    ) {
+      return false;
+    }
+    if (termos.length === 0) return true;
+    const texto = normalizarTextoBusca(
+      `${servico.nome} ${servico.categoria ?? ''} ${servico.descricao ?? ''}`,
+    );
+    return termos.every((termo) => texto.includes(termo));
+  });
+}
+
+/** Filtra profissionais por nome/especialidade, sem acento (busca vazia = todos). */
+export function filtrarProfissionaisAgendamento<
+  T extends Pick<ProfissionalPublico, 'nome' | 'especialidade'>,
+>(profissionais: T[], busca: string): T[] {
+  const termos = normalizarTextoBusca(busca).split(' ').filter(Boolean);
+  if (termos.length === 0) return profissionais;
+  return profissionais.filter((profissional) => {
+    const texto = normalizarTextoBusca(
+      `${profissional.nome} ${profissional.especialidade ?? ''}`,
+    );
+    return termos.every((termo) => texto.includes(termo));
+  });
+}
+
 export function obterExpedienteParaData(
   horarios: SiteHorarioItem[],
   dataIso: string,

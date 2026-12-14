@@ -82,6 +82,7 @@ export function SitesProvider({ children }: { children: React.ReactNode }) {
       'estetica-automotiva': 0,
       'servicos-residenciais': 0,
       limpeza: 0,
+      fotografo: 0,
     };
     for (const s of sites) {
       if (s.template_id in base) {
