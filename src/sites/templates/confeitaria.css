@@ -1,0 +1,21 @@
+/*
+ * Ajustes escopados do template Confeitaria.
+ * Só o que o CSS vw-site-* compartilhado não cobre para este modelo:
+ * palavra de destaque do hero e um toque suave de cor nos cartões de
+ * destaque. Tudo preso a [data-site-modelo="confeitaria"] para não vazar
+ * para os outros templates.
+ */
+
+.vw-site-root[data-site-modelo='confeitaria'] .vw-site-hero-hl-confeitaria {
+  color: var(--site-destaque-texto);
+  font-style: italic;
+}
+
+.vw-site-root[data-site-modelo='confeitaria'][data-site-tema='claro'] .vw-site-destaque-card {
+  background: rgba(var(--site-destaque-rgb), 0.07);
+  border-color: rgba(var(--site-destaque-rgb), 0.22);
+}
+
+.vw-site-root[data-site-modelo='confeitaria'] .vw-site-sec-title {
+  letter-spacing: -0.01em;
+}

@@ -9,6 +9,9 @@ import { IMOBILIARIA_DEFAULT_CONFIG, ImobiliariaTemplate, ImobiliariaThumbnail }
 import { LOJA_DEFAULT_CONFIG, LojaVirtualTemplate, LojaVirtualThumbnail } from './lojaVirtual';
 import { RESTAURANTE_DEFAULT_CONFIG, RestauranteTemplate, RestauranteThumbnail } from './restaurante';
 import { SALAO_DEFAULT_CONFIG, SalaoTemplate, SalaoThumbnail } from './salao';
+import { PETSHOP_DEFAULT_CONFIG, PetshopTemplate, PetshopThumbnail } from './petshop';
+import { OFICINA_DEFAULT_CONFIG, OficinaTemplate, OficinaThumbnail } from './oficina';
+import { CONFEITARIA_DEFAULT_CONFIG, ConfeitariaTemplate, ConfeitariaThumbnail } from './confeitaria';
 import type { SiteTemplateProps } from './shared';
 
 export interface TemplateRegistro {
@@ -21,7 +24,9 @@ export interface TemplateRegistro {
     | 'Saúde'
     | 'Comércio'
     | 'Gastronomia'
-    | 'Imóveis';
+    | 'Imóveis'
+    | 'Pets'
+    | 'Automotivo';
   descricao: string;
   labelItens: string;
   palavrasChave: string[];
@@ -205,6 +210,79 @@ export const TEMPLATES_LISTA: TemplateRegistro[] = [
     Component: ImobiliariaTemplate,
     Thumbnail: ImobiliariaThumbnail,
   },
+  {
+    id: 'petshop',
+    version: 1,
+    nome: 'Pet Shop',
+    categoria: 'Pets',
+    descricao:
+      'Claro e acolhedor em verde-azulado contido: banho e tosa por porte com fotos e preços, equipe de banhistas e tosadoras, galeria e agendamento online sem espera.',
+    labelItens: 'Serviços de banho e tosa',
+    palavrasChave: [
+      'pet shop',
+      'petshop',
+      'pet',
+      'banho e tosa',
+      'tosa',
+      'cachorro',
+      'gato',
+      'veterinário',
+      'veterinario',
+    ],
+    schema: SiteConfigSchema,
+    defaultConfig: PETSHOP_DEFAULT_CONFIG,
+    Component: PetshopTemplate,
+    Thumbnail: PetshopThumbnail,
+  },
+  {
+    id: 'oficina',
+    version: 1,
+    nome: 'Oficina Mecânica',
+    categoria: 'Automotivo',
+    descricao:
+      'Grafite com âmbar contido: serviços com preço de referência, fotos da oficina e solicitação de orçamento organizada que cai pronta no WhatsApp.',
+    labelItens: 'Serviços e preços de referência',
+    palavrasChave: [
+      'oficina',
+      'mecânica',
+      'mecanica',
+      'mecânico',
+      'mecanico',
+      'auto center',
+      'carro',
+      'revisão',
+      'revisao',
+      'troca de óleo',
+    ],
+    schema: SiteConfigSchema,
+    defaultConfig: OFICINA_DEFAULT_CONFIG,
+    Component: OficinaTemplate,
+    Thumbnail: OficinaThumbnail,
+  },
+  {
+    id: 'confeitaria',
+    version: 1,
+    nome: 'Confeitaria',
+    categoria: 'Gastronomia',
+    descricao:
+      'Claro e suave em cacau e rosa queimado: catálogo de bolos e doces com montagem de encomenda (tamanho, massa, recheio e adicionais), carrinho e pedido organizado no WhatsApp.',
+    labelItens: 'Bolos, doces e kits',
+    palavrasChave: [
+      'confeitaria',
+      'bolo',
+      'bolos',
+      'doce',
+      'doces',
+      'brigadeiro',
+      'encomenda',
+      'festa',
+      'cupcake',
+    ],
+    schema: SiteConfigSchema,
+    defaultConfig: CONFEITARIA_DEFAULT_CONFIG,
+    Component: ConfeitariaTemplate,
+    Thumbnail: ConfeitariaThumbnail,
+  },
 ];
 
 export const TEMPLATES_POR_ID: Record<TemplateId, TemplateRegistro> = {
@@ -215,6 +293,9 @@ export const TEMPLATES_POR_ID: Record<TemplateId, TemplateRegistro> = {
   academia: TEMPLATES_LISTA[4],
   'loja-virtual': TEMPLATES_LISTA[5],
   imobiliaria: TEMPLATES_LISTA[6],
+  petshop: TEMPLATES_LISTA[7],
+  oficina: TEMPLATES_LISTA[8],
+  confeitaria: TEMPLATES_LISTA[9],
 };
 
 export function obterTemplate(id: TemplateId): TemplateRegistro {

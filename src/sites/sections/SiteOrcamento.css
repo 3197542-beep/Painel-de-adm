@@ -1,0 +1,182 @@
+/* SiteOrcamento — estilos próprios da seção de orçamento (prefixo vw-orc-).
+   Escopados em .vw-site-root[data-site] como o restante dos sites gerados;
+   cores sempre das variáveis --site-* do container (tema claro/escuro). */
+
+.vw-site-root[data-site] .vw-orc-card {
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.vw-site-root[data-site][data-site-tema="escuro"] .vw-orc-card {
+  color-scheme: dark;
+}
+
+.vw-site-root[data-site][data-site-tema="claro"] .vw-orc-card {
+  color-scheme: light;
+}
+
+.vw-site-root[data-site] .vw-orc-grupo {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.vw-site-root[data-site] .vw-orc-legenda {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  margin-bottom: 14px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--site-text);
+}
+
+.vw-site-root[data-site] .vw-orc-passo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background-color: var(--site-destaque, #d97706);
+  color: var(--site-texto-destaque, #ffffff);
+  font-size: 0.85rem;
+  font-weight: 800;
+  flex: none;
+}
+
+.vw-site-root[data-site] .vw-orc-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.vw-site-root[data-site] .vw-orc-campo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.vw-site-root[data-site] .vw-orc-label {
+  margin-bottom: 6px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--site-text);
+}
+
+.vw-site-root[data-site] .vw-orc-opcional {
+  font-weight: 400;
+  color: var(--site-muted);
+}
+
+.vw-site-root[data-site] .vw-orc-input {
+  font-family: inherit;
+}
+
+.vw-site-root[data-site] .vw-orc-input:focus {
+  border-color: rgba(var(--site-destaque-rgb, 217, 119, 6), 0.65);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(var(--site-destaque-rgb, 217, 119, 6), 0.18);
+}
+
+.vw-site-root[data-site] .vw-orc-input[aria-invalid="true"] {
+  border-color: #dc2626;
+}
+
+.vw-site-root[data-site] .vw-orc-textarea {
+  min-height: 84px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.vw-site-root[data-site] .vw-orc-ajuda {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  color: var(--site-muted);
+}
+
+.vw-site-root[data-site] .vw-orc-erro {
+  margin: 6px 0 0;
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: #f87171;
+}
+
+.vw-site-root[data-site][data-site-tema="claro"] .vw-orc-erro {
+  color: #b91c1c;
+}
+
+.vw-site-root[data-site] .vw-orc-resumo {
+  border: 1px solid var(--site-border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  background-color: var(--site-surface-alt);
+}
+
+.vw-site-root[data-site] .vw-orc-resumo summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--site-text);
+  list-style: none;
+}
+
+.vw-site-root[data-site] .vw-orc-resumo summary::-webkit-details-marker {
+  display: none;
+}
+
+.vw-site-root[data-site] .vw-orc-resumo-texto {
+  margin: 12px 0 4px;
+  padding: 12px;
+  border-radius: 10px;
+  background-color: var(--site-surface);
+  border: 1px solid var(--site-border);
+  font-family: inherit;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--site-text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.vw-site-root[data-site] .vw-orc-aviso {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background-color: rgba(var(--site-destaque-rgb, 217, 119, 6), 0.14);
+  font-size: 0.88rem;
+  color: var(--site-text);
+}
+
+.vw-site-root[data-site] .vw-orc-botao {
+  width: 100%;
+  justify-content: center;
+}
+
+.vw-site-root[data-site] .vw-orc-nota {
+  margin: -12px 0 0;
+  text-align: center;
+  font-size: 0.83rem;
+  color: var(--site-muted);
+}
+
+@media (min-width: 640px) {
+  .vw-site-root[data-site] .vw-orc-card {
+    padding: 28px;
+  }
+
+  .vw-site-root[data-site] .vw-orc-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .vw-site-root[data-site] .vw-orc-campo-inteiro {
+    grid-column: 1 / -1;
+  }
+}

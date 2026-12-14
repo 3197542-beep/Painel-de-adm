@@ -3,6 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   Building2,
+  CakeSlice,
+  Car,
+  PawPrint,
   CheckCircle2,
   Dumbbell,
   FileEdit,
@@ -48,6 +51,12 @@ function IconeTemplate({ id }: { id: TemplateId }) {
       return <Building2 className="h-4 w-4 text-emerald-400" />;
     case 'clinica':
       return <Stethoscope className="h-4 w-4 text-sky-400" />;
+    case 'petshop':
+      return <PawPrint className="h-4 w-4 text-teal-400" />;
+    case 'oficina':
+      return <Car className="h-4 w-4 text-amber-500" />;
+    case 'confeitaria':
+      return <CakeSlice className="h-4 w-4 text-rose-400" />;
   }
 }
 

@@ -4,5 +4,6 @@ export * from './SiteDestaques';
 export * from './SiteServicosGrid';
 export * from './SiteAgendamentoFluxo';
 export * from './SiteCardapioCarrinho';
+export * from './SiteOrcamento';
 export * from './SiteGaleriaCarousel';
 export * from './SiteExtras';

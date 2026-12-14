@@ -5,7 +5,10 @@ export type TemplateId =
   | 'loja-virtual'
   | 'restaurante'
   | 'imobiliaria'
-  | 'clinica';
+  | 'clinica'
+  | 'petshop'
+  | 'oficina'
+  | 'confeitaria';
 
 export type SiteTema = 'escuro' | 'claro';
 

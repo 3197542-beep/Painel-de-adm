@@ -17,6 +17,13 @@ export type SiteModeloVisual =
   | 'academia'
   | 'loja-virtual'
   | 'imobiliaria'
+  | 'petshop'
+  | 'oficina'
+  | 'confeitaria'
+  | 'floricultura'
+  | 'estetica-automotiva'
+  | 'servicos-residenciais'
+  | 'limpeza'
   | 'padrao';
 
 export function BrandEmblemSvg({

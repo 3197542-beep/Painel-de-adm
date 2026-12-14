@@ -1,0 +1,21 @@
+/* Template Oficina Mecânica — ajustes escopados do modelo.
+   Base neutra escura (grafite) + uma cor contida (âmbar via --site-destaque).
+   Nada aqui vaza para outros modelos: tudo sob [data-site-modelo="oficina"]. */
+
+.vw-site-root[data-site-modelo="oficina"] .vw-site-hero-hl-oficina {
+  color: var(--site-destaque-texto, var(--site-destaque, #d97706));
+}
+
+/* Inputs um pouco mais sólidos que o padrão, combinando com o grafite. */
+.vw-site-root[data-site-modelo="oficina"][data-site-tema="escuro"] .vw-site-input {
+  background-color: rgba(10, 12, 15, 0.55);
+}
+
+.vw-site-root[data-site-modelo="oficina"][data-site-tema="claro"] .vw-site-input {
+  background-color: #ffffff;
+}
+
+/* Etiqueta de categoria do serviço na cor de destaque, sem exagero. */
+.vw-site-root[data-site-modelo="oficina"] .vw-site-srv-cat-tag {
+  border: 1px solid rgba(var(--site-destaque-rgb, 217, 119, 6), 0.45);
+}

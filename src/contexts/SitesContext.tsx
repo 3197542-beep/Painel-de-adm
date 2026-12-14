@@ -75,6 +75,9 @@ export function SitesProvider({ children }: { children: React.ReactNode }) {
       academia: 0,
       'loja-virtual': 0,
       imobiliaria: 0,
+      petshop: 0,
+      oficina: 0,
+      confeitaria: 0,
     };
     for (const s of sites) {
       if (s.template_id in base) {

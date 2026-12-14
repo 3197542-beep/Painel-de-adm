@@ -1462,7 +1462,7 @@ export function GeradorCriarSitePage({ onAddCliente }: GeradorCriarSitePageProps
                       ['contato', 'Contato'],
                     ] as Array<[keyof SiteSecoesVisibilidade, string]>
                   ).map(([chave, rotulo]) => {
-                    const padraoAtivo = chave !== 'depoimentos' && chave !== 'numeros' && (chave !== 'cardapio' || templateId === 'restaurante');
+                    const padraoAtivo = chave !== 'depoimentos' && chave !== 'numeros' && (chave !== 'cardapio' || templateId === 'restaurante' || templateId === 'confeitaria');
                     const ligado = config.secoes?.[chave] ?? padraoAtivo;
                     return (
                       <button
@@ -1835,7 +1835,7 @@ export function GeradorCriarSitePage({ onAddCliente }: GeradorCriarSitePageProps
                         className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-violet-400 focus:outline-none dark:border-white/10 dark:bg-slate-900 dark:text-white"
                       />
 
-                      {templateId === 'restaurante' && (
+                      {(templateId === 'restaurante' || templateId === 'confeitaria') && (
                         <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
                           <input
                             type="text"
@@ -1908,7 +1908,7 @@ export function GeradorCriarSitePage({ onAddCliente }: GeradorCriarSitePageProps
                 </div>
               </div>
 
-              {templateId === 'restaurante' && (
+              {(templateId === 'restaurante' || templateId === 'confeitaria') && (
                 <div className="vw-gen-card space-y-4 rounded-2xl p-5">
                   <div className="flex items-center gap-2">
                     <UtensilsCrossed className="h-4 w-4 text-violet-500" />
