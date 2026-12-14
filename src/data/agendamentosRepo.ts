@@ -418,6 +418,8 @@ export async function criarAgendamentoPublico(params: {
   profissionalId?: string | null;
   observacao?: string;
   honeypot?: string;
+  /** ISO de quando o formulário de agendamento abriu (anti-bot no banco). */
+  formAbertoEm?: string;
   agora?: Date;
 }): Promise<{ agendamento: Agendamento; codigo_cancelamento: string }> {
   if (typeof params.honeypot === 'string' && params.honeypot.trim().length > 0) {
@@ -665,7 +667,7 @@ export async function criarAgendamentoPublico(params: {
   }
 
   const slugLimpo = normalizarSlug(params.slug);
-  const { data, error } = await supabase.rpc('criar_agendamento_publico', {
+  const paramsBase = {
     _slug: slugLimpo,
     _servico_ids: params.servicoIds,
     _inicio: inicioDate.toISOString(),
@@ -673,7 +675,24 @@ export async function criarAgendamentoPublico(params: {
     _telefone: telefone,
     _profissional_id: profReq,
     _observacao: observacao,
+  };
+  // Contrato anti-bot: _honeypot (vazio para humano) e _form_aberto_em.
+  // Se o banco ainda tiver a assinatura antiga (SQL de segurança não
+  // rodou), a chamada com parâmetros novos falha — repete sem eles.
+  let { data, error } = await supabase.rpc('criar_agendamento_publico', {
+    ...paramsBase,
+    _honeypot: params.honeypot ?? '',
+    _form_aberto_em: params.formAbertoEm ?? null,
   });
+  if (
+    error &&
+    (error.code === 'PGRST202' ||
+      /could not find the function|function .* does not exist|schema cache|_honeypot|_form_aberto_em/i.test(
+        error.message ?? '',
+      ))
+  ) {
+    ({ data, error } = await supabase.rpc('criar_agendamento_publico', paramsBase));
+  }
 
   if (error || !data) {
     const msg = String(error?.message ?? '');

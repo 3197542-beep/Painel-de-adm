@@ -104,11 +104,20 @@ export function ConfiguracoesPage() {
                   : 'bg-sky-500/15 text-sky-300'
               }`}
             >
-              {mode === 'supabase' ? 'Supabase' : 'Local'}
+              {mode === 'supabase' ? 'Supabase' : mode === 'local' ? 'Local' : 'Não configurado'}
             </span>
           </div>
 
-          {mode === 'local' ? (
+          {mode === 'nao-configurado' ? (
+            <div className="space-y-3 text-xs leading-relaxed text-slate-300">
+              <p>
+                Configuração ausente: defina <code className="text-sky-300">VITE_SUPABASE_URL</code> e{' '}
+                <code className="text-sky-300">VITE_SUPABASE_ANON_KEY</code> no ambiente e faça um novo
+                deploy. Sem isso o acesso fica bloqueado por segurança (o modo local só existe em
+                desenvolvimento, com <code className="text-sky-300">VITE_MODO_LOCAL=true</code>).
+              </p>
+            </div>
+          ) : mode === 'local' ? (
             <div className="space-y-4 text-xs leading-relaxed text-slate-300">
               <p>
                 Os dados estão sendo salvos localmente neste navegador (<code className="text-sky-300">visaoweb:clientes</code>). Atualmente você tem{' '}

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { ConfirmDeleteModal } from '../../components/ConfirmDeleteModal';
 import { DonoAcessoModal } from '../../components/DonoAcessoModal';
+import { useReauth } from '../../components/ReauthModal';
 import {
   adminListarAcessosDono,
   type DonoAcessoStatus,
@@ -30,6 +31,7 @@ type FiltroStatusSite = 'todos' | 'publicado' | 'rascunho' | 'suspenso';
 
 export function GeradorMeusSitesPage() {
   const { sites, loading, publicarSite, duplicarSite, excluirSite } = useSites();
+  const { exigirReautenticacao } = useReauth();
   const { clientes } = useClientes();
   const navigate = useNavigate();
 
@@ -119,6 +121,10 @@ export function GeradorMeusSitesPage() {
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
+    if (!(await exigirReautenticacao('excluir este site'))) {
+      setActionError('Confirmação de senha cancelada. O site não foi excluído.');
+      return;
+    }
     setActionError(null);
     setActionMsg(null);
     setBusyId(deleteTarget.id);

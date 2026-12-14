@@ -6,7 +6,7 @@ import type { AppMode, AppRole } from '../types/cliente';
 
 const MAX_LOGIN_ATTEMPTS = 5;
 const LOCKOUT_MS = 60_000;
-const MIN_PASSWORD_LEN = 8;
+const MIN_PASSWORD_LEN = 12;
 
 interface AuthContextValue {
   mode: AppMode;
@@ -57,7 +57,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const loadSession = useCallback(async () => {
     if (!supabase) {
-      setRole('admin');
+      // Fail-closed: só o modo local de desenvolvimento (opt-in explícito)
+      // entra como admin. 'nao-configurado' não libera papel nenhum.
+      setRole(appMode === 'local' ? 'admin' : null);
       setLoading(false);
       return;
     }
@@ -94,8 +96,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [fetchUserRole]);
 
   useEffect(() => {
-    if (appMode === 'local' || !supabase) {
-      setRole('admin');
+    if (appMode !== 'supabase' || !supabase) {
+      setRole(appMode === 'local' ? 'admin' : null);
       setLoading(false);
       return;
     }
@@ -127,7 +129,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signIn = useCallback(
     async (email: string, password: string) => {
       if (!supabase) {
-        return { error: 'Autenticação indisponível no modo local.' };
+        return {
+          error:
+            appMode === 'local'
+              ? 'Autenticação indisponível no modo local.'
+              : 'Configuração ausente: autenticação indisponível.',
+        };
       }
 
       const agora = Date.now();
@@ -175,7 +182,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signUp = useCallback(async (email: string, password: string) => {
     if (!supabase) {
-      return { error: 'Autenticação indisponível no modo local.' };
+      return {
+        error:
+          appMode === 'local'
+            ? 'Autenticação indisponível no modo local.'
+            : 'Configuração ausente: autenticação indisponível.',
+      };
     }
 
     if (password.length < MIN_PASSWORD_LEN) {
@@ -219,6 +231,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAuthError(null);
     setFailedAttempts(0);
     setLockoutUntil(null);
+    try {
+      sessionStorage.removeItem('visaoweb:reauth-em');
+    } catch {
+      // sessionStorage indisponível
+    }
   }, []);
 
   return (

@@ -1,6 +1,6 @@
 export type ClienteStatus = 'ativo' | 'suspenso';
 
-export type AppMode = 'local' | 'supabase';
+export type AppMode = 'local' | 'supabase' | 'nao-configurado';
 
 export type AppRole = 'admin' | 'client';
 

@@ -579,6 +579,7 @@ function SiteAgendamentoFluxoConteudo({
         profissionalId: profParaBackend,
         observacao,
         honeypot,
+        formAbertoEm: new Date(formMountedAtRef.current).toISOString(),
       });
 
       setConfirmado({ agendamento: res.agendamento, codigo: res.codigo_cancelamento });

@@ -147,6 +147,11 @@ export async function donoLogin(slug: string, senha: string): Promise<DonoLoginR
     _slug: slug,
     _senha: senha,
   });
+  // Segurança v2: falhas retornam { erro } em vez de exceção, para o
+  // contador de tentativas/bloqueio persistir no banco (raise faria rollback).
+  if (typeof data.erro === 'string' && data.erro) {
+    throw new Error(data.erro);
+  }
   return {
     token: String(data.token ?? ''),
     expira_em: String(data.expira_em ?? ''),
@@ -304,4 +309,31 @@ export async function adminDefinirSenhaDono(siteId: string, senha: string): Prom
 
 export async function adminRemoverAcessoDono(siteId: string): Promise<void> {
   await rpc<boolean>('admin_remover_acesso_dono', { _site_id: siteId });
+}
+
+/**
+ * Revoga todas as sessões abertas do dono deste site (RPC nova da frente
+ * SQL). Se a função ainda não existir no banco, erro amigável pedindo para
+ * ativar a segurança — sem quebrar o restante do modal.
+ */
+export async function adminRevogarSessoesDono(siteId: string): Promise<void> {
+  if (!supabase) {
+    throw new Error('O painel do dono funciona apenas na versão online do sistema.');
+  }
+  const { error } = await supabase.rpc('admin_revogar_sessoes_dono', {
+    _site_id: siteId,
+  });
+  if (error) {
+    registrarErroSeguro('admin_revogar_sessoes_dono', error);
+    const mensagem = error.message ?? '';
+    if (
+      error.code === 'PGRST202' ||
+      /could not find the function|function .* does not exist|schema cache/i.test(mensagem)
+    ) {
+      throw new Error(
+        'Ative a segurança no banco (rode o SQL de segurança no Supabase) para poder revogar as sessões do dono.',
+      );
+    }
+    throw traduzirErroRpc(error);
+  }
 }

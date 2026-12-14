@@ -1,8 +1,13 @@
 import React from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AlertTriangle, Copy, ShieldAlert } from 'lucide-react';
+import { ConfiguracaoAusente } from './ConfiguracaoAusente';
+import { MfaGate } from './MfaGate';
 import { useAuth } from '../contexts/AuthContext';
 import { NotFoundPage } from '../pages/NotFoundPage';
+
+const INATIVIDADE_MS = 30 * 60_000;
+export const LOGOUT_INATIVIDADE_KEY = 'visaoweb:logout-inatividade';
 
 /**
  * AVISO DE SEGURANÇA (Camada 2):
@@ -21,7 +26,51 @@ export function ProtectedRoute({
 }) {
   const { mode, user, role, loading, authError, signOut, refreshAuth } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const [copiedUuid, setCopiedUuid] = React.useState(false);
+
+  // Logout automático do admin após 30 min sem atividade (só painel admin;
+  // dono e visitante público não são afetados — não passam por aqui).
+  const adminAtivo = mode === 'supabase' && Boolean(user) && role === 'admin';
+  React.useEffect(() => {
+    if (!adminAtivo) return;
+    let timer = window.setTimeout(encerrarPorInatividade, INATIVIDADE_MS);
+    let ultimoReset = Date.now();
+
+    function encerrarPorInatividade() {
+      try {
+        sessionStorage.setItem(LOGOUT_INATIVIDADE_KEY, '1');
+      } catch {
+        // sessionStorage indisponível: o query param ainda avisa.
+      }
+      void signOut().then(() => {
+        navigate('/login?motivo=inatividade', { replace: true });
+      });
+    }
+
+    const registrarAtividade = () => {
+      const agora = Date.now();
+      if (agora - ultimoReset < 5_000) return;
+      ultimoReset = agora;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(encerrarPorInatividade, INATIVIDADE_MS);
+    };
+
+    const eventos = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'] as const;
+    for (const evento of eventos) {
+      window.addEventListener(evento, registrarAtividade, { passive: true, capture: true });
+    }
+    return () => {
+      window.clearTimeout(timer);
+      for (const evento of eventos) {
+        window.removeEventListener(evento, registrarAtividade, { capture: true });
+      }
+    };
+  }, [adminAtivo, navigate, signOut]);
+
+  if (mode === 'nao-configurado') {
+    return <ConfiguracaoAusente />;
+  }
 
   if (mode === 'local') {
     return <>{children}</>;
@@ -141,5 +190,6 @@ export function ProtectedRoute({
     );
   }
 
-  return <>{children}</>;
+  // Admin autenticado: exige sessão aal2 (MFA TOTP) para ver o painel.
+  return <MfaGate>{children}</MfaGate>;
 }

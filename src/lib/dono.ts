@@ -30,8 +30,12 @@ const PERIODO_ZERADO: DonoFinanceiroPeriodo = {
   ticket_medio: 0,
 };
 
+export const SENHA_DONO_MIN = 10;
+
 export function validarSenhaDono(senha: string): string | null {
-  if (senha.length < 6) return 'A senha precisa ter pelo menos 6 caracteres.';
+  if (senha.length < SENHA_DONO_MIN) {
+    return `A senha precisa ter pelo menos ${SENHA_DONO_MIN} caracteres.`;
+  }
   if (new TextEncoder().encode(senha).length > 72) {
     return 'A senha está longa demais. Use no máximo 72 caracteres simples.';
   }
@@ -163,4 +167,27 @@ export function agruparPorDia<T extends { inicio: string }>(
         (a, b) => new Date(a.inicio).getTime() - new Date(b.inicio).getTime(),
       ),
     }));
+}
+
+/**
+ * Gera uma senha forte e legível para o painel do dono (16 caracteres em
+ * 4 grupos, sem caracteres ambíguos como 0/O e 1/l/I), usando
+ * crypto.getRandomValues com rejeição para não enviesar a escolha.
+ * O texto puro só existe em memória na tela que gerou — nunca persistir.
+ */
+export function gerarSenhaForteDono(): string {
+  const alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+  const tamanho = 16;
+  const limite = Math.floor(256 / alfabeto.length) * alfabeto.length;
+  const chars: string[] = [];
+  while (chars.length < tamanho) {
+    const bytes = new Uint8Array(tamanho * 2);
+    crypto.getRandomValues(bytes);
+    for (const byte of bytes) {
+      if (byte >= limite) continue;
+      chars.push(alfabeto[byte % alfabeto.length]);
+      if (chars.length === tamanho) break;
+    }
+  }
+  return [0, 4, 8, 12].map((i) => chars.slice(i, i + 4).join('')).join('-');
 }

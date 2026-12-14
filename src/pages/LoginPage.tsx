@@ -1,11 +1,28 @@
 import React, { useEffect, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Lock, ShieldCheck } from 'lucide-react';
+import { ConfiguracaoAusente } from '../components/ConfiguracaoAusente';
+import { LOGOUT_INATIVIDADE_KEY } from '../components/ProtectedRoute';
 import { useAuth } from '../contexts/AuthContext';
 
 export function LoginPage() {
   const { mode, user, lockoutUntil, signIn } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [avisoInatividade, setAvisoInatividade] = useState(false);
+
+  useEffect(() => {
+    let porInatividade = searchParams.get('motivo') === 'inatividade';
+    try {
+      if (sessionStorage.getItem(LOGOUT_INATIVIDADE_KEY) === '1') {
+        porInatividade = true;
+        sessionStorage.removeItem(LOGOUT_INATIVIDADE_KEY);
+      }
+    } catch {
+      // sessionStorage indisponível
+    }
+    setAvisoInatividade(porInatividade);
+  }, [searchParams]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -26,6 +43,10 @@ export function LoginPage() {
     return () => window.clearInterval(timer);
   }, [lockoutUntil]);
 
+  if (mode === 'nao-configurado') {
+    return <ConfiguracaoAusente />;
+  }
+
   if (mode === 'local') {
     return <Navigate to="/" replace />;
   }
@@ -43,7 +64,7 @@ export function LoginPage() {
       return;
     }
 
-    if (password.length < 8) {
+    if (password.length < 12) {
       setError('E-mail ou senha incorretos.');
       return;
     }
@@ -71,6 +92,12 @@ export function LoginPage() {
           </div>
         </div>
 
+        {avisoInatividade && (
+          <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
+            Sessão encerrada por inatividade (30 minutos sem uso). Entre novamente.
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="mb-1.5 block text-xs font-medium text-slate-300">E-mail</label>
@@ -87,11 +114,10 @@ export function LoginPage() {
 
           <div>
             <label className="mb-1.5 block text-xs font-medium text-slate-300">
-              Senha (mínimo 8 caracteres)
+              Senha (mínimo 12 caracteres)
             </label>
             <input
               type="password"
-              minLength={8}
               maxLength={128}
               autoComplete="current-password"
               value={password}

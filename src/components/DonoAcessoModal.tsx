@@ -5,13 +5,22 @@ import {
   KeyRound,
   Loader2,
   ShieldOff,
+  Sparkles,
+  UserX,
   X,
 } from 'lucide-react';
-import { linkPainelDono, linkSitePublico, validarSenhaDono } from '../lib/dono';
+import { useReauth } from './ReauthModal';
+import {
+  gerarSenhaForteDono,
+  linkPainelDono,
+  linkSitePublico,
+  validarSenhaDono,
+} from '../lib/dono';
 import { formatarDataHoraBR } from '../lib/metricas';
 import {
   adminDefinirSenhaDono,
   adminRemoverAcessoDono,
+  adminRevogarSessoesDono,
   type DonoAcessoStatus,
 } from '../data/donoRepo';
 import type { SiteGerado } from '../sites/types';
@@ -24,8 +33,12 @@ interface DonoAcessoModalProps {
 }
 
 export function DonoAcessoModal({ site, status, onClose, onChanged }: DonoAcessoModalProps) {
+  const { exigirReautenticacao } = useReauth();
   const [senha, setSenha] = useState('');
   const [senha2, setSenha2] = useState('');
+  // Senha gerada mostrada uma única vez (só em memória, nunca persistida);
+  // some ao salvar ou fechar o modal.
+  const [senhaGerada, setSenhaGerada] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [sucesso, setSucesso] = useState<string | null>(null);
@@ -58,11 +71,16 @@ export function DonoAcessoModal({ site, status, onClose, onChanged }: DonoAcesso
       setErro('A senha não confere. Digite a mesma senha duas vezes.');
       return;
     }
+    if (!(await exigirReautenticacao('alterar a senha do dono'))) {
+      setErro('Confirmação de senha cancelada. A senha do dono não foi alterada.');
+      return;
+    }
     setBusy(true);
     try {
       await adminDefinirSenhaDono(site.id, senha);
       setSenha('');
       setSenha2('');
+      setSenhaGerada(null);
       setSucesso(
         'Senha salva. Mande o link do painel e essa senha para o dono do negócio.',
       );
@@ -82,6 +100,10 @@ export function DonoAcessoModal({ site, status, onClose, onChanged }: DonoAcesso
     ) {
       return;
     }
+    if (!(await exigirReautenticacao('desativar o acesso do dono'))) {
+      setErro('Confirmação de senha cancelada. O acesso não foi desativado.');
+      return;
+    }
     setBusy(true);
     setErro(null);
     setSucesso(null);
@@ -91,6 +113,41 @@ export function DonoAcessoModal({ site, status, onClose, onChanged }: DonoAcesso
       await onChanged(`Painel do dono desativado para "${site.config.nomeNegocio}".`);
     } catch (err) {
       setErro(err instanceof Error ? err.message : 'Não foi possível desativar o acesso.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const gerarSenha = () => {
+    const nova = gerarSenhaForteDono();
+    setSenha(nova);
+    setSenha2(nova);
+    setSenhaGerada(nova);
+    setErro(null);
+    setSucesso(null);
+  };
+
+  const revogarSessoes = async () => {
+    if (
+      !window.confirm(
+        `Revogar as sessões do dono de "${site.config.nomeNegocio}"? Quem estiver dentro do painel sai na hora e precisa entrar de novo com a senha.`,
+      )
+    ) {
+      return;
+    }
+    if (!(await exigirReautenticacao('revogar as sessões do dono'))) {
+      setErro('Confirmação de senha cancelada. Nenhuma sessão foi revogada.');
+      return;
+    }
+    setBusy(true);
+    setErro(null);
+    setSucesso(null);
+    try {
+      await adminRevogarSessoesDono(site.id);
+      setSucesso('Sessões do dono revogadas. Ele precisará entrar de novo.');
+      await onChanged(`Sessões do dono revogadas para "${site.config.nomeNegocio}".`);
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : 'Não foi possível revogar as sessões.');
     } finally {
       setBusy(false);
     }
@@ -199,7 +256,7 @@ export function DonoAcessoModal({ site, status, onClose, onChanged }: DonoAcesso
             value={senha}
             onChange={(e) => setSenha(e.target.value)}
             autoComplete="new-password"
-            placeholder="Nova senha (mínimo 6 caracteres)"
+            placeholder="Nova senha (mínimo 10 caracteres)"
             className="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 outline-none focus:border-violet-500 dark:border-white/15 dark:bg-slate-900 dark:text-white"
           />
           <input
@@ -210,6 +267,38 @@ export function DonoAcessoModal({ site, status, onClose, onChanged }: DonoAcesso
             placeholder="Repita a senha"
             className="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 outline-none focus:border-violet-500 dark:border-white/15 dark:bg-slate-900 dark:text-white"
           />
+          <button
+            type="button"
+            onClick={gerarSenha}
+            disabled={busy}
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-2xl border border-violet-500/30 bg-violet-500/10 px-4 text-sm font-bold text-violet-700 disabled:opacity-60 dark:text-violet-300"
+          >
+            <Sparkles className="h-4 w-4" />
+            Gerar senha forte
+          </button>
+
+          {senhaGerada && (
+            <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
+              <p className="text-xs font-bold text-amber-800 dark:text-amber-200">
+                Senha gerada — copie e mande para o dono agora. Ela só aparece
+                esta vez e não fica guardada.
+              </p>
+              <div className="mt-2 flex items-center gap-2">
+                <code className="font-mono-tabular min-w-0 flex-1 break-all rounded-xl bg-white/70 px-3 py-2.5 text-base font-bold text-slate-900 dark:bg-slate-900 dark:text-white">
+                  {senhaGerada}
+                </code>
+                <button
+                  type="button"
+                  onClick={() => void copiar(senhaGerada, 'senha')}
+                  className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl bg-violet-600 px-3 text-sm font-bold text-white hover:bg-violet-500"
+                >
+                  <Copy className="h-4 w-4" />
+                  {copiado === 'senha' ? 'Copiado!' : 'Copiar'}
+                </button>
+              </div>
+            </div>
+          )}
+
           <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
             Ao salvar, quem estiver dentro do painel sai e precisa entrar com a nova
             senha. O dono também pode trocar a própria senha lá dentro.
@@ -235,6 +324,18 @@ export function DonoAcessoModal({ site, status, onClose, onChanged }: DonoAcesso
             {senhaDefinida ? 'Salvar nova senha' : 'Definir senha e liberar'}
           </button>
         </form>
+
+        {senhaDefinida && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void revogarSessoes()}
+            className="mt-3 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 text-sm font-bold text-amber-700 disabled:opacity-60 dark:text-amber-300"
+          >
+            <UserX className="h-4 w-4" />
+            Revogar sessões do dono
+          </button>
+        )}
 
         {senhaDefinida && (
           <button

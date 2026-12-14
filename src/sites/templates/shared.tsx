@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calendar,
   CheckCircle2,
@@ -330,6 +330,8 @@ function SecaoAgendamentoSiteConteudo({
   const [nomeCliente, setNomeCliente] = useState('');
   const [telefone, setTelefone] = useState('');
   const [observacao, setObservacao] = useState('');
+  const [honeypot, setHoneypot] = useState('');
+  const formAbertoEmRef = useRef<string>(new Date().toISOString());
   const [submitting, setSubmitting] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -555,6 +557,11 @@ function SecaoAgendamentoSiteConteudo({
     e.preventDefault();
     setErro(null);
 
+    if (honeypot.trim().length > 0) {
+      setErro('Não foi possível enviar o formulário.');
+      return;
+    }
+
     if (modoPreview) {
       setErro(
         'Modo pré-visualização: publique o site para habilitar a gravação de agendamentos reais.',
@@ -582,6 +589,8 @@ function SecaoAgendamentoSiteConteudo({
         telefone,
         profissionalId: profParaBackend,
         observacao,
+        honeypot,
+        formAbertoEm: formAbertoEmRef.current,
       });
 
       setConfirmado({ agendamento: res.agendamento, codigo: res.codigo_cancelamento });
@@ -774,6 +783,25 @@ function SecaoAgendamentoSiteConteudo({
               </div>
             ) : (
               <form onSubmit={(e) => void handleConfirmar(e)} className="vw-site-agenda-form">
+                {/* Campo honeypot anti-spam (fora da tela, invisível para humanos) */}
+                <input
+                  type="text"
+                  name="website_url"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                  className="vw-site-hp"
+                  style={{
+                    position: 'absolute',
+                    left: '-9999px',
+                    width: 1,
+                    height: 1,
+                    opacity: 0,
+                    pointerEvents: 'none',
+                  }}
+                />
                 {/* 1. Escolha dos serviços */}
                 <div className="vw-site-agenda-block">
                   <div className="vw-site-agenda-label-row">

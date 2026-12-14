@@ -28,8 +28,8 @@ const HORARIOS: SiteHorarioItem[] = [
 
 describe('painel do dono — senha, sessão e links', () => {
   it('valida senha mínima e limite do bcrypt', () => {
-    expect(validarSenhaDono('12345')).toMatch(/pelo menos 6/);
-    expect(validarSenhaDono('123456')).toBeNull();
+    expect(validarSenhaDono('123456789')).toMatch(/pelo menos 10/);
+    expect(validarSenhaDono('1234567890')).toBeNull();
     expect(validarSenhaDono('a'.repeat(73))).toMatch(/longa demais/);
   });
 

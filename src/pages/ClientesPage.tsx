@@ -11,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
+import { useReauth } from '../components/ReauthModal';
 import { useClientes } from '../contexts/ClientesContext';
 import {
   MAX_BUSCA_LEN,
@@ -28,6 +29,7 @@ interface ClientesPageProps {
 
 export function ClientesPage({ onAddCliente, onEditCliente }: ClientesPageProps) {
   const { clientes, metricas, loading, alterarStatus, excluirCliente } = useClientes();
+  const { exigirReautenticacao } = useReauth();
   const [searchParams] = useSearchParams();
   const buscaUrl = searchParams.get('busca') ?? '';
   const [search, setSearch] = useState(buscaUrl);
@@ -72,6 +74,10 @@ export function ClientesPage({ onAddCliente, onEditCliente }: ClientesPageProps)
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
+    if (!(await exigirReautenticacao('excluir este cliente'))) {
+      setActionError('Confirmação de senha cancelada. O cliente não foi excluído.');
+      return;
+    }
     setActionError(null);
     setDeleting(true);
     try {

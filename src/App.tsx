@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { ClienteModal } from './components/ClienteModal';
+import { ConfiguracaoAusente } from './components/ConfiguracaoAusente';
+import { ReauthProvider } from './components/ReauthModal';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './contexts/AuthContext';
@@ -19,6 +21,7 @@ import { MeusAppsPage } from './pages/MeusAppsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PublicSitePage } from './pages/PublicSitePage';
 import { RelatoriosPage } from './pages/RelatoriosPage';
+import { SegurancaPage } from './pages/SegurancaPage';
 import { SitesPage } from './pages/SitesPage';
 import { SuportePage } from './pages/SuportePage';
 import { GeradorAgendaPage } from './pages/gerador/GeradorAgendaPage';
@@ -28,6 +31,7 @@ import { GeradorInicioPage } from './pages/gerador/GeradorInicioPage';
 import { GeradorMeusSitesPage } from './pages/gerador/GeradorMeusSitesPage';
 import { GeradorProfissionaisPage } from './pages/gerador/GeradorProfissionaisPage';
 import { GeradorTemplatesPage } from './pages/gerador/GeradorTemplatesPage';
+import { appMode } from './lib/supabase';
 import type { Cliente, ClienteInput } from './types/cliente';
 
 function AdminWorkspace() {
@@ -90,6 +94,7 @@ function AdminWorkspace() {
         <Route path="/meus-apps" element={<MeusAppsPage />} />
         <Route path="/suporte" element={<SuportePage />} />
         <Route path="/configuracoes" element={<ConfiguracoesPage />} />
+        <Route path="/seguranca" element={<SegurancaPage />} />
 
         {/* Módulo Gerador de Sites */}
         <Route path="/gerador" element={<GeradorInicioPage />} />
@@ -124,9 +129,17 @@ function AdminWorkspace() {
 }
 
 export default function App() {
+  // Fail-closed: sem Supabase configurado (e sem opt-in local de dev),
+  // TODAS as rotas mostram "Configuração ausente" — painel, /login,
+  // /s/:slug, /dono/:slug e /site não liberam nada.
+  if (appMode === 'nao-configurado') {
+    return <ConfiguracaoAusente />;
+  }
+
   return (
     <AuthProvider>
-      <ClientesProvider>
+      <ReauthProvider>
+        <ClientesProvider>
         <SitesProvider>
           <BrowserRouter>
             <Routes>
@@ -145,7 +158,8 @@ export default function App() {
             </Routes>
           </BrowserRouter>
         </SitesProvider>
-      </ClientesProvider>
+        </ClientesProvider>
+      </ReauthProvider>
     </AuthProvider>
   );
 }

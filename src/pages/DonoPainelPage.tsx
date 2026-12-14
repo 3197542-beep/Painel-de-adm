@@ -1089,7 +1089,7 @@ export function DonoPainelPage() {
                   value={novaSenha}
                   onChange={(e) => setNovaSenha(e.target.value)}
                   autoComplete="new-password"
-                  placeholder="Nova senha (mínimo 6 caracteres)"
+                  placeholder="Nova senha (mínimo 10 caracteres)"
                   className="w-full rounded-2xl border border-slate-300 px-4 py-3.5 text-base outline-none focus:border-slate-900"
                 />
                 <input

@@ -61,6 +61,7 @@ const NAV_PAINEL = [
 ];
 
 const NAV_SISTEMA = [
+  { to: '/seguranca', label: 'Segurança', icon: ShieldCheck, exact: false },
   { to: '/configuracoes', label: 'Configurações', icon: Settings, exact: false },
   { to: '/suporte', label: 'Suporte', icon: Headphones, exact: false },
 ];
@@ -330,10 +331,10 @@ export function Layout({ children, onAddCliente }: LayoutProps) {
                 </div>
                 <div className="leading-tight">
                   <p className="max-w-[140px] truncate text-xs font-semibold text-slate-900 dark:text-white">
-                    {mode === 'supabase' ? (user?.email ?? 'Admin') : 'Modo Local'}
+                    {mode === 'supabase' ? (user?.email ?? 'Admin') : mode === 'local' ? 'Modo Local' : 'Não configurado'}
                   </p>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {mode === 'supabase' ? (role === 'admin' ? 'Administrador' : 'Cliente') : 'Navegador'}
+                    {mode === 'supabase' ? (role === 'admin' ? 'Administrador' : 'Cliente') : mode === 'local' ? 'Navegador' : 'Bloqueado'}
                   </p>
                 </div>
               </div>
