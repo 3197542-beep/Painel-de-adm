@@ -244,7 +244,7 @@ begin
   -- ---------------------------------------------------------------------------
   -- (e) TESTE ADMIN: lê tudo, suspende, reativa (limpa suspended_at) e exclui
   -- ---------------------------------------------------------------------------
-  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 
   select count(*) into v_count from public.clientes where id in (v_cli_a_id, v_cli_b_id);
   if v_count <> 2 then
@@ -400,7 +400,7 @@ begin
   -- ---------------------------------------------------------------------------
   -- (j) TESTE CONSTRAINTS DE sites_gerados (slug reservado, formato, template, duplicado)
   -- ---------------------------------------------------------------------------
-  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 
   v_blocked := false;
   begin
@@ -661,7 +661,7 @@ begin
   -- (p) TESTE TEMPLATE CLINICA E POLÍTICAS RLS DO BUCKET site-imagens
   -- ---------------------------------------------------------------------------
   set local role authenticated;
-  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 
   insert into public.sites_gerados (cliente_id, user_id, slug, template_id, template_version, config, publicado)
   values (
@@ -705,7 +705,7 @@ begin
 
   -- Admin não pode inserir fora da pasta UUID de um site existente
   set local role authenticated;
-  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   v_blocked := false;
   begin
     insert into storage.objects (bucket_id, name)
@@ -727,7 +727,7 @@ begin
   -- (q) TESTE COORDENADAS DO MAPA (nulos por padrão, faixa Brasil e isolamento)
   -- ---------------------------------------------------------------------------
   set local role authenticated;
-  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 
   -- Valores nulos por padrão funcionam sem erro
   update public.clientes
@@ -782,7 +782,7 @@ begin
   -- ---------------------------------------------------------------------------
   perform set_config('request.headers', '{"x-forwarded-for":"203.0.113.11"}', true);
   set local role authenticated;
-  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 
   v_cfg := jsonb_build_object(
     'nomeNegocio', 'Studio Flor Teste',
@@ -880,7 +880,7 @@ begin
   -- (s) TESTE ISOLAMENTO MULTI-TENANT E IDOR EM PROFISSIONAIS
   -- ---------------------------------------------------------------------------
   set local role authenticated;
-  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 
   insert into public.sites_gerados (cliente_id, user_id, slug, template_id, template_version, config, publicado)
   values (
@@ -1079,7 +1079,7 @@ begin
   -- (u) TESTE EXCLUSÃO PROTEGIDA (COM FUTUROS x SEM FUTUROS)
   -- ---------------------------------------------------------------------------
   set local role authenticated;
-  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 
   -- Exclusão com agendamento futuro confirmado deve falhar com mensagem exata
   v_blocked := false;
@@ -1328,7 +1328,7 @@ begin
   -- (y) SEGURANÇA V2: DONO (senha 10+, login por IP, IDOR, revogar sessões)
   -- ---------------------------------------------------------------------------
   set local role authenticated;
-  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   perform set_config('request.headers', '{"x-forwarded-for":"203.0.113.70"}', true);
 
   -- Segundo site ativo (site B do IDOR); site A = alfa-barbearia (v_site_a_id)
@@ -1468,7 +1468,7 @@ begin
     raise exception 'FALHA (y): não-admin listou a auditoria';
   end if;
 
-  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   if public.admin_revogar_sessoes_dono(v_site_a_id) is not true then
     raise exception 'FALHA (y): admin_revogar_sessoes_dono não retornou true';
   end if;
@@ -1488,7 +1488,7 @@ begin
 
   -- admin_listar_auditoria: formato do contrato, limite saneado, evento presente
   set local role authenticated;
-  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   v_res_json := public.admin_listar_auditoria(0);
   if jsonb_typeof(v_res_json) <> 'array' or jsonb_array_length(v_res_json) <> 1 then
     raise exception 'FALHA (y): admin_listar_auditoria(0) deveria sanear para 1 item, veio %', v_res_json;
@@ -1521,13 +1521,13 @@ begin
   end loop;
   execute 'set local role none';
   select count(*) into v_count
-    from public.dono_acessos da
-   where da.site_id = v_site_a_id and da.bloqueado_ate > now();
+    from public.dono_login_bloqueios b
+   where b.site_id = v_site_a_id and b.bloqueado_ate > now();
   if v_count <> 1 then
     raise exception 'FALHA (y): bloqueio de 15 min do dono não persistiu após 5 falhas';
   end if;
   set local role authenticated;
-  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   v_res_json := public.admin_listar_auditoria(500);
   select count(*) into v_count
     from jsonb_array_elements(v_res_json) as item
@@ -1539,6 +1539,7 @@ begin
   -- Desbloqueia para não afetar as seções seguintes (como owner: a tabela
   -- não tem grant para authenticated, de propósito).
   execute 'set local role none';
+  delete from public.dono_login_bloqueios where site_id = v_site_a_id;
   update public.dono_acessos
      set tentativas_falhas = 0, bloqueado_ate = null
    where site_id = v_site_a_id;
@@ -1604,7 +1605,7 @@ begin
   foreach v_seg_tabela in array array[
     'user_roles', 'clientes', 'assinaturas', 'agendamentos', 'sites_gerados',
     'servicos_site', 'profissionais_site', 'profissionais', 'profissional_servicos',
-    'dono_acessos', 'dono_sessoes', 'rate_limits', 'auditoria'
+    'dono_acessos', 'dono_sessoes', 'rate_limits', 'auditoria', 'dono_login_bloqueios'
   ] loop
     v_blocked := false;
     begin
@@ -1668,7 +1669,7 @@ begin
   end if;
 
   -- Admin lê a auditoria, mas nem admin edita/apaga pela API
-  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin_id, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   select count(*) into v_count from public.auditoria;
   if v_count < 1 then
     raise exception 'FALHA (z): admin não conseguiu ler a auditoria';
@@ -1694,6 +1695,81 @@ begin
     raise exception 'FALHA (z): admin conseguiu DELETE na auditoria pela API';
   end if;
   raise notice 'PASSOU (z): auditoria insert/update/delete, resumo sem segredos e RLS das tabelas novas/públicas validados.';
+
+  -- ---------------------------------------------------------------------------
+  -- (w) SEGURANÇA V3: MFA aal2 NO BANCO + IP CONFIÁVEL + BLOQUEIO DONO POR IP
+  -- ---------------------------------------------------------------------------
+  -- Admin em aal1 (só senha): não lê tabela admin nem chama RPC admin.
+  set local role authenticated;
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', v_admin_id, 'role', 'authenticated', 'aal', 'aal1')::text, true);
+  select count(*) into v_count from public.clientes;
+  if v_count <> 0 then
+    raise exception 'FALHA (w): admin aal1 leu % clientes (MFA contornável pela API)', v_count;
+  end if;
+  -- Mas lê o próprio papel (interface precisa saber que é admin p/ tela MFA)
+  select count(*) into v_count from public.user_roles where user_id = v_admin_id;
+  if v_count < 1 then
+    raise exception 'FALHA (w): admin aal1 não leu o próprio papel';
+  end if;
+  v_blocked := false;
+  begin
+    perform public.admin_listar_auditoria(10);
+  exception when others then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'FALHA (w): admin aal1 chamou RPC admin sem MFA';
+  end if;
+
+  -- Admin em aal2: acesso normal.
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', v_admin_id, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  select count(*) into v_count from public.clientes;
+  if v_count < 1 then
+    raise exception 'FALHA (w): admin aal2 não leu clientes';
+  end if;
+
+  -- Público intacto: anon lê site público via RPC.
+  set local role anon;
+  perform set_config('request.jwt.claims', '{}', true);
+  perform set_config('request.headers', '{"x-forwarded-for":"203.0.113.90"}', true);
+  v_res_json := public.get_site_publico('alfa-barbearia');
+  if v_res_json is null then
+    raise exception 'FALHA (w): site público quebrou com a v3';
+  end if;
+
+  -- IP confiável: cf-connecting-ip vence; sem ele, último do XFF.
+  perform set_config('request.headers',
+    '{"cf-connecting-ip":"198.51.100.7","x-forwarded-for":"1.2.3.4, 203.0.113.99"}', true);
+  if public._seguranca_ip_atual() <> '198.51.100.7' then
+    raise exception 'FALHA (w): cf-connecting-ip não teve prioridade';
+  end if;
+  perform set_config('request.headers',
+    '{"x-forwarded-for":"1.2.3.4, 203.0.113.99"}', true);
+  if public._seguranca_ip_atual() <> '203.0.113.99' then
+    raise exception 'FALHA (w): XFF não usou o último IP da cadeia';
+  end if;
+
+  -- Bloqueio do dono por IP: 5 falhas do IP A não travam o IP B.
+  execute 'set local role none';
+  delete from public.dono_login_bloqueios where site_id = v_site_a_id;
+  set local role anon;
+  perform set_config('request.jwt.claims', '{}', true);
+  perform set_config('request.headers', '{"x-forwarded-for":"203.0.113.101"}', true);
+  for v_seg_i in 1..5 loop
+    v_res_json := public.dono_login('alfa-barbearia', 'senha-errada-w-' || v_seg_i);
+  end loop;
+  if coalesce(v_res_json ->> 'erro', '') not like 'Muitas tentativas%' then
+    raise exception 'FALHA (w): IP A não foi bloqueado após 5 falhas: %', v_res_json;
+  end if;
+  perform set_config('request.headers', '{"x-forwarded-for":"203.0.113.102"}', true);
+  v_res_json := public.dono_login('alfa-barbearia', 'nova-senha-a-123');
+  if coalesce(v_res_json ->> 'token', '') = '' then
+    raise exception 'FALHA (w): dono legítimo em outro IP foi travado (lockout DoS): %', v_res_json;
+  end if;
+  raise notice 'PASSOU (w): aal2 no banco (aal1 negado, aal2 ok, público intacto), IP confiável e bloqueio do dono por IP validados.';
+
 end
 $$;
 

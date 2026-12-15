@@ -61,13 +61,19 @@ function chaveSessao(slug: string): string {
   return `visaoweb:dono:${slug}`;
 }
 
+// Token do dono em sessionStorage (não localStorage): some ao fechar a
+// aba/navegador, reduzindo a janela de um token vazado em aparelho
+// compartilhado. A sessão no servidor continua valendo 12h; fechar a aba
+// só exige digitar a senha de novo ao voltar.
 function lerSessao(slug: string): SessaoLocal | null {
   try {
-    const raw = window.localStorage.getItem(chaveSessao(slug));
+    // Limpa resíduo do modelo antigo (localStorage) se existir.
+    window.localStorage.removeItem(chaveSessao(slug));
+    const raw = window.sessionStorage.getItem(chaveSessao(slug));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<SessaoLocal>;
     if (!sessaoDonoValida(parsed.token, parsed.expira_em)) {
-      window.localStorage.removeItem(chaveSessao(slug));
+      window.sessionStorage.removeItem(chaveSessao(slug));
       return null;
     }
     return { token: parsed.token as string, expira_em: parsed.expira_em as string };
@@ -78,14 +84,15 @@ function lerSessao(slug: string): SessaoLocal | null {
 
 function salvarSessao(slug: string, sessao: SessaoLocal): void {
   try {
-    window.localStorage.setItem(chaveSessao(slug), JSON.stringify(sessao));
+    window.sessionStorage.setItem(chaveSessao(slug), JSON.stringify(sessao));
   } catch {
-    // Sem armazenamento local, a sessão vale só nesta aba.
+    // Sem armazenamento, a sessão vale só nesta aba.
   }
 }
 
 function apagarSessao(slug: string): void {
   try {
+    window.sessionStorage.removeItem(chaveSessao(slug));
     window.localStorage.removeItem(chaveSessao(slug));
   } catch {
     // ignora
